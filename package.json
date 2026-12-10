@@ -4,7 +4,6 @@
   "description": "",
   "main": "index.js",
   "private": true,
-  "packageManager": "pnpm@10",
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
@@ -14,8 +13,8 @@
     "format": "prettier --write ."
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Achraf Sikal",
+  "license": "MIT",
   "packageManager": "pnpm@10.34.9",
   "devDependencies": {
     "prettier": "^3.10.2",
