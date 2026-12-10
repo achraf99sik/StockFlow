@@ -1,0 +1,597 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────── Enums ─────────────────────────
+
+enum MemberStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+}
+
+enum StockMovementType {
+  RECEIPT
+  ISSUE
+  TRANSFER
+  ADJUSTMENT
+  COUNT_ADJUSTMENT
+}
+
+enum AdjustmentReason {
+  DAMAGED
+  LOST
+  FOUND
+  CORRECTION
+  OPENING_BALANCE
+  OTHER
+}
+
+enum InventoryStatus {
+  DRAFT
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum SyncStatus {
+  PENDING
+  PROCESSING
+  ACCEPTED
+  REJECTED
+  CONFLICT
+  RETRY
+  FAILED
+}
+
+enum SyncOperationType {
+  CREATE
+  UPDATE
+  DELETE
+}
+
+enum SyncEntityType {
+  PRODUCT
+  CATEGORY
+  WAREHOUSE
+  STOCK_MOVEMENT
+  INVENTORY_SESSION
+  INVENTORY_ITEM
+}
+
+enum ChangeType {
+  UPSERT
+  DELETE
+}
+
+enum ProductUnit {
+  PIECE
+  KILOGRAM
+  GRAM
+  LITER
+  MILLILITER
+  METER
+  CENTIMETER
+  BOX
+  PACK
+  PAIR
+  DOZEN
+}
+
+// ───────────────────── Tenancy & identity ─────────────────────
+
+model Organization {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  name               String
+  slug               String    @unique
+  timezone           String    @default("Africa/Casablanca")
+  defaultCurrency    String    @default("MAD") @db.VarChar(3)
+  allowNegativeStock Boolean   @default(false)
+  nextChangeSequence BigInt    @default(0)
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt          DateTime? @db.Timestamptz(3)
+
+  members                OrganizationMember[]
+  roles                  Role[]
+  invitations            Invitation[]
+  refreshSessions        RefreshSession[]
+  warehouses             Warehouse[]
+  categories             Category[]
+  products               Product[]
+  productBarcodes        ProductBarcode[]
+  stockBalances          StockBalance[]
+  stockMovements         StockMovement[]
+  stockLedgerEntries     StockLedgerEntry[]
+  inventorySessions      InventorySession[]
+  inventoryItems         InventoryItem[]
+  inventoryCountAttempts InventoryCountAttempt[]
+  devices                Device[]
+  syncOperations         SyncOperation[]
+  syncChanges            SyncChange[]
+  auditLogs              AuditLog[]
+}
+
+model User {
+  id              String    @id @default(uuid(7)) @db.Uuid
+  email           String    @unique
+  passwordHash    String
+  firstName       String
+  lastName        String
+  emailVerifiedAt DateTime? @db.Timestamptz(3)
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt       DateTime? @db.Timestamptz(3)
+
+  memberships         OrganizationMember[]
+  refreshSessions     RefreshSession[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+model OrganizationMember {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  organizationId String       @db.Uuid
+  userId         String       @db.Uuid
+  status         MemberStatus @default(ACTIVE)
+  joinedAt       DateTime     @default(now()) @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+  deletedAt      DateTime?    @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  roles             MemberRole[]
+  invitationsSent   Invitation[]
+  devices           Device[]
+  movementsCreated  StockMovement[]
+  sessionsCreated   InventorySession[]      @relation("SessionCreatedBy")
+  sessionsCompleted InventorySession[]      @relation("SessionCompletedBy")
+  sessionsApproved  InventorySession[]      @relation("SessionApprovedBy")
+  countAttempts     InventoryCountAttempt[]
+  auditLogs         AuditLog[]
+
+  @@unique([organizationId, userId])
+  @@unique([id, organizationId])
+  @@index([userId])
+  @@index([organizationId, status])
+}
+
+model Role {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @db.Uuid
+  name           String
+  key            String
+  description    String?
+  isSystem       Boolean  @default(false)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  members     MemberRole[]
+  permissions RolePermission[]
+  invitations Invitation[]
+
+  @@unique([organizationId, key])
+  @@unique([id, organizationId])
+}
+
+model Permission {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  key         String  @unique
+  description String?
+
+  roles RolePermission[]
+}
+
+model MemberRole {
+  organizationId String @db.Uuid
+  memberId       String @db.Uuid
+  roleId         String @db.Uuid
+
+  member OrganizationMember @relation(fields: [memberId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  role   Role               @relation(fields: [roleId, organizationId], references: [id, organizationId], onDelete: Cascade)
+
+  @@id([memberId, roleId])
+  @@index([organizationId, roleId])
+}
+
+model RolePermission {
+  organizationId String @db.Uuid
+  roleId         String @db.Uuid
+  permissionId   String @db.Uuid
+
+  role       Role       @relation(fields: [roleId, organizationId], references: [id, organizationId], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict)
+
+  @@id([roleId, permissionId])
+  @@index([organizationId, permissionId])
+}
+
+model Invitation {
+  id                String    @id @default(uuid(7)) @db.Uuid
+  organizationId    String    @db.Uuid
+  invitedByMemberId String    @db.Uuid
+  roleId            String?   @db.Uuid
+  email             String
+  tokenHash         String    @unique
+  expiresAt         DateTime  @db.Timestamptz(3)
+  acceptedAt        DateTime? @db.Timestamptz(3)
+  revokedAt         DateTime? @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  invitedBy    OrganizationMember @relation(fields: [invitedByMemberId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  role         Role?              @relation(fields: [roleId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, email])
+  @@index([expiresAt])
+}
+
+model RefreshSession {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @db.Uuid
+  userId         String    @db.Uuid
+  tokenHash      String    @unique
+  deviceId       String?   @db.Uuid
+  expiresAt      DateTime  @db.Timestamptz(3)
+  revokedAt      DateTime? @db.Timestamptz(3)
+  replacedById   String?   @unique @db.Uuid
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  lastUsedAt     DateTime? @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  user         User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  device       Device?         @relation(fields: [deviceId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  replacedBy   RefreshSession? @relation("Rotation", fields: [replacedById], references: [id], onDelete: Restrict)
+  replacedFrom RefreshSession? @relation("Rotation")
+
+  @@index([userId, organizationId])
+  @@index([expiresAt])
+}
+
+// Reset tokens belong to the (global) user, not to an organization.
+model PasswordResetToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ───────────────────────── Catalog ─────────────────────────
+
+model Warehouse {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @db.Uuid
+  code           String
+  name           String
+  description    String?
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt      DateTime? @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  balances      StockBalance[]
+  ledgerEntries StockLedgerEntry[]
+  inventories   InventorySession[]
+
+  @@unique([organizationId, code])
+  @@unique([id, organizationId])
+  @@index([organizationId, isActive])
+}
+
+model Category {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @db.Uuid
+  name           String
+  description    String?
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+  deletedAt      DateTime? @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  products Product[]
+
+  @@unique([organizationId, name])
+  @@unique([id, organizationId])
+}
+
+model Product {
+  id             String      @id @default(uuid(7)) @db.Uuid
+  organizationId String      @db.Uuid
+  categoryId     String?     @db.Uuid
+  sku            String
+  name           String
+  description    String?
+  unit           ProductUnit @default(PIECE)
+  reorderLevel   Decimal?    @db.Decimal(18, 3)
+  isActive       Boolean     @default(true)
+  version        Int         @default(0)
+  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
+  deletedAt      DateTime?   @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  category     Category?    @relation(fields: [categoryId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  barcodes       ProductBarcode[]
+  balances       StockBalance[]
+  ledgerEntries  StockLedgerEntry[]
+  inventoryItems InventoryItem[]
+
+  @@unique([organizationId, sku])
+  @@unique([id, organizationId])
+  @@index([organizationId, name])
+  @@index([organizationId, categoryId])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_name_trgm_idx")
+}
+
+model ProductBarcode {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @db.Uuid
+  productId      String   @db.Uuid
+  barcode        String
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([organizationId, barcode])
+  @@index([productId, organizationId])
+}
+
+// ─────────────────── Stock: balances & ledger ───────────────────
+
+// Projection of StockLedgerEntry. Never write to it outside the posting service.
+model StockBalance {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @db.Uuid
+  productId      String   @db.Uuid
+  warehouseId    String   @db.Uuid
+  quantity       Decimal  @default(0) @db.Decimal(18, 3)
+  version        Int      @default(0)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  product      Product      @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  warehouse    Warehouse    @relation(fields: [warehouseId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([organizationId, productId, warehouseId])
+  @@index([organizationId, warehouseId])
+}
+
+// Movement header. Append-only (trigger in init-extras.sql).
+model StockMovement {
+  id                 String            @id @default(uuid(7)) @db.Uuid
+  organizationId     String            @db.Uuid
+  createdByMemberId  String            @db.Uuid
+  inventorySessionId String?           @db.Uuid
+  reversalOfId       String?           @db.Uuid
+  type               StockMovementType
+  reasonCode         AdjustmentReason?
+  reversalReason     String?
+  reference          String?
+  notes              String?
+  idempotencyKey     String
+  occurredAt         DateTime          @default(now()) @db.Timestamptz(3)
+  createdAt          DateTime          @default(now()) @db.Timestamptz(3)
+
+  organization     Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  createdBy        OrganizationMember @relation(fields: [createdByMemberId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  inventorySession InventorySession?  @relation(fields: [inventorySessionId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  reversalOf       StockMovement?     @relation("Reversal", fields: [reversalOfId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  reversedBy       StockMovement?     @relation("Reversal")
+
+  entries StockLedgerEntry[]
+
+  @@unique([organizationId, idempotencyKey])
+  @@unique([id, organizationId])
+  @@unique([reversalOfId, organizationId])
+  @@index([organizationId, createdAt])
+  @@index([organizationId, type, createdAt])
+  @@index([inventorySessionId, organizationId])
+}
+
+// One signed delta on one warehouse. A transfer is two entries (-q, +q).
+// Append-only (trigger in init-extras.sql).
+model StockLedgerEntry {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @db.Uuid
+  movementId     String   @db.Uuid
+  productId      String   @db.Uuid
+  warehouseId    String   @db.Uuid
+  delta          Decimal  @db.Decimal(18, 3)
+  balanceAfter   Decimal  @db.Decimal(18, 3)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  movement     StockMovement @relation(fields: [movementId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  product      Product       @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  warehouse    Warehouse     @relation(fields: [warehouseId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([movementId, productId, warehouseId])
+  @@index([organizationId, productId, warehouseId, createdAt], map: "ledger_org_prod_wh_created_idx")
+  @@index([organizationId, warehouseId, createdAt], map: "ledger_org_wh_created_idx")
+  @@index([movementId, organizationId])
+}
+
+// ───────────────────────── Inventory counts ─────────────────────────
+
+model InventorySession {
+  id                  String          @id @default(uuid(7)) @db.Uuid
+  organizationId      String          @db.Uuid
+  warehouseId         String          @db.Uuid
+  createdByMemberId   String          @db.Uuid
+  completedByMemberId String?         @db.Uuid
+  approvedByMemberId  String?         @db.Uuid
+  name                String
+  status              InventoryStatus @default(DRAFT)
+  startedAt           DateTime?       @db.Timestamptz(3)
+  completedAt         DateTime?       @db.Timestamptz(3)
+  approvedAt          DateTime?       @db.Timestamptz(3)
+  cancelReason        String?
+  createdAt           DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime        @updatedAt @db.Timestamptz(3)
+
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  warehouse    Warehouse           @relation(fields: [warehouseId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  createdBy    OrganizationMember  @relation("SessionCreatedBy", fields: [createdByMemberId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  completedBy  OrganizationMember? @relation("SessionCompletedBy", fields: [completedByMemberId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  approvedBy   OrganizationMember? @relation("SessionApprovedBy", fields: [approvedByMemberId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  items     InventoryItem[]
+  movements StockMovement[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, status])
+  @@index([warehouseId, organizationId])
+}
+
+model InventoryItem {
+  id               String   @id @default(uuid(7)) @db.Uuid
+  organizationId   String   @db.Uuid
+  sessionId        String   @db.Uuid
+  productId        String   @db.Uuid
+  snapshotQuantity Decimal  @db.Decimal(18, 3)
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  session      InventorySession @relation(fields: [sessionId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  product      Product          @relation(fields: [productId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  attempts InventoryCountAttempt[]
+
+  @@unique([sessionId, productId])
+  @@unique([id, organizationId])
+  @@index([organizationId, productId])
+}
+
+model InventoryCountAttempt {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  organizationId    String   @db.Uuid
+  inventoryItemId   String   @db.Uuid
+  countedByMemberId String   @db.Uuid
+  attemptNumber     Int
+  countedQuantity   Decimal  @db.Decimal(18, 3)
+  notes             String?
+  isAccepted        Boolean  @default(false)
+  countedAt         DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  item         InventoryItem      @relation(fields: [inventoryItemId, organizationId], references: [id, organizationId], onDelete: Restrict)
+  countedBy    OrganizationMember @relation(fields: [countedByMemberId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([inventoryItemId, attemptNumber])
+  @@index([organizationId, countedAt])
+}
+
+// ───────────────────────── Offline sync ─────────────────────────
+
+model Device {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  organizationId String    @db.Uuid
+  memberId       String    @db.Uuid
+  name           String
+  platform       String?
+  lastSyncAt     DateTime? @db.Timestamptz(3)
+  revokedAt      DateTime? @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  member       OrganizationMember @relation(fields: [memberId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  syncOperations  SyncOperation[]
+  refreshSessions RefreshSession[]
+
+  @@unique([id, organizationId])
+  @@index([organizationId, memberId])
+}
+
+model SyncOperation {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  organizationId  String            @db.Uuid
+  deviceId        String            @db.Uuid
+  operationId     String
+  operationType   SyncOperationType
+  entityType      SyncEntityType
+  entityId        String?           @db.Uuid
+  payload         Json
+  result          Json?
+  status          SyncStatus        @default(PENDING)
+  baseVersion     Int?
+  attempts        Int               @default(0)
+  nextRetryAt     DateTime          @default(now()) @db.Timestamptz(3)
+  lockedAt        DateTime?         @db.Timestamptz(3)
+  lockedBy        String?
+  clientCreatedAt DateTime?         @db.Timestamptz(3)
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
+  processedAt     DateTime?         @db.Timestamptz(3)
+  errorMessage    String?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  device       Device       @relation(fields: [deviceId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@unique([organizationId, operationId])
+  @@index([organizationId, status, createdAt])
+  @@index([deviceId, organizationId])
+}
+
+// Per-org monotonic change feed for pull sync. DELETE rows are tombstones.
+model SyncChange {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  organizationId String         @db.Uuid
+  sequence       BigInt
+  entityType     SyncEntityType
+  entityId       String         @db.Uuid
+  changeType     ChangeType
+  payload        Json?
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, sequence])
+  @@index([organizationId, entityType, entityId])
+}
+
+// ───────────────────────── Audit ─────────────────────────
+
+// Append-only (trigger in init-extras.sql).
+model AuditLog {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  organizationId String   @db.Uuid
+  memberId       String?  @db.Uuid
+  requestId      String?
+  action         String
+  entityType     String
+  entityId       String?  @db.Uuid
+  before         Json?
+  after          Json?
+  metadata       Json?
+  ipAddress      String?
+  userAgent      String?
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  member       OrganizationMember? @relation(fields: [memberId, organizationId], references: [id, organizationId], onDelete: Restrict)
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, entityType, entityId])
+  @@index([memberId, organizationId])
+}
