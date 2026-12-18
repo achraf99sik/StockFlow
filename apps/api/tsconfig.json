@@ -31,7 +31,9 @@
       "@counting/*": ["./src/modules/counting/*"],
       "@organization/*": ["./src/modules/organization/*"],
       "@reporting-audit/*": ["./src/modules/reporting-audit/*"],
-      "@sync/*": ["./src/modules/sync/*"]
+      "@sync/*": ["./src/modules/sync/*"],
+      // others
+      "@shared/*": ["./src/shared/*"]
     }
   }
 }
