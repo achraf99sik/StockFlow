@@ -3,6 +3,8 @@ import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { OrganizationModule } from './modules/organization/organization.module.js';
+import { AuthRbacModule } from './modules/auth-rbac/auth-rbac.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -14,6 +16,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'api',
     }),
     PrismaModule,
+    OrganizationModule,
+    AuthRbacModule,
   ],
   controllers: [AppController],
   providers: [AppService],
