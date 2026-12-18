@@ -18,6 +18,20 @@
     "skipLibCheck": true,
     "strict": true,
     "strictPropertyInitialization": false,
-    "types": ["vitest/globals", "node"]
+    "types": ["vitest/globals", "node"],
+    "paths": {
+      // Prisma
+      "@prisma/types/*": ["./src/generated/prisma/*"],
+      "@prisma/infra/*": ["./prisma/*"],
+      "@prisma/*": ["./src/prisma/*"],
+      // Modules
+      "@auth-rbac/*": ["./src/modules/auth-rbac/*"],
+      "@catalog/*": ["./src/modules/catalog/*"],
+      "@inventory/*": ["./src/modules/inventory/*"],
+      "@counting/*": ["./src/modules/counting/*"],
+      "@organization/*": ["./src/modules/organization/*"],
+      "@reporting-audit/*": ["./src/modules/reporting-audit/*"],
+      "@sync/*": ["./src/modules/sync/*"]
+    }
   }
 }
