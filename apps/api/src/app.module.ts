@@ -8,6 +8,7 @@ import { AuthRbacModule } from './modules/auth-rbac/auth-rbac.module.js';
 import { RequestIdMiddleware } from '@shared/http/request-id.middleware.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { InventoryModule } from './modules/inventory/inventory.module.js';
+import { CountingModule } from './modules/counting/counting.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -23,6 +24,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthRbacModule,
     CatalogModule,
     InventoryModule,
+    CountingModule,
   ],
   controllers: [AppController],
   providers: [AppService],
