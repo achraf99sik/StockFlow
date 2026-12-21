@@ -38,5 +38,30 @@ describe('SearchProductsUseCase', () => {
       page: 2,
       limit: 10,
     });
+
+    it('requires catalog.read permission before searching', async () => {
+      const repository = {
+        listProducts: vi.fn(async () => ({
+          items: [],
+          total: 0,
+          page: 1,
+          limit: 20,
+        })),
+      } satisfies Pick<CatalogRepositoryPort, 'listProducts'>;
+      const authorizer = {
+        requirePermission: vi.fn(async () => undefined),
+      } as unknown as CatalogAuthorizer;
+      const useCase = new SearchProductsUseCase(repository, authorizer);
+
+      await useCase.execute(
+        { organizationId: 'organization-id', memberId: 'member-id' },
+        { availability: 'ACTIVE', page: 1, limit: 20 },
+      );
+
+      expect(authorizer.requirePermission).toHaveBeenCalledWith(
+        { organizationId: 'organization-id', memberId: 'member-id' },
+        'catalog.read',
+      );
+    });
   });
 });
