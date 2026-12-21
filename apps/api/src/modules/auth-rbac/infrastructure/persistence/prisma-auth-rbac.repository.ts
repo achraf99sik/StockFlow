@@ -2,11 +2,26 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   type AuthRbacRepositoryPort,
   type AuthUserRecord,
+  type AuthUserWithPasswordRecord,
+  type ActiveRefreshSessionRecord,
+  type CreateRefreshSessionInput,
   type CreateAuthUserInput,
+  type InvitationRecord,
+  type MemberAuthorizationRecord,
+  type OrganizationMembershipRecord,
+  type RefreshSessionRecord,
+  type RotateRefreshSessionInput,
 } from '@auth-rbac/domain/ports/auth-rbac.repository.port.js';
 import { mapPrismaError } from '@shared/prisma/prisma-error.mapper.js';
 import { PrismaService } from '@prisma/prisma.service.js';
 import { EmailAlreadyExistsError } from '@auth-rbac/domain/errors/email-already-exists.error.js';
+import {
+  AuthInvitationAlreadyAcceptedError,
+  AuthInvitationInvalidError,
+  AuthPasswordResetInvalidError,
+  AuthSessionNotFoundError,
+} from '@auth-rbac/domain/errors/index.js';
+import { NotFoundError, ValidationError } from '@shared/errors/domain-error.js';
 
 interface PrismaUniqueErrorLike {
   code?: string;
@@ -19,16 +34,42 @@ function isEmailUniqueConflict(err: unknown): boolean {
 
   const target = Array.isArray(e.meta?.target)
     ? e.meta.target.join(',')
-    : String(e.meta?.target ?? '');
+    : typeof e.meta?.target === 'string'
+      ? e.meta.target
+      : JSON.stringify(e.meta?.target ?? '');
 
   return target.includes('email');
 }
 
+function mapMembership(row: {
+  organizationId: string;
+  id: string;
+  roles: Array<{
+    role: {
+      key: string;
+      permissions: Array<{ permission: { key: string } }>;
+    };
+  }>;
+}): OrganizationMembershipRecord {
+  return {
+    organizationId: row.organizationId,
+    memberId: row.id,
+    roles: row.roles.map((memberRole) => memberRole.role.key),
+    permissions: Array.from(
+      new Set(
+        row.roles.flatMap((memberRole) =>
+          memberRole.role.permissions.map(
+            (rolePermission) => rolePermission.permission.key,
+          ),
+        ),
+      ),
+    ),
+  };
+}
+
 @Injectable()
 export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
-  constructor(
-    @Inject(PrismaService) private readonly prisma: PrismaService,
-  ) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async existsUserByEmail(email: string): Promise<boolean> {
     const existing = await this.prisma.user.findUnique({
@@ -39,14 +80,55 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
   }
 
   async createUser(input: CreateAuthUserInput): Promise<AuthUserRecord> {
-  try {
-    return await this.prisma.user.create({
-      data: {
-        email: input.email,
-        passwordHash: input.passwordHash,
-        firstName: input.firstName,
-        lastName: input.lastName,
+    try {
+      return await this.prisma.user.create({
+        data: {
+          email: input.email,
+          passwordHash: input.passwordHash,
+          firstName: input.firstName,
+          lastName: input.lastName,
+        },
+        select: {
+          id: true,
+          email: true,
+          firstName: true,
+          lastName: true,
+          emailVerifiedAt: true,
+          isActive: true,
+          createdAt: true,
+        },
+      });
+    } catch (err) {
+      if (isEmailUniqueConflict(err)) {
+        throw new EmailAlreadyExistsError(input.email);
+      }
+      const mapped = mapPrismaError(err);
+      if (mapped) throw mapped;
+      throw err;
+    }
+  }
+
+  async findUserForLogin(
+    email: string,
+  ): Promise<AuthUserWithPasswordRecord | null> {
+    return this.prisma.user.findUnique({
+      where: { email },
+      select: {
+        id: true,
+        email: true,
+        passwordHash: true,
+        firstName: true,
+        lastName: true,
+        emailVerifiedAt: true,
+        isActive: true,
+        createdAt: true,
       },
+    });
+  }
+
+  async findUserByEmail(email: string): Promise<AuthUserRecord | null> {
+    return this.prisma.user.findUnique({
+      where: { email },
       select: {
         id: true,
         email: true,
@@ -57,11 +139,493 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
         createdAt: true,
       },
     });
-  } catch (err) {
-    if (isEmailUniqueConflict(err)) {
-      throw new EmailAlreadyExistsError(input.email);
-    }
-    throw mapPrismaError(err);
   }
-}
+
+  async findActiveMembershipsForUser(
+    userId: string,
+  ): Promise<OrganizationMembershipRecord[]> {
+    const rows = await this.prisma.organizationMember.findMany({
+      where: {
+        userId,
+        status: 'ACTIVE',
+        deletedAt: null,
+        organization: { deletedAt: null },
+      },
+      include: {
+        roles: {
+          include: {
+            role: {
+              include: {
+                permissions: {
+                  include: { permission: true },
+                },
+              },
+            },
+          },
+        },
+      },
+      orderBy: { joinedAt: 'asc' },
+    });
+
+    return rows.map(mapMembership);
+  }
+
+  async findActiveMembership(
+    userId: string,
+    organizationId: string,
+  ): Promise<OrganizationMembershipRecord | null> {
+    const row = await this.prisma.organizationMember.findFirst({
+      where: {
+        userId,
+        organizationId,
+        status: 'ACTIVE',
+        deletedAt: null,
+        organization: { deletedAt: null },
+      },
+      include: {
+        roles: {
+          include: {
+            role: {
+              include: {
+                permissions: {
+                  include: { permission: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return row ? mapMembership(row) : null;
+  }
+
+  async createRefreshSession(input: CreateRefreshSessionInput): Promise<void> {
+    await this.prisma.refreshSession.create({
+      data: {
+        id: input.id,
+        organizationId: input.organizationId,
+        userId: input.userId,
+        deviceId: input.deviceId,
+        tokenHash: input.tokenHash,
+        expiresAt: input.expiresAt,
+      },
+    });
+  }
+
+  async findRefreshSessionById(
+    sessionId: string,
+  ): Promise<RefreshSessionRecord | null> {
+    return this.prisma.refreshSession.findUnique({
+      where: { id: sessionId },
+    });
+  }
+
+  async rotateRefreshSession(input: RotateRefreshSessionInput): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const previous = await tx.refreshSession.findUnique({
+        where: { id: input.previousSessionId },
+        select: {
+          id: true,
+          organizationId: true,
+          userId: true,
+          revokedAt: true,
+          replacedById: true,
+          expiresAt: true,
+        },
+      });
+
+      if (
+        !previous ||
+        previous.organizationId !== input.organizationId ||
+        previous.userId !== input.userId ||
+        previous.revokedAt !== null ||
+        previous.replacedById !== null ||
+        previous.expiresAt <= new Date()
+      ) {
+        throw new AuthSessionNotFoundError();
+      }
+
+      await tx.refreshSession.create({
+        data: {
+          id: input.nextSessionId,
+          organizationId: input.organizationId,
+          userId: input.userId,
+          deviceId: input.deviceId,
+          tokenHash: input.tokenHash,
+          expiresAt: input.expiresAt,
+        },
+      });
+
+      const rotated = await tx.refreshSession.updateMany({
+        where: {
+          id: input.previousSessionId,
+          organizationId: input.organizationId,
+          userId: input.userId,
+          revokedAt: null,
+          replacedById: null,
+          expiresAt: { gt: new Date() },
+        },
+        data: {
+          revokedAt: new Date(),
+          replacedById: input.nextSessionId,
+          lastUsedAt: new Date(),
+        },
+      });
+      if (rotated.count !== 1) {
+        throw new AuthSessionNotFoundError();
+      }
+    });
+  }
+
+  async revokeRefreshSession(sessionId: string, userId: string): Promise<void> {
+    await this.prisma.refreshSession.updateMany({
+      where: { id: sessionId, userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+  }
+
+  async listActiveRefreshSessions(
+    userId: string,
+  ): Promise<ActiveRefreshSessionRecord[]> {
+    return this.prisma.refreshSession.findMany({
+      where: {
+        userId,
+        revokedAt: null,
+        replacedById: null,
+        expiresAt: { gt: new Date() },
+      },
+      select: {
+        id: true,
+        organizationId: true,
+        deviceId: true,
+        expiresAt: true,
+        createdAt: true,
+        lastUsedAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async createPasswordResetToken(
+    userId: string,
+    tokenHash: string,
+    expiresAt: Date,
+  ): Promise<void> {
+    await this.prisma.passwordResetToken.create({
+      data: { userId, tokenHash, expiresAt },
+    });
+  }
+
+  async resetPasswordWithToken(
+    tokenHash: string,
+    passwordHash: string,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const resetToken = await tx.passwordResetToken.findUnique({
+        where: { tokenHash },
+        select: { id: true, userId: true, expiresAt: true, usedAt: true },
+      });
+
+      if (
+        !resetToken ||
+        resetToken.usedAt !== null ||
+        resetToken.expiresAt <= new Date()
+      ) {
+        throw new AuthPasswordResetInvalidError();
+      }
+
+      await tx.user.update({
+        where: { id: resetToken.userId },
+        data: { passwordHash },
+      });
+      const consumed = await tx.passwordResetToken.updateMany({
+        where: {
+          id: resetToken.id,
+          usedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+        data: { usedAt: new Date() },
+      });
+      if (consumed.count !== 1) {
+        throw new AuthPasswordResetInvalidError();
+      }
+      await tx.refreshSession.updateMany({
+        where: { userId: resetToken.userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    });
+  }
+
+  async findInvitationByTokenHash(
+    tokenHash: string,
+  ): Promise<InvitationRecord | null> {
+    return this.prisma.invitation.findUnique({
+      where: { tokenHash },
+      select: {
+        id: true,
+        organizationId: true,
+        email: true,
+        roleId: true,
+        expiresAt: true,
+        acceptedAt: true,
+        revokedAt: true,
+      },
+    });
+  }
+
+  async acceptInvitation(
+    tokenHash: string,
+    userId: string,
+  ): Promise<OrganizationMembershipRecord> {
+    return this.prisma.$transaction(async (tx) => {
+      const invitation = await tx.invitation.findUnique({
+        where: { tokenHash },
+        select: {
+          id: true,
+          organizationId: true,
+          email: true,
+          roleId: true,
+          expiresAt: true,
+          acceptedAt: true,
+          revokedAt: true,
+        },
+      });
+
+      if (!invitation || invitation.revokedAt !== null) {
+        throw new AuthInvitationInvalidError();
+      }
+      if (invitation.acceptedAt !== null) {
+        throw new AuthInvitationAlreadyAcceptedError();
+      }
+      if (invitation.expiresAt <= new Date()) {
+        throw new AuthInvitationInvalidError();
+      }
+
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: { email: true },
+      });
+      if (
+        !user ||
+        user.email.toLowerCase() !== invitation.email.trim().toLowerCase()
+      ) {
+        throw new AuthInvitationInvalidError();
+      }
+
+      const now = new Date();
+      const member = await tx.organizationMember.upsert({
+        where: {
+          organizationId_userId: {
+            organizationId: invitation.organizationId,
+            userId,
+          },
+        },
+        create: {
+          organizationId: invitation.organizationId,
+          userId,
+          status: 'ACTIVE',
+          joinedAt: now,
+          createdAt: now,
+          updatedAt: now,
+        },
+        update: {
+          status: 'ACTIVE',
+          deletedAt: null,
+          updatedAt: now,
+        },
+        select: { id: true },
+      });
+
+      if (invitation.roleId) {
+        await tx.memberRole.createMany({
+          data: {
+            organizationId: invitation.organizationId,
+            memberId: member.id,
+            roleId: invitation.roleId,
+          },
+          skipDuplicates: true,
+        });
+      }
+
+      const accepted = await tx.invitation.updateMany({
+        where: {
+          id: invitation.id,
+          acceptedAt: null,
+          revokedAt: null,
+          expiresAt: { gt: new Date() },
+        },
+        data: { acceptedAt: now },
+      });
+      if (accepted.count !== 1) {
+        throw new AuthInvitationInvalidError();
+      }
+
+      const membership = await tx.organizationMember.findFirst({
+        where: {
+          id: member.id,
+          organizationId: invitation.organizationId,
+          status: 'ACTIVE',
+        },
+        include: {
+          roles: {
+            include: {
+              role: {
+                include: {
+                  permissions: {
+                    include: { permission: true },
+                  },
+                },
+              },
+            },
+          },
+        },
+      });
+
+      if (!membership) {
+        throw new AuthInvitationInvalidError();
+      }
+      return mapMembership(membership);
+    });
+  }
+
+  async getMemberAuthorization(
+    organizationId: string,
+    memberId: string,
+  ): Promise<MemberAuthorizationRecord | null> {
+    const row = await this.prisma.organizationMember.findFirst({
+      where: {
+        id: memberId,
+        organizationId,
+        deletedAt: null,
+      },
+      include: {
+        roles: {
+          include: {
+            role: {
+              include: {
+                permissions: {
+                  include: { permission: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!row) return null;
+    return {
+      ...mapMembership(row),
+      userId: row.userId,
+      status: row.status,
+    };
+  }
+
+  async assignRoleToMember(
+    organizationId: string,
+    memberId: string,
+    roleId: string,
+  ): Promise<void> {
+    const [member, role] = await Promise.all([
+      this.prisma.organizationMember.findFirst({
+        where: { id: memberId, organizationId, deletedAt: null },
+        select: { id: true },
+      }),
+      this.prisma.role.findFirst({
+        where: { id: roleId, organizationId },
+        select: { id: true },
+      }),
+    ]);
+
+    if (!member || !role) {
+      throw new NotFoundError(
+        'AUTH_ROLE_OR_MEMBER_NOT_FOUND',
+        'The organization member or role was not found.',
+      );
+    }
+
+    await this.prisma.memberRole.createMany({
+      data: { organizationId, memberId, roleId },
+      skipDuplicates: true,
+    });
+  }
+
+  async setRolePermissions(
+    organizationId: string,
+    roleId: string,
+    permissionKeys: string[],
+  ): Promise<void> {
+    if (permissionKeys.length === 0) {
+      throw new ValidationError(
+        'AUTH_PERMISSION_KEYS_REQUIRED',
+        'At least one permission key is required.',
+      );
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      const role = await tx.role.findFirst({
+        where: { id: roleId, organizationId },
+        select: { id: true },
+      });
+      if (!role) {
+        throw new NotFoundError(
+          'AUTH_ROLE_NOT_FOUND',
+          'The organization role was not found.',
+        );
+      }
+
+      const permissions = await tx.permission.findMany({
+        where: { key: { in: permissionKeys } },
+        select: { id: true, key: true },
+      });
+      if (permissions.length !== new Set(permissionKeys).size) {
+        throw new ValidationError(
+          'AUTH_PERMISSION_NOT_FOUND',
+          'One or more permission keys were not found.',
+        );
+      }
+
+      await tx.rolePermission.deleteMany({
+        where: { organizationId, roleId },
+      });
+      await tx.rolePermission.createMany({
+        data: permissions.map((permission) => ({
+          organizationId,
+          roleId,
+          permissionId: permission.id,
+        })),
+      });
+    });
+  }
+
+  async suspendMember(organizationId: string, memberId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const member = await tx.organizationMember.findFirst({
+        where: { id: memberId, organizationId, deletedAt: null },
+        select: { userId: true },
+      });
+      if (!member) {
+        throw new NotFoundError(
+          'AUTH_MEMBER_NOT_FOUND',
+          'The organization member was not found.',
+        );
+      }
+
+      await tx.organizationMember.update({
+        where: {
+          id_organizationId: { id: memberId, organizationId },
+        },
+        data: { status: 'SUSPENDED', updatedAt: new Date() },
+      });
+      await tx.refreshSession.updateMany({
+        where: {
+          userId: member.userId,
+          organizationId,
+          revokedAt: null,
+        },
+        data: { revokedAt: new Date() },
+      });
+    });
+  }
 }

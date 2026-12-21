@@ -9,7 +9,7 @@ import type {
 import {
   DEFAULT_ROLE_PERMISSIONS,
   DEFAULT_SYSTEM_ROLES,
-} from '@prisma/infra/seed-rbac.js';
+} from './rbac-catalog.js';
 
 type PrismaTx = Prisma.TransactionClient;
 
@@ -30,7 +30,9 @@ export class PrismaRoleProvisioningAdapter implements RoleProvisioningPort {
     organizationId: string,
   ): Promise<ProvisionedOrganizationRoles> {
     if (!isPrismaTx(tx)) {
-      throw new Error('Expected a Prisma transaction client in RoleProvisioningPort');
+      throw new Error(
+        'Expected a Prisma transaction client in RoleProvisioningPort',
+      );
     }
 
     const rolesToInsert = DEFAULT_SYSTEM_ROLES.map((role) => ({
@@ -47,7 +49,9 @@ export class PrismaRoleProvisioningAdapter implements RoleProvisioningPort {
     const roleIdByKey = new Map(rolesToInsert.map((r) => [r.key, r.id]));
     const ownerRoleId = roleIdByKey.get('OWNER');
     if (!ownerRoleId) {
-      throw new Error('Default OWNER role missing during organization provisioning');
+      throw new Error(
+        'Default OWNER role missing during organization provisioning',
+      );
     }
 
     const allKeys = Array.from(
@@ -65,8 +69,12 @@ export class PrismaRoleProvisioningAdapter implements RoleProvisioningPort {
       permissionId: string;
     }> = [];
 
-    for (const [roleKey, permKeys] of Object.entries(DEFAULT_ROLE_PERMISSIONS)) {
-      const roleId = roleIdByKey.get(roleKey as keyof typeof DEFAULT_ROLE_PERMISSIONS);
+    for (const [roleKey, permKeys] of Object.entries(
+      DEFAULT_ROLE_PERMISSIONS,
+    )) {
+      const roleId = roleIdByKey.get(
+        roleKey as keyof typeof DEFAULT_ROLE_PERMISSIONS,
+      );
       if (!roleId) continue;
 
       for (const permKey of permKeys) {

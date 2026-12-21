@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { OrganizationController } from './organization.controller.js';
+import { CreateOrganizationUseCase } from '@organization/application/use-cases/create-organization.use-case.js';
 
 describe('OrganizationController', () => {
   let controller: OrganizationController;
@@ -7,6 +8,12 @@ describe('OrganizationController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [OrganizationController],
+      providers: [
+        {
+          provide: CreateOrganizationUseCase,
+          useValue: { execute: vi.fn() },
+        },
+      ],
     }).compile();
 
     controller = module.get<OrganizationController>(OrganizationController);
