@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Param,
@@ -21,6 +22,7 @@ import {
 } from './mappers/organization-response.mapper.js';
 import * as AuthRequestTypes from '@shared/http/auth-request.types.js';
 import { JwtAuthGuard } from '@auth-rbac/infrastructure/auth/jwt-auth.guard.js';
+import { ListOrganizationsUseCase } from '@organization/application/use-cases/list-organizations.use-case.js';
 import { ConfigureOrganizationUseCase } from '@organization/application/use-cases/configure-organization.use-case.js';
 import { ConfigureOrganizationDto } from './dtos/configure-organization.dto.js';
 
@@ -28,6 +30,7 @@ import { ConfigureOrganizationDto } from './dtos/configure-organization.dto.js';
 export class OrganizationController {
   constructor(
     private readonly createOrganizationUseCase: CreateOrganizationUseCase,
+    private readonly listOrganizationsUseCase: ListOrganizationsUseCase,
     private readonly configureOrganizationUseCase: ConfigureOrganizationUseCase,
   ) {}
 
@@ -48,6 +51,17 @@ export class OrganizationController {
     });
 
     return toOrganizationResponseDto(created);
+  }
+
+  @Get()
+  @UseGuards(JwtAuthGuard)
+  async list(
+    @CurrentUser() user: AuthRequestTypes.JwtAuthUser,
+  ): Promise<OrganizationResponseDto[]> {
+    const organizations = await this.listOrganizationsUseCase.execute(
+      user.userId,
+    );
+    return organizations.map(toOrganizationResponseDto);
   }
 
   @Put(':organizationId')

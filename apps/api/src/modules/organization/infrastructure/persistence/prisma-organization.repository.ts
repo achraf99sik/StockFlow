@@ -27,7 +27,11 @@ export class PrismaOrganizationRepository implements OrganizationRepositoryPort 
       where: {
         deletedAt: null,
         members: {
-          some: { userId },
+          some: {
+            userId,
+            status: 'ACTIVE',
+            deletedAt: null,
+          },
         },
       },
       orderBy: { name: 'asc' },

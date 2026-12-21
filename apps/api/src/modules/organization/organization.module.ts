@@ -6,6 +6,7 @@ import { PrismaOrganizationCreationAdapter } from './infrastructure/persistence/
 import { ORGANIZATION_CREATION_PORT } from './domain/ports/organization-creation.port.js';
 import { CreateOrganizationUseCase } from './application/use-cases/create-organization.use-case.js';
 import { AuthRbacModule } from '@auth-rbac/auth-rbac.module.js';
+import { ListOrganizationsUseCase } from './application/use-cases/list-organizations.use-case.js';
 import { ConfigureOrganizationUseCase } from './application/use-cases/configure-organization.use-case.js';
 
 @Module({
@@ -23,6 +24,7 @@ import { ConfigureOrganizationUseCase } from './application/use-cases/configure-
       useClass: PrismaOrganizationCreationAdapter,
     },
     CreateOrganizationUseCase,
+    ListOrganizationsUseCase,
     ConfigureOrganizationUseCase,
   ],
   exports: [ORGANIZATION_REPOSITORY],

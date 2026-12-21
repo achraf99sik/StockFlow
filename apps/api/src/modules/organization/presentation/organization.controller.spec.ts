@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { OrganizationController } from './organization.controller.js';
 import { CreateOrganizationUseCase } from '@organization/application/use-cases/create-organization.use-case.js';
+import { ListOrganizationsUseCase } from '@organization/application/use-cases/list-organizations.use-case.js';
 import { ConfigureOrganizationUseCase } from '@organization/application/use-cases/configure-organization.use-case.js';
 
 describe('OrganizationController', () => {
@@ -12,6 +13,10 @@ describe('OrganizationController', () => {
       providers: [
         {
           provide: CreateOrganizationUseCase,
+          useValue: { execute: vi.fn() },
+        },
+        {
+          provide: ListOrganizationsUseCase,
           useValue: { execute: vi.fn() },
         },
         {
