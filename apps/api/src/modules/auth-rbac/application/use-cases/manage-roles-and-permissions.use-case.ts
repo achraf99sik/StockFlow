@@ -12,13 +12,22 @@ export interface AssignRoleInput {
   roleId: string;
 }
 
+export interface SetRolePermissionsInput {
+  organizationId: string;
+  actorMemberId: string;
+  roleId: string;
+  permissionKeys: string[];
+}
+
 @Injectable()
 export class ManageRolesAndPermissionsUseCase {
   constructor(
     @Inject(AUTH_RBAC_REPOSITORY_PORT)
     private readonly authRepository: Pick<
       AuthRbacRepositoryPort,
-      'getMemberAuthorization' | 'assignRoleToMember'
+      | 'getMemberAuthorization'
+      | 'assignRoleToMember'
+      | 'setRolePermissions'
     >,
   ) {}
 
@@ -32,6 +41,19 @@ export class ManageRolesAndPermissionsUseCase {
       input.organizationId,
       input.memberId,
       input.roleId,
+    );
+  }
+
+  async setRolePermissions(input: SetRolePermissionsInput): Promise<void> {
+    await this.requirePermission(
+      input.organizationId,
+      input.actorMemberId,
+      'roles.manage',
+    );
+    await this.authRepository.setRolePermissions(
+      input.organizationId,
+      input.roleId,
+      input.permissionKeys,
     );
   }
 
