@@ -40,4 +40,25 @@ describe('ViewStockBalancesUseCase', () => {
       limit: 20,
     });
   });
+
+  it('lists low-stock balances', async () => {
+    const repository = {
+      listStockBalances: vi.fn(),
+      listLowStock: vi.fn(async () => []),
+    } satisfies Pick<
+      InventoryRepositoryPort,
+      'listStockBalances' | 'listLowStock'
+    >;
+    const authorizer = {
+      requirePermission: vi.fn(async () => undefined),
+    } as unknown as InventoryAuthorizer;
+    const useCase = new ViewStockBalancesUseCase(repository, authorizer);
+
+    await useCase.lowStock({
+      organizationId: 'organization-id',
+      memberId: 'member-id',
+    });
+
+    expect(repository.listLowStock).toHaveBeenCalledWith('organization-id');
+  });
 });
