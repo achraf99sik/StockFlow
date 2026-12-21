@@ -9,6 +9,7 @@ import { AuthRbacModule } from '@auth-rbac/auth-rbac.module.js';
 import { ListOrganizationsUseCase } from './application/use-cases/list-organizations.use-case.js';
 import { ConfigureOrganizationUseCase } from './application/use-cases/configure-organization.use-case.js';
 import { SwitchOrganizationUseCase } from './application/use-cases/switch-organization.use-case.js';
+import { DeactivateOrganizationUseCase } from './application/use-cases/deactivate-organization.use-case.js';
 
 @Module({
   controllers: [OrganizationController],
@@ -28,6 +29,7 @@ import { SwitchOrganizationUseCase } from './application/use-cases/switch-organi
     ListOrganizationsUseCase,
     ConfigureOrganizationUseCase,
     SwitchOrganizationUseCase,
+    DeactivateOrganizationUseCase,
   ],
   exports: [ORGANIZATION_REPOSITORY],
 })

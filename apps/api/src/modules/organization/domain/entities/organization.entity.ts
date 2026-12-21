@@ -96,4 +96,10 @@ export class Organization {
     this.props.updatedAt = new Date();
   }
 
+  deactivate(): void {
+    if (this.props.deletedAt !== null) return;
+    const now = new Date();
+    this.props.deletedAt = now;
+    this.props.updatedAt = now;
+  }
 }

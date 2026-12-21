@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -29,6 +30,7 @@ import { ConfigureOrganizationUseCase } from '@organization/application/use-case
 import { ConfigureOrganizationDto } from './dtos/configure-organization.dto.js';
 import { SwitchOrganizationUseCase } from '@organization/application/use-cases/switch-organization.use-case.js';
 import { SwitchOrganizationDto } from './dtos/switch-organization.dto.js';
+import { DeactivateOrganizationUseCase } from '@organization/application/use-cases/deactivate-organization.use-case.js';
 
 @Controller('organizations')
 export class OrganizationController {
@@ -37,6 +39,7 @@ export class OrganizationController {
     private readonly listOrganizationsUseCase: ListOrganizationsUseCase,
     private readonly configureOrganizationUseCase: ConfigureOrganizationUseCase,
     private readonly switchOrganizationUseCase: SwitchOrganizationUseCase,
+    private readonly deactivateOrganizationUseCase: DeactivateOrganizationUseCase,
   ) {}
 
   @Post()
@@ -100,6 +103,19 @@ export class OrganizationController {
       organizationId: dto.organizationId,
     });
     return toSwitchOrganizationResponseDto(result);
+  }
+
+  @Delete(':organizationId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JwtAuthGuard)
+  async deactivate(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @CurrentUser() user: AuthRequestTypes.JwtAuthUser,
+  ): Promise<void> {
+    await this.deactivateOrganizationUseCase.execute({
+      organizationId,
+      actorMemberId: this.requireMemberContext(user),
+    });
   }
 
   private requireMemberContext(user: AuthRequestTypes.JwtAuthUser): string {

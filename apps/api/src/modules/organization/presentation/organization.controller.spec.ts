@@ -4,6 +4,7 @@ import { CreateOrganizationUseCase } from '@organization/application/use-cases/c
 import { ListOrganizationsUseCase } from '@organization/application/use-cases/list-organizations.use-case.js';
 import { ConfigureOrganizationUseCase } from '@organization/application/use-cases/configure-organization.use-case.js';
 import { SwitchOrganizationUseCase } from '@organization/application/use-cases/switch-organization.use-case.js';
+import { DeactivateOrganizationUseCase } from '@organization/application/use-cases/deactivate-organization.use-case.js';
 
 describe('OrganizationController', () => {
   let controller: OrganizationController;
@@ -26,6 +27,10 @@ describe('OrganizationController', () => {
         },
         {
           provide: SwitchOrganizationUseCase,
+          useValue: { execute: vi.fn() },
+        },
+        {
+          provide: DeactivateOrganizationUseCase,
           useValue: { execute: vi.fn() },
         },
       ],
