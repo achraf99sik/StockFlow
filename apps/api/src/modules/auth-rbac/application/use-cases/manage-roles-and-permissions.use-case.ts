@@ -4,6 +4,7 @@ import {
   type AuthRbacRepositoryPort,
 } from '@auth-rbac/domain/ports/auth-rbac.repository.port.js';
 import { AuthPermissionDeniedError } from '@auth-rbac/domain/errors/auth-domain.errors.js';
+import { ValidationError } from '@shared/errors/domain-error.js';
 
 export interface AssignRoleInput {
   organizationId: string;
@@ -19,6 +20,12 @@ export interface SetRolePermissionsInput {
   permissionKeys: string[];
 }
 
+export interface SuspendMemberInput {
+  organizationId: string;
+  actorMemberId: string;
+  memberId: string;
+}
+
 @Injectable()
 export class ManageRolesAndPermissionsUseCase {
   constructor(
@@ -28,6 +35,7 @@ export class ManageRolesAndPermissionsUseCase {
       | 'getMemberAuthorization'
       | 'assignRoleToMember'
       | 'setRolePermissions'
+      | 'suspendMember'
     >,
   ) {}
 
@@ -54,6 +62,24 @@ export class ManageRolesAndPermissionsUseCase {
       input.organizationId,
       input.roleId,
       input.permissionKeys,
+    );
+  }
+
+  async suspendMember(input: SuspendMemberInput): Promise<void> {
+    if (input.actorMemberId === input.memberId) {
+      throw new ValidationError(
+        'AUTH_SELF_SUSPEND',
+        'A member cannot suspend their own access.',
+      );
+    }
+    await this.requirePermission(
+      input.organizationId,
+      input.actorMemberId,
+      'members.manage',
+    );
+    await this.authRepository.suspendMember(
+      input.organizationId,
+      input.memberId,
     );
   }
 
