@@ -1,7 +1,13 @@
 import type { Organization } from '@organization/domain/entities/organization.entity.js';
-import { OrganizationResponseDto } from '../dtos/organization-response.dto.js';
+import {
+  OrganizationResponseDto,
+  SwitchOrganizationResponseDto,
+} from '../dtos/organization-response.dto.js';
+import type { SwitchOrganizationResult } from '@organization/application/use-cases/switch-organization.use-case.js';
 
-export function toOrganizationResponseDto(org: Organization): OrganizationResponseDto {
+export function toOrganizationResponseDto(
+  org: Organization,
+): OrganizationResponseDto {
   return {
     id: org.id,
     name: org.name,
@@ -11,5 +17,14 @@ export function toOrganizationResponseDto(org: Organization): OrganizationRespon
     allowNegativeStock: org.allowNegativeStock,
     createdAt: org.createdAt.toISOString(),
     updatedAt: org.updatedAt.toISOString(),
+  };
+}
+
+export function toSwitchOrganizationResponseDto(
+  result: SwitchOrganizationResult,
+): SwitchOrganizationResponseDto {
+  return {
+    accessToken: result.accessToken,
+    organization: toOrganizationResponseDto(result.organization),
   };
 }

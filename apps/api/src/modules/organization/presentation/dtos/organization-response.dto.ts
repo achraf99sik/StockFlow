@@ -8,3 +8,8 @@ export interface OrganizationResponseDto {
   createdAt: string;
   updatedAt: string;
 }
+
+export interface SwitchOrganizationResponseDto {
+  accessToken: string;
+  organization: OrganizationResponseDto;
+}
