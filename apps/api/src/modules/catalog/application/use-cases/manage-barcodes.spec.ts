@@ -36,7 +36,16 @@ describe('ManageBarcodesUseCase', () => {
     const authorizer = {
       requirePermission: vi.fn(async () => undefined),
     } as unknown as CatalogAuthorizer;
-    const useCase = new ManageBarcodesUseCase(repository, authorizer);
+    const useCase = new ManageBarcodesUseCase(
+      repository as unknown as Pick<
+        CatalogRepositoryPort,
+        | 'findProductById'
+        | 'createBarcode'
+        | 'deleteBarcode'
+        | 'listBarcodes'
+      >,
+      authorizer,
+    );
 
     const barcode = await useCase.create(
       { organizationId: 'organization-id', memberId: 'member-id' },

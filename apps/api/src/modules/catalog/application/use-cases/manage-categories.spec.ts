@@ -19,7 +19,17 @@ describe('ManageCategoriesUseCase', () => {
     const authorizer = {
       requirePermission: vi.fn(async () => undefined),
     } as unknown as CatalogAuthorizer;
-    const useCase = new ManageCategoriesUseCase(repository, authorizer);
+    const useCase = new ManageCategoriesUseCase(
+      repository as unknown as Pick<
+        CatalogRepositoryPort,
+        | 'createCategory'
+        | 'findCategoryById'
+        | 'listCategories'
+        | 'updateCategory'
+        | 'archiveCategory'
+      >,
+      authorizer,
+    );
 
     const category = await useCase.create(
       { organizationId: 'organization-id', memberId: 'member-id' },

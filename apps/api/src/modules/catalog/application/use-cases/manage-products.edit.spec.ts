@@ -38,7 +38,17 @@ describe('ManageProductsUseCase edit', () => {
     const authorizer = {
       requirePermission: vi.fn(async () => undefined),
     } as unknown as CatalogAuthorizer;
-    const useCase = new ManageProductsUseCase(repository, authorizer);
+    const useCase = new ManageProductsUseCase(
+      repository as unknown as Pick<
+        CatalogRepositoryPort,
+        | 'findProductById'
+        | 'findCategoryById'
+        | 'createProduct'
+        | 'updateProduct'
+        | 'archiveProduct'
+      >,
+      authorizer,
+    );
 
     const result = await useCase.update(
       { organizationId: 'organization-id', memberId: 'member-id' },
