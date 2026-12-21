@@ -28,7 +28,7 @@ function createDependencies() {
       memberId: 'member-id',
       userId: 'user-id',
       status: 'ACTIVE' as const,
-      roles: ['OWNER'],
+      roles: ['ADMIN'],
       permissions: ['org.configure'],
     })),
   } satisfies Pick<AuthRbacRepositoryPort, 'getMemberAuthorization'>;
@@ -41,7 +41,7 @@ function createDependencies() {
 }
 
 describe('ConfigureOrganizationUseCase', () => {
-  it('updates organization settings with org.configure permission', async () => {
+  it('allows an administrator to update organization settings', async () => {
     const dependencies = createDependencies();
 
     const result = await dependencies.useCase.execute({
