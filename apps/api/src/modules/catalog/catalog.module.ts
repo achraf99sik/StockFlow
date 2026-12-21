@@ -9,6 +9,7 @@ import { ManageProductsUseCase } from './application/use-cases/manage-products.u
 import { ManageBarcodesUseCase } from './application/use-cases/manage-barcodes.use-case.js';
 import { SearchProductsUseCase } from './application/use-cases/search-products.use-case.js';
 import { ImportProductsUseCase } from './application/use-cases/import-products.use-case.js';
+import { ManageWarehousesUseCase } from './application/use-cases/manage-warehouses.use-case.js';
 
 @Module({
   imports: [AuthRbacModule],
@@ -25,6 +26,7 @@ import { ImportProductsUseCase } from './application/use-cases/import-products.u
     ManageBarcodesUseCase,
     SearchProductsUseCase,
     ImportProductsUseCase,
+    ManageWarehousesUseCase,
   ],
 })
 export class CatalogModule {}

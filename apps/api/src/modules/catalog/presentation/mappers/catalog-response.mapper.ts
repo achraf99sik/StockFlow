@@ -3,12 +3,16 @@ import type {
   CatalogCategoryRecord,
   CatalogPage,
   CatalogProductRecord,
+  CatalogWarehouseRecord,
+  CatalogWarehouseStockRecord,
 } from '@catalog/domain/ports/catalog.repository.port.js';
 import type {
   CatalogBarcodeDto,
   CatalogCategoryDto,
   CatalogProductDto,
   CatalogProductPageDto,
+  CatalogWarehouseDto,
+  CatalogWarehouseStockDto,
 } from '../dtos/catalog-response.dto.js';
 
 export function toCatalogCategoryDto(
@@ -63,5 +67,36 @@ export function toCatalogProductPageDto(
     total: page.total,
     page: page.page,
     limit: page.limit,
+  };
+}
+
+export function toCatalogWarehouseDto(
+  warehouse: CatalogWarehouseRecord,
+): CatalogWarehouseDto {
+  return {
+    id: warehouse.id,
+    code: warehouse.code,
+    name: warehouse.name,
+    description: warehouse.description,
+    isActive: warehouse.isActive,
+    createdAt: warehouse.createdAt.toISOString(),
+    updatedAt: warehouse.updatedAt.toISOString(),
+    deletedAt: warehouse.deletedAt?.toISOString() ?? null,
+  };
+}
+
+export function toCatalogWarehouseStockDto(
+  stock: CatalogWarehouseStockRecord,
+): CatalogWarehouseStockDto {
+  return {
+    id: stock.id,
+    productId: stock.productId,
+    warehouseId: stock.warehouseId,
+    productSku: stock.productSku,
+    productName: stock.productName,
+    productUnit: stock.productUnit,
+    quantity: stock.quantity,
+    version: stock.version,
+    updatedAt: stock.updatedAt.toISOString(),
   };
 }

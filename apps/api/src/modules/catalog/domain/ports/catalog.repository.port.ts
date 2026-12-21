@@ -39,6 +39,31 @@ export interface CatalogProductRecord {
   barcodes: CatalogBarcodeRecord[];
 }
 
+export interface CatalogWarehouseRecord {
+  id: string;
+  organizationId: string;
+  code: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  deletedAt: Date | null;
+}
+
+export interface CatalogWarehouseStockRecord {
+  id: string;
+  organizationId: string;
+  productId: string;
+  warehouseId: string;
+  productSku: string;
+  productName: string;
+  productUnit: ProductUnit;
+  quantity: string;
+  version: number;
+  updatedAt: Date;
+}
+
 export interface CatalogPage<T> {
   items: T[];
   total: number;
@@ -105,6 +130,21 @@ export interface ImportProductsInput {
   rows: ImportProductRow[];
 }
 
+export interface CreateWarehouseInput {
+  organizationId: string;
+  code: string;
+  name: string;
+  description?: string;
+}
+
+export interface UpdateWarehouseInput {
+  organizationId: string;
+  warehouseId: string;
+  code?: string;
+  name?: string;
+  description?: string;
+}
+
 export const CATALOG_REPOSITORY = Symbol('CATALOG_REPOSITORY');
 
 export interface CatalogRepositoryPort {
@@ -141,4 +181,29 @@ export interface CatalogRepositoryPort {
     productId: string,
   ): Promise<CatalogBarcodeRecord[]>;
   importProducts(input: ImportProductsInput): Promise<number>;
+  createWarehouse(
+    input: CreateWarehouseInput,
+  ): Promise<CatalogWarehouseRecord>;
+  findWarehouseById(
+    organizationId: string,
+    warehouseId: string,
+  ): Promise<CatalogWarehouseRecord | null>;
+  findActiveWarehouseById(
+    organizationId: string,
+    warehouseId: string,
+  ): Promise<CatalogWarehouseRecord | null>;
+  listWarehouses(
+    organizationId: string,
+  ): Promise<CatalogWarehouseRecord[]>;
+  updateWarehouse(
+    input: UpdateWarehouseInput,
+  ): Promise<CatalogWarehouseRecord>;
+  archiveWarehouse(
+    organizationId: string,
+    warehouseId: string,
+  ): Promise<void>;
+  listWarehouseStock(
+    organizationId: string,
+    warehouseId: string,
+  ): Promise<CatalogWarehouseStockRecord[]>;
 }

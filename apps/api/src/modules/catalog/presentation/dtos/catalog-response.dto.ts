@@ -38,3 +38,26 @@ export interface CatalogProductPageDto {
   page: number;
   limit: number;
 }
+
+export interface CatalogWarehouseDto {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
+export interface CatalogWarehouseStockDto {
+  id: string;
+  productId: string;
+  warehouseId: string;
+  productSku: string;
+  productName: string;
+  productUnit: ProductUnit;
+  quantity: string;
+  version: number;
+  updatedAt: string;
+}
