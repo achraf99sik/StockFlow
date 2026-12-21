@@ -1,7 +1,9 @@
 import type { Organization } from '@organization/domain/entities/organization.entity.js';
 import {
   OrganizationResponseDto,
+  SwitchOrganizationResponseDto,
 } from '../dtos/organization-response.dto.js';
+import type { SwitchOrganizationResult } from '@organization/application/use-cases/switch-organization.use-case.js';
 
 export function toOrganizationResponseDto(
   org: Organization,
@@ -18,3 +20,11 @@ export function toOrganizationResponseDto(
   };
 }
 
+export function toSwitchOrganizationResponseDto(
+  result: SwitchOrganizationResult,
+): SwitchOrganizationResponseDto {
+  return {
+    accessToken: result.accessToken,
+    organization: toOrganizationResponseDto(result.organization),
+  };
+}

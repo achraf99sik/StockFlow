@@ -15,16 +15,20 @@ import { CreateOrganizationDto } from './dtos/create-organization.dto.js';
 import { CurrentUser } from '@shared/http/current-user.decorator.js';
 import {
   OrganizationResponseDto,
+  SwitchOrganizationResponseDto,
 } from './dtos/organization-response.dto.js';
 import { CreateOrganizationUseCase } from '@organization/application/use-cases/create-organization.use-case.js';
 import {
   toOrganizationResponseDto,
+  toSwitchOrganizationResponseDto,
 } from './mappers/organization-response.mapper.js';
 import * as AuthRequestTypes from '@shared/http/auth-request.types.js';
 import { JwtAuthGuard } from '@auth-rbac/infrastructure/auth/jwt-auth.guard.js';
 import { ListOrganizationsUseCase } from '@organization/application/use-cases/list-organizations.use-case.js';
 import { ConfigureOrganizationUseCase } from '@organization/application/use-cases/configure-organization.use-case.js';
 import { ConfigureOrganizationDto } from './dtos/configure-organization.dto.js';
+import { SwitchOrganizationUseCase } from '@organization/application/use-cases/switch-organization.use-case.js';
+import { SwitchOrganizationDto } from './dtos/switch-organization.dto.js';
 
 @Controller('organizations')
 export class OrganizationController {
@@ -32,6 +36,7 @@ export class OrganizationController {
     private readonly createOrganizationUseCase: CreateOrganizationUseCase,
     private readonly listOrganizationsUseCase: ListOrganizationsUseCase,
     private readonly configureOrganizationUseCase: ConfigureOrganizationUseCase,
+    private readonly switchOrganizationUseCase: SwitchOrganizationUseCase,
   ) {}
 
   @Post()
@@ -81,6 +86,20 @@ export class OrganizationController {
       allowNegativeStock: dto.allowNegativeStock,
     });
     return toOrganizationResponseDto(updated);
+  }
+
+  @Post('switch')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  async switch(
+    @Body() dto: SwitchOrganizationDto,
+    @CurrentUser() user: AuthRequestTypes.JwtAuthUser,
+  ): Promise<SwitchOrganizationResponseDto> {
+    const result = await this.switchOrganizationUseCase.execute({
+      userId: user.userId,
+      organizationId: dto.organizationId,
+    });
+    return toSwitchOrganizationResponseDto(result);
   }
 
   private requireMemberContext(user: AuthRequestTypes.JwtAuthUser): string {

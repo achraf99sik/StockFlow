@@ -9,3 +9,7 @@ export interface OrganizationResponseDto {
   updatedAt: string;
 }
 
+export interface SwitchOrganizationResponseDto {
+  accessToken: string;
+  organization: OrganizationResponseDto;
+}
