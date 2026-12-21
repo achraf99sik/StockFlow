@@ -1,0 +1,437 @@
+import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { Prisma } from '@prisma/types/client.js';
+import { PrismaService } from '@prisma/prisma.service.js';
+import {
+  INVENTORY_REPOSITORY,
+  type InventoryRepositoryPort,
+  type InventoryMovementRecord,
+  type ListMovementHistoryFilter,
+  type ListStockBalancesFilter,
+  type PostInventoryMovementInput,
+} from '@inventory/domain/ports/inventory.repository.port.js';
+import {
+  InventoryConflictError,
+  InventoryNotFoundError,
+  InventoryValidationError,
+} from '@inventory/domain/errors/inventory-domain.errors.js';
+import { PrismaInventoryMapper } from './prisma-inventory.mapper.js';
+
+interface InventoryEntryPayload {
+  productId: string;
+  warehouseId: string;
+  delta: string;
+}
+
+@Injectable()
+export class PrismaInventoryRepository implements InventoryRepositoryPort {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async postMovement(
+    input: PostInventoryMovementInput,
+  ): Promise<InventoryMovementRecord> {
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await this.findMovementInTransaction(
+        tx,
+        input.organizationId,
+        input.idempotencyKey,
+      );
+      if (existing) {
+        this.assertSameMovement(existing, input);
+        return PrismaInventoryMapper.toMovement(existing);
+      }
+
+      await this.validateEntries(tx, input);
+
+      const balanceAfterByEntry = new Map<string, Prisma.Decimal>();
+      for (const entry of input.entries) {
+        const key = `${entry.productId}:${entry.warehouseId}`;
+        const balanceAfter = await this.applyBalance(
+          tx,
+          input.organizationId,
+          entry.productId,
+          entry.warehouseId,
+          entry.delta,
+        );
+        balanceAfterByEntry.set(key, balanceAfter);
+      }
+
+      const movement = await tx.stockMovement.create({
+        data: {
+          id: randomUUID(),
+          organizationId: input.organizationId,
+          createdByMemberId: input.createdByMemberId,
+          type: input.type,
+          reasonCode: input.reasonCode,
+          reversalOfId: input.reversalOfId,
+          reversalReason: input.reversalReason,
+          reference: input.reference,
+          notes: input.notes,
+          idempotencyKey: input.idempotencyKey,
+          occurredAt: input.occurredAt ?? new Date(),
+          entries: {
+            create: input.entries.map((entry) => ({
+              id: randomUUID(),
+              organizationId: input.organizationId,
+              productId: entry.productId,
+              warehouseId: entry.warehouseId,
+              delta: new Prisma.Decimal(entry.delta),
+              balanceAfter:
+                balanceAfterByEntry.get(
+                  `${entry.productId}:${entry.warehouseId}`,
+                ) ?? new Prisma.Decimal(0),
+            })),
+          },
+        },
+        include: {
+          entries: true,
+          reversedBy: { select: { id: true } },
+        },
+      });
+
+      return PrismaInventoryMapper.toMovement(movement);
+    });
+  }
+
+  async findMovementById(
+    organizationId: string,
+    movementId: string,
+  ): Promise<InventoryMovementRecord | null> {
+    const row = await this.prisma.stockMovement.findFirst({
+      where: {
+        id: movementId,
+        organizationId,
+      },
+      include: {
+        entries: true,
+        reversedBy: { select: { id: true } },
+      },
+    });
+    return row ? PrismaInventoryMapper.toMovement(row) : null;
+  }
+
+  async findMovementByIdempotencyKey(
+    organizationId: string,
+    idempotencyKey: string,
+  ): Promise<InventoryMovementRecord | null> {
+    const row = await this.prisma.stockMovement.findUnique({
+      where: {
+        organizationId_idempotencyKey: {
+          organizationId,
+          idempotencyKey,
+        },
+      },
+      include: {
+        entries: true,
+        reversedBy: { select: { id: true } },
+      },
+    });
+    return row ? PrismaInventoryMapper.toMovement(row) : null;
+  }
+
+  async listStockBalances(filter: ListStockBalancesFilter) {
+    const where: Prisma.StockBalanceWhereInput = {
+      organizationId: filter.organizationId,
+      product: {
+        isActive: true,
+        deletedAt: null,
+      },
+    };
+    if (filter.productId) where.productId = filter.productId;
+    if (filter.warehouseId) where.warehouseId = filter.warehouseId;
+
+    const [rows, total] = await Promise.all([
+      this.prisma.stockBalance.findMany({
+        where,
+        include: {
+          product: {
+            select: {
+              sku: true,
+              name: true,
+              unit: true,
+              reorderLevel: true,
+            },
+          },
+          warehouse: {
+            select: {
+              code: true,
+              name: true,
+            },
+          },
+        },
+        orderBy: [
+          { warehouse: { name: 'asc' } },
+          { product: { name: 'asc' } },
+        ],
+        skip: (filter.page - 1) * filter.limit,
+        take: filter.limit,
+      }),
+      this.prisma.stockBalance.count({ where }),
+    ]);
+
+    return {
+      items: rows.map(PrismaInventoryMapper.toBalance),
+      total,
+      page: filter.page,
+      limit: filter.limit,
+    };
+  }
+
+  async listMovementHistory(filter: ListMovementHistoryFilter) {
+    const where: Prisma.StockMovementWhereInput = {
+      organizationId: filter.organizationId,
+    };
+    if (filter.from || filter.to) {
+      where.occurredAt = {};
+      if (filter.from) where.occurredAt.gte = filter.from;
+      if (filter.to) where.occurredAt.lte = filter.to;
+    }
+    if (filter.type) where.type = filter.type;
+    if (filter.productId || filter.warehouseId) {
+      where.entries = {
+        some: {
+          ...(filter.productId ? { productId: filter.productId } : {}),
+          ...(filter.warehouseId ? { warehouseId: filter.warehouseId } : {}),
+        },
+      };
+    }
+
+    const [rows, total] = await Promise.all([
+      this.prisma.stockMovement.findMany({
+        where,
+        include: {
+          entries: true,
+          reversedBy: { select: { id: true } },
+        },
+        orderBy: { occurredAt: 'desc' },
+        skip: (filter.page - 1) * filter.limit,
+        take: filter.limit,
+      }),
+      this.prisma.stockMovement.count({ where }),
+    ]);
+
+    return {
+      items: rows.map(PrismaInventoryMapper.toMovement),
+      total,
+      page: filter.page,
+      limit: filter.limit,
+    };
+  }
+
+  async listLowStock(organizationId: string) {
+    const rows = await this.prisma.stockBalance.findMany({
+      where: {
+        organizationId,
+        product: {
+          isActive: true,
+          deletedAt: null,
+          reorderLevel: { not: null },
+        },
+      },
+      include: {
+        product: {
+          select: {
+            sku: true,
+            name: true,
+            unit: true,
+            reorderLevel: true,
+          },
+        },
+        warehouse: {
+          select: {
+            code: true,
+            name: true,
+          },
+        },
+      },
+      orderBy: [
+        { warehouse: { name: 'asc' } },
+        { product: { name: 'asc' } },
+      ],
+    });
+
+    return rows
+      .filter((row) =>
+        row.product.reorderLevel
+          ? row.quantity.lessThan(row.product.reorderLevel)
+          : false,
+      )
+      .map(PrismaInventoryMapper.toBalance);
+  }
+
+  private async findMovementInTransaction(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    idempotencyKey: string,
+  ) {
+    return tx.stockMovement.findUnique({
+      where: {
+        organizationId_idempotencyKey: {
+          organizationId,
+          idempotencyKey,
+        },
+      },
+      include: {
+        entries: true,
+        reversedBy: { select: { id: true } },
+      },
+    });
+  }
+
+  private assertSameMovement(
+    existing: Awaited<
+      ReturnType<PrismaInventoryRepository['findMovementInTransaction']>
+    >,
+    input: PostInventoryMovementInput,
+  ): void {
+    if (!existing) return;
+
+    const existingEntries = existing.entries
+      .map((entry) => ({
+        productId: entry.productId,
+        warehouseId: entry.warehouseId,
+        delta: entry.delta.toString(),
+      }))
+      .sort(this.compareEntries);
+    const inputEntries = input.entries
+      .map((entry) => ({ ...entry }))
+      .sort(this.compareEntries);
+
+    const same =
+      existing.type === input.type &&
+      existing.reasonCode === (input.reasonCode ?? null) &&
+      existing.reversalOfId === (input.reversalOfId ?? null) &&
+      existingEntries.length === inputEntries.length &&
+      existingEntries.every(
+        (entry, index) =>
+          entry.productId === inputEntries[index].productId &&
+          entry.warehouseId === inputEntries[index].warehouseId &&
+          entry.delta === inputEntries[index].delta,
+      );
+
+    if (!same) {
+      throw new InventoryConflictError(
+        'The idempotency key was already used with a different payload.',
+      );
+    }
+  }
+
+  private compareEntries(
+    a: InventoryEntryPayload,
+    b: InventoryEntryPayload,
+  ): number {
+    return (
+      `${a.productId}:${a.warehouseId}`.localeCompare(
+        `${b.productId}:${b.warehouseId}`,
+      ) || a.delta.localeCompare(b.delta)
+    );
+  }
+
+  private async validateEntries(
+    tx: Prisma.TransactionClient,
+    input: PostInventoryMovementInput,
+  ): Promise<void> {
+    for (const entry of input.entries) {
+      const [product, warehouse] = await Promise.all([
+        tx.product.findFirst({
+          where: {
+            id: entry.productId,
+            organizationId: input.organizationId,
+            isActive: true,
+            deletedAt: null,
+          },
+          select: { id: true },
+        }),
+        tx.warehouse.findFirst({
+          where: {
+            id: entry.warehouseId,
+            organizationId: input.organizationId,
+            isActive: true,
+            deletedAt: null,
+          },
+          select: { id: true },
+        }),
+      ]);
+      if (!product) {
+        throw new InventoryNotFoundError('Active product');
+      }
+      if (!warehouse) {
+        throw new InventoryNotFoundError('Active warehouse');
+      }
+    }
+  }
+
+  private async applyBalance(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    productId: string,
+    warehouseId: string,
+    delta: string,
+  ): Promise<Prisma.Decimal> {
+    const change = new Prisma.Decimal(delta);
+    if (change.isZero()) {
+      throw new InventoryValidationError('Stock movement quantity cannot be zero.');
+    }
+
+    if (change.isPositive()) {
+      const balance = await tx.stockBalance.upsert({
+        where: {
+          organizationId_productId_warehouseId: {
+            organizationId,
+            productId,
+            warehouseId,
+          },
+        },
+        create: {
+          organizationId,
+          productId,
+          warehouseId,
+          quantity: change,
+          version: 0,
+        },
+        update: {
+          quantity: { increment: change },
+          version: { increment: 1 },
+        },
+        select: { quantity: true },
+      });
+      return balance.quantity;
+    }
+
+    const absChange = change.abs();
+    const updated = await tx.stockBalance.updateMany({
+      where: {
+        organizationId,
+        productId,
+        warehouseId,
+        quantity: { gte: absChange },
+      },
+      data: {
+        quantity: { decrement: absChange },
+        version: { increment: 1 },
+      },
+    });
+    if (updated.count !== 1) {
+      throw new InventoryValidationError(
+        'Insufficient stock for this movement.',
+      );
+    }
+
+    const balance = await tx.stockBalance.findUnique({
+      where: {
+        organizationId_productId_warehouseId: {
+          organizationId,
+          productId,
+          warehouseId,
+        },
+      },
+      select: { quantity: true },
+    });
+    if (!balance) {
+      throw new InventoryNotFoundError('Stock balance');
+    }
+    return balance.quantity;
+  }
+}
+
+export { INVENTORY_REPOSITORY };
