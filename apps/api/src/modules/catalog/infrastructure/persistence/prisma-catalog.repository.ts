@@ -1,0 +1,340 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/types/client.js';
+import { PrismaService } from '@prisma/prisma.service.js';
+import {
+  CATALOG_REPOSITORY,
+  type CatalogRepositoryPort,
+  type CreateCategoryInput,
+  type CreateProductInput,
+  type ImportProductsInput,
+  type ListProductsFilter,
+  type UpdateCategoryInput,
+  type UpdateProductInput,
+} from '@catalog/domain/ports/catalog.repository.port.js';
+import {
+  CatalogConflictError,
+  CatalogNotFoundError,
+} from '@catalog/domain/errors/catalog-domain.errors.js';
+import { PrismaCatalogMapper } from './prisma-catalog.mapper.js';
+
+@Injectable()
+export class PrismaCatalogRepository implements CatalogRepositoryPort {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async createCategory(input: CreateCategoryInput) {
+    try {
+      const row = await this.prisma.category.create({
+        data: {
+          organizationId: input.organizationId,
+          name: input.name.trim(),
+          description:
+            input.description === undefined
+              ? undefined
+              : input.description === null
+                ? null
+                : input.description.trim(),
+        },
+      });
+      return PrismaCatalogMapper.toCategory(row);
+    } catch (error) {
+      this.throwConflict(error, 'Category');
+    }
+  }
+
+  async findCategoryById(organizationId: string, categoryId: string) {
+    const row = await this.prisma.category.findFirst({
+      where: { id: categoryId, organizationId, deletedAt: null },
+    });
+    return row ? PrismaCatalogMapper.toCategory(row) : null;
+  }
+
+  async listCategories(organizationId: string) {
+    const rows = await this.prisma.category.findMany({
+      where: { organizationId, deletedAt: null },
+      orderBy: { name: 'asc' },
+    });
+    return rows.map(PrismaCatalogMapper.toCategory);
+  }
+
+  async updateCategory(input: UpdateCategoryInput) {
+    try {
+      const row = await this.prisma.category.update({
+        where: {
+          id_organizationId: {
+            id: input.categoryId,
+            organizationId: input.organizationId,
+          },
+        },
+        data: {
+          name: input.name?.trim(),
+          description:
+            input.description === undefined
+              ? undefined
+              : input.description === null
+                ? null
+                : input.description.trim(),
+        },
+      });
+      return PrismaCatalogMapper.toCategory(row);
+    } catch (error) {
+      this.throwConflict(error, 'Category');
+    }
+  }
+
+  async archiveCategory(organizationId: string, categoryId: string) {
+    try {
+      await this.prisma.category.update({
+        where: {
+          id_organizationId: { id: categoryId, organizationId },
+        },
+        data: { deletedAt: new Date() },
+      });
+    } catch (error) {
+      this.throwNotFound(error, 'Category');
+    }
+  }
+
+  async createProduct(input: CreateProductInput) {
+    try {
+      const row = await this.prisma.product.create({
+        data: {
+          organizationId: input.organizationId,
+          categoryId: input.categoryId,
+          sku: input.sku.trim(),
+          name: input.name.trim(),
+          description: input.description?.trim(),
+          unit: input.unit,
+          reorderLevel: input.reorderLevel ?? null,
+          isActive: input.isActive ?? true,
+        },
+        include: { barcodes: true },
+      });
+      return PrismaCatalogMapper.toProduct(row);
+    } catch (error) {
+      this.throwConflict(error, 'Product');
+    }
+  }
+
+  async findProductById(organizationId: string, productId: string) {
+    const row = await this.prisma.product.findFirst({
+      where: { id: productId, organizationId, deletedAt: null },
+      include: { barcodes: true },
+    });
+    return row ? PrismaCatalogMapper.toProduct(row) : null;
+  }
+
+  async listProducts(filter: ListProductsFilter) {
+    const where: Prisma.ProductWhereInput = {
+      organizationId: filter.organizationId,
+    };
+    const and: Prisma.ProductWhereInput[] = [];
+
+    if (filter.query) {
+      and.push({
+        OR: [
+          { name: { contains: filter.query, mode: 'insensitive' } },
+          { sku: { contains: filter.query, mode: 'insensitive' } },
+        ],
+      });
+    }
+    if (filter.categoryId) {
+      where.categoryId = filter.categoryId;
+    }
+    if (filter.availability === 'ACTIVE') {
+      where.deletedAt = null;
+      where.isActive = true;
+    } else if (filter.availability === 'ARCHIVED') {
+      and.push({
+        OR: [{ deletedAt: { not: null } }, { isActive: false }],
+      });
+    }
+    if (and.length > 0) {
+      where.AND = and;
+    }
+
+    const [rows, total] = await Promise.all([
+      this.prisma.product.findMany({
+        where,
+        include: { barcodes: true },
+        orderBy: { name: 'asc' },
+        skip: (filter.page - 1) * filter.limit,
+        take: filter.limit,
+      }),
+      this.prisma.product.count({ where }),
+    ]);
+
+    return {
+      items: rows.map(PrismaCatalogMapper.toProduct),
+      total,
+      page: filter.page,
+      limit: filter.limit,
+    };
+  }
+
+  async updateProduct(input: UpdateProductInput) {
+    try {
+      const row = await this.prisma.product.update({
+        where: {
+          id_organizationId: {
+            id: input.productId,
+            organizationId: input.organizationId,
+          },
+        },
+        data: {
+          categoryId: input.categoryId,
+          sku: input.sku?.trim(),
+          name: input.name?.trim(),
+          description:
+            input.description === undefined
+              ? undefined
+              : input.description === null
+                ? null
+                : input.description.trim(),
+          unit: input.unit,
+          reorderLevel: input.reorderLevel,
+          isActive: input.isActive,
+          version: { increment: 1 },
+        },
+        include: { barcodes: true },
+      });
+      return PrismaCatalogMapper.toProduct(row);
+    } catch (error) {
+      this.throwConflict(error, 'Product');
+    }
+  }
+
+  async archiveProduct(organizationId: string, productId: string) {
+    try {
+      await this.prisma.product.update({
+        where: {
+          id_organizationId: { id: productId, organizationId },
+        },
+        data: {
+          deletedAt: new Date(),
+          isActive: false,
+          version: { increment: 1 },
+        },
+      });
+    } catch (error) {
+      this.throwNotFound(error, 'Product');
+    }
+  }
+
+  async createBarcode(
+    organizationId: string,
+    productId: string,
+    barcode: string,
+  ) {
+    try {
+      const row = await this.prisma.productBarcode.create({
+        data: {
+          organizationId,
+          productId,
+          barcode: barcode.trim(),
+        },
+      });
+      return PrismaCatalogMapper.toBarcode(row);
+    } catch (error) {
+      this.throwConflict(error, 'Barcode');
+    }
+  }
+
+  async deleteBarcode(
+    organizationId: string,
+    productId: string,
+    barcodeId: string,
+  ) {
+    const deleted = await this.prisma.productBarcode.deleteMany({
+      where: { id: barcodeId, organizationId, productId },
+    });
+    return deleted.count === 1;
+  }
+
+  async listBarcodes(organizationId: string, productId: string) {
+    const rows = await this.prisma.productBarcode.findMany({
+      where: { organizationId, productId },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.map(PrismaCatalogMapper.toBarcode);
+  }
+
+  async importProducts(input: ImportProductsInput) {
+    return this.prisma.$transaction(async (tx) => {
+      let imported = 0;
+
+      for (const row of input.rows) {
+        let categoryId: string | null = null;
+        if (row.categoryName) {
+          const category = await tx.category.upsert({
+            where: {
+              organizationId_name: {
+                organizationId: input.organizationId,
+                name: row.categoryName,
+              },
+            },
+            create: {
+              organizationId: input.organizationId,
+              name: row.categoryName,
+            },
+            update: {},
+            select: { id: true },
+          });
+          categoryId = category.id;
+        }
+
+        await tx.product.upsert({
+          where: {
+            organizationId_sku: {
+              organizationId: input.organizationId,
+              sku: row.sku,
+            },
+          },
+          create: {
+            organizationId: input.organizationId,
+            categoryId,
+            sku: row.sku,
+            name: row.name,
+            description: row.description,
+            unit: row.unit,
+            reorderLevel: row.reorderLevel ?? null,
+            isActive: true,
+          },
+          update: {
+            categoryId,
+            name: row.name,
+            description: row.description,
+            unit: row.unit,
+            reorderLevel: row.reorderLevel ?? null,
+            isActive: true,
+            deletedAt: null,
+            version: { increment: 1 },
+          },
+        });
+        imported += 1;
+      }
+
+      return imported;
+    });
+  }
+
+  private throwConflict(error: unknown, resource: string): never {
+    const e = error as { code?: string };
+    if (e.code === 'P2002') {
+      throw new CatalogConflictError(resource);
+    }
+    if (e.code === 'P2025') {
+      throw new CatalogNotFoundError(resource);
+    }
+    throw error;
+  }
+
+  private throwNotFound(error: unknown, resource: string): never {
+    const e = error as { code?: string };
+    if (e.code === 'P2025') {
+      throw new CatalogNotFoundError(resource);
+    }
+    throw error;
+  }
+}
+
+export { CATALOG_REPOSITORY };

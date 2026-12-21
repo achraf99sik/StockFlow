@@ -6,6 +6,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { OrganizationModule } from './modules/organization/organization.module.js';
 import { AuthRbacModule } from './modules/auth-rbac/auth-rbac.module.js';
 import { RequestIdMiddleware } from '@shared/http/request-id.middleware.js';
+import { CatalogModule } from './modules/catalog/catalog.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -19,6 +20,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PrismaModule,
     OrganizationModule,
     AuthRbacModule,
+    CatalogModule,
   ],
   controllers: [AppController],
   providers: [AppService],
