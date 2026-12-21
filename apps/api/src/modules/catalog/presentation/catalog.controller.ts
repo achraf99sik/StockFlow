@@ -21,6 +21,7 @@ import { ManageProductsUseCase } from '@catalog/application/use-cases/manage-pro
 import { ManageBarcodesUseCase } from '@catalog/application/use-cases/manage-barcodes.use-case.js';
 import { SearchProductsUseCase } from '@catalog/application/use-cases/search-products.use-case.js';
 import { ImportProductsUseCase } from '@catalog/application/use-cases/import-products.use-case.js';
+import { ManageWarehousesUseCase } from '@catalog/application/use-cases/manage-warehouses.use-case.js';
 import {
   CreateCategoryDto,
   UpdateCategoryDto,
@@ -32,17 +33,25 @@ import {
 import { CreateBarcodeDto } from './dtos/manage-barcodes.dto.js';
 import { SearchProductsDto } from './dtos/search-products.dto.js';
 import { ImportProductsDto } from './dtos/import-products.dto.js';
+import {
+  CreateWarehouseDto,
+  UpdateWarehouseDto,
+} from './dtos/manage-warehouses.dto.js';
 import type {
   CatalogBarcodeDto,
   CatalogCategoryDto,
   CatalogProductDto,
   CatalogProductPageDto,
+  CatalogWarehouseDto,
+  CatalogWarehouseStockDto,
 } from './dtos/catalog-response.dto.js';
 import {
   toCatalogBarcodeDto,
   toCatalogCategoryDto,
   toCatalogProductDto,
   toCatalogProductPageDto,
+  toCatalogWarehouseDto,
+  toCatalogWarehouseStockDto,
 } from './mappers/catalog-response.mapper.js';
 
 @Controller('catalog')
@@ -53,6 +62,7 @@ export class CatalogController {
     private readonly barcodes: ManageBarcodesUseCase,
     private readonly search: SearchProductsUseCase,
     private readonly importUseCase: ImportProductsUseCase,
+    private readonly warehouses: ManageWarehousesUseCase,
   ) {}
 
   @Get('categories')
@@ -62,6 +72,92 @@ export class CatalogController {
   ): Promise<CatalogCategoryDto[]> {
     const categories = await this.categories.list(this.requireContext(user));
     return categories.map(toCatalogCategoryDto);
+  }
+
+  @Get('warehouses')
+  @UseGuards(JwtAuthGuard)
+  async listWarehouses(
+    @CurrentUser() user: JwtAuthUser,
+  ): Promise<CatalogWarehouseDto[]> {
+    const warehouses = await this.warehouses.list(this.requireContext(user));
+    return warehouses.map(toCatalogWarehouseDto);
+  }
+
+  @Post('warehouses')
+  @HttpCode(HttpStatus.CREATED)
+  @UseGuards(JwtAuthGuard)
+  async createWarehouse(
+    @CurrentUser() user: JwtAuthUser,
+    @Body() dto: CreateWarehouseDto,
+  ): Promise<CatalogWarehouseDto> {
+    const warehouse = await this.warehouses.create(
+      this.requireContext(user),
+      dto,
+    );
+    return toCatalogWarehouseDto(warehouse);
+  }
+
+  @Get('warehouses/:warehouseId')
+  @UseGuards(JwtAuthGuard)
+  async findWarehouse(
+    @CurrentUser() user: JwtAuthUser,
+    @Param('warehouseId', ParseUUIDPipe) warehouseId: string,
+  ): Promise<CatalogWarehouseDto> {
+    const warehouse = await this.warehouses.find(
+      this.requireContext(user),
+      warehouseId,
+    );
+    return toCatalogWarehouseDto(warehouse);
+  }
+
+  @Put('warehouses/:warehouseId')
+  @UseGuards(JwtAuthGuard)
+  async updateWarehouse(
+    @CurrentUser() user: JwtAuthUser,
+    @Param('warehouseId', ParseUUIDPipe) warehouseId: string,
+    @Body() dto: UpdateWarehouseDto,
+  ): Promise<CatalogWarehouseDto> {
+    const warehouse = await this.warehouses.update(
+      this.requireContext(user),
+      { warehouseId, ...dto },
+    );
+    return toCatalogWarehouseDto(warehouse);
+  }
+
+  @Delete('warehouses/:warehouseId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JwtAuthGuard)
+  async archiveWarehouse(
+    @CurrentUser() user: JwtAuthUser,
+    @Param('warehouseId', ParseUUIDPipe) warehouseId: string,
+  ): Promise<void> {
+    await this.warehouses.archive(this.requireContext(user), warehouseId);
+  }
+
+  @Get('warehouses/:warehouseId/stock')
+  @UseGuards(JwtAuthGuard)
+  async listWarehouseStock(
+    @CurrentUser() user: JwtAuthUser,
+    @Param('warehouseId', ParseUUIDPipe) warehouseId: string,
+  ): Promise<CatalogWarehouseStockDto[]> {
+    const stock = await this.warehouses.listStock(
+      this.requireContext(user),
+      warehouseId,
+    );
+    return stock.map(toCatalogWarehouseStockDto);
+  }
+
+  @Get('warehouses/:warehouseId/products')
+  @UseGuards(JwtAuthGuard)
+  async listWarehouseProducts(
+    @CurrentUser() user: JwtAuthUser,
+    @Param('warehouseId', ParseUUIDPipe) warehouseId: string,
+  ): Promise<CatalogWarehouseStockDto[]> {
+    const products = await this.warehouses.listProducts(
+      this.requireContext(user),
+      warehouseId,
+    );
+    return products.map(toCatalogWarehouseStockDto);
   }
 
   @Post('categories')

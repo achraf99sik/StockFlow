@@ -2,11 +2,14 @@ import { Prisma } from '@prisma/types/client.js';
 import type {
   CategoryModel,
   ProductBarcodeModel,
+  WarehouseModel,
 } from '@prisma/types/models.js';
 import type {
   CatalogBarcodeRecord,
   CatalogCategoryRecord,
   CatalogProductRecord,
+  CatalogWarehouseRecord,
+  CatalogWarehouseStockRecord,
 } from '@catalog/domain/ports/catalog.repository.port.js';
 
 interface CatalogProductRow {
@@ -30,6 +33,21 @@ interface CatalogProductRow {
     barcode: string;
     createdAt: Date;
   }>;
+}
+
+interface CatalogWarehouseStockRow {
+  id: string;
+  organizationId: string;
+  productId: string;
+  warehouseId: string;
+  quantity: Prisma.Decimal;
+  version: number;
+  updatedAt: Date;
+  product: {
+    sku: string;
+    name: string;
+    unit: CatalogProductRecord['unit'];
+  };
 }
 
 export class PrismaCatalogMapper {
@@ -73,6 +91,37 @@ export class PrismaCatalogMapper {
       barcodes: (row.barcodes ?? []).map((barcode) =>
         PrismaCatalogMapper.toBarcode(barcode),
       ),
+    };
+  }
+
+  static toWarehouse(row: WarehouseModel): CatalogWarehouseRecord {
+    return {
+      id: row.id,
+      organizationId: row.organizationId,
+      code: row.code,
+      name: row.name,
+      description: row.description,
+      isActive: row.isActive,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      deletedAt: row.deletedAt,
+    };
+  }
+
+  static toWarehouseStock(
+    row: CatalogWarehouseStockRow,
+  ): CatalogWarehouseStockRecord {
+    return {
+      id: row.id,
+      organizationId: row.organizationId,
+      productId: row.productId,
+      warehouseId: row.warehouseId,
+      productSku: row.product.sku,
+      productName: row.product.name,
+      productUnit: row.product.unit,
+      quantity: row.quantity.toString(),
+      version: row.version,
+      updatedAt: row.updatedAt,
     };
   }
 }

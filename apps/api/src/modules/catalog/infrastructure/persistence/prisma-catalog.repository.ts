@@ -6,10 +6,12 @@ import {
   type CatalogRepositoryPort,
   type CreateCategoryInput,
   type CreateProductInput,
+  type CreateWarehouseInput,
   type ImportProductsInput,
   type ListProductsFilter,
   type UpdateCategoryInput,
   type UpdateProductInput,
+  type UpdateWarehouseInput,
 } from '@catalog/domain/ports/catalog.repository.port.js';
 import {
   CatalogConflictError,
@@ -315,6 +317,125 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
 
       return imported;
     });
+  }
+
+  async createWarehouse(input: CreateWarehouseInput) {
+    try {
+      const row = await this.prisma.warehouse.create({
+        data: {
+          organizationId: input.organizationId,
+          code: input.code.trim(),
+          name: input.name.trim(),
+          description: input.description?.trim(),
+        },
+      });
+      return PrismaCatalogMapper.toWarehouse(row);
+    } catch (error) {
+      this.throwConflict(error, 'Warehouse');
+    }
+  }
+
+  async findWarehouseById(organizationId: string, warehouseId: string) {
+    const row = await this.prisma.warehouse.findFirst({
+      where: { id: warehouseId, organizationId },
+    });
+    return row ? PrismaCatalogMapper.toWarehouse(row) : null;
+  }
+
+  async findActiveWarehouseById(
+    organizationId: string,
+    warehouseId: string,
+  ) {
+    const row = await this.prisma.warehouse.findFirst({
+      where: {
+        id: warehouseId,
+        organizationId,
+        isActive: true,
+        deletedAt: null,
+      },
+    });
+    return row ? PrismaCatalogMapper.toWarehouse(row) : null;
+  }
+
+  async listWarehouses(organizationId: string) {
+    const rows = await this.prisma.warehouse.findMany({
+      where: {
+        organizationId,
+        isActive: true,
+        deletedAt: null,
+      },
+      orderBy: { name: 'asc' },
+    });
+    return rows.map(PrismaCatalogMapper.toWarehouse);
+  }
+
+  async updateWarehouse(input: UpdateWarehouseInput) {
+    try {
+      const row = await this.prisma.warehouse.update({
+        where: {
+          id_organizationId: {
+            id: input.warehouseId,
+            organizationId: input.organizationId,
+          },
+        },
+        data: {
+          code: input.code?.trim(),
+          name: input.name?.trim(),
+          description:
+            input.description === undefined
+              ? undefined
+              : input.description === null
+                ? null
+                : input.description.trim(),
+        },
+      });
+      return PrismaCatalogMapper.toWarehouse(row);
+    } catch (error) {
+      this.throwConflict(error, 'Warehouse');
+    }
+  }
+
+  async archiveWarehouse(organizationId: string, warehouseId: string) {
+    try {
+      await this.prisma.warehouse.update({
+        where: {
+          id_organizationId: { id: warehouseId, organizationId },
+        },
+        data: {
+          isActive: false,
+          deletedAt: new Date(),
+        },
+      });
+    } catch (error) {
+      this.throwNotFound(error, 'Warehouse');
+    }
+  }
+
+  async listWarehouseStock(organizationId: string, warehouseId: string) {
+    const rows = await this.prisma.stockBalance.findMany({
+      where: {
+        organizationId,
+        warehouseId,
+        quantity: { gt: 0 },
+        product: {
+          isActive: true,
+          deletedAt: null,
+        },
+      },
+      include: {
+        product: {
+          select: {
+            sku: true,
+            name: true,
+            unit: true,
+          },
+        },
+      },
+      orderBy: {
+        product: { name: 'asc' },
+      },
+    });
+    return rows.map(PrismaCatalogMapper.toWarehouseStock);
   }
 
   private throwConflict(error: unknown, resource: string): never {
