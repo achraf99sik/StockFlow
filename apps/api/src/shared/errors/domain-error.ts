@@ -38,3 +38,43 @@ export class NotFoundError extends DomainError {
     this.code = code;
   }
 }
+
+export class ValidationError extends DomainError {
+  readonly kind = 'VALIDATION' as const;
+  readonly code: string;
+
+  constructor(code: string, message: string, details?: Record<string, unknown>) {
+    super(message, details);
+    this.code = code;
+  }
+}
+
+export class ForbiddenError extends DomainError {
+  readonly kind = 'FORBIDDEN' as const;
+  readonly code: string;
+
+  constructor(code: string, message: string, details?: Record<string, unknown>) {
+    super(message, details);
+    this.code = code;
+  }
+}
+
+export class UnauthorizedError extends DomainError {
+  readonly kind = 'UNAUTHORIZED' as const;
+  readonly code: string;
+
+  constructor(code: string, message: string, details?: Record<string, unknown>) {
+    super(message, details);
+    this.code = code;
+  }
+}
+
+export class InvariantError extends DomainError {
+  readonly kind = 'INVARIANT' as const;
+  readonly code: string;
+
+  constructor(code: string, message: string, details?: Record<string, unknown>) {
+    super(message, details);
+    this.code = code;
+  }
+}
