@@ -30,67 +30,83 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
   async postMovement(
     input: PostInventoryMovementInput,
   ): Promise<InventoryMovementRecord> {
-    return this.prisma.$transaction(async (tx) => {
-      const existing = await this.findMovementInTransaction(
-        tx,
-        input.organizationId,
-        input.idempotencyKey,
-      );
-      if (existing) {
-        this.assertSameMovement(existing, input);
-        return PrismaInventoryMapper.toMovement(existing);
-      }
-
-      await this.validateEntries(tx, input);
-
-      const balanceAfterByEntry = new Map<string, Prisma.Decimal>();
-      for (const entry of input.entries) {
-        const key = `${entry.productId}:${entry.warehouseId}`;
-        const balanceAfter = await this.applyBalance(
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const existing = await this.findMovementInTransaction(
           tx,
           input.organizationId,
-          entry.productId,
-          entry.warehouseId,
-          entry.delta,
+          input.idempotencyKey,
         );
-        balanceAfterByEntry.set(key, balanceAfter);
-      }
+        if (existing) {
+          const mapped = PrismaInventoryMapper.toMovement(existing);
+          this.assertSameMovement(mapped, input);
+          return mapped;
+        }
 
-      const movement = await tx.stockMovement.create({
-        data: {
-          id: randomUUID(),
-          organizationId: input.organizationId,
-          createdByMemberId: input.createdByMemberId,
-          type: input.type,
-          reasonCode: input.reasonCode,
-          reversalOfId: input.reversalOfId,
-          reversalReason: input.reversalReason,
-          reference: input.reference,
-          notes: input.notes,
-          idempotencyKey: input.idempotencyKey,
-          occurredAt: input.occurredAt ?? new Date(),
-          entries: {
-            create: input.entries.map((entry) => ({
-              id: randomUUID(),
-              organizationId: input.organizationId,
-              productId: entry.productId,
-              warehouseId: entry.warehouseId,
-              delta: new Prisma.Decimal(entry.delta),
-              balanceAfter:
-                balanceAfterByEntry.get(
-                  `${entry.productId}:${entry.warehouseId}`,
-                ) ?? new Prisma.Decimal(0),
-            })),
+        await this.validateEntries(tx, input);
+
+        const balanceAfterByEntry = new Map<string, Prisma.Decimal>();
+        for (const entry of input.entries) {
+          const key = `${entry.productId}:${entry.warehouseId}`;
+          const balanceAfter = await this.applyBalance(
+            tx,
+            input.organizationId,
+            entry.productId,
+            entry.warehouseId,
+            entry.delta,
+          );
+          balanceAfterByEntry.set(key, balanceAfter);
+        }
+
+        const movement = await tx.stockMovement.create({
+          data: {
+            id: randomUUID(),
+            organizationId: input.organizationId,
+            createdByMemberId: input.createdByMemberId,
+            type: input.type,
+            reasonCode: input.reasonCode,
+            reversalOfId: input.reversalOfId,
+            reversalReason: input.reversalReason,
+            reference: input.reference,
+            notes: input.notes,
+            idempotencyKey: input.idempotencyKey,
+            occurredAt: input.occurredAt ?? new Date(),
+            entries: {
+              create: input.entries.map((entry) => ({
+                id: randomUUID(),
+                organizationId: input.organizationId,
+                productId: entry.productId,
+                warehouseId: entry.warehouseId,
+                delta: new Prisma.Decimal(entry.delta),
+                balanceAfter:
+                  balanceAfterByEntry.get(
+                    `${entry.productId}:${entry.warehouseId}`,
+                  ) ?? new Prisma.Decimal(0),
+              })),
+            },
           },
-        },
-        include: {
-          entries: true,
-          reversedBy: { select: { id: true } },
-        },
-      });
+          include: {
+            entries: true,
+            reversedBy: { select: { id: true } },
+          },
+        });
 
-      return PrismaInventoryMapper.toMovement(movement);
-    });
+        return PrismaInventoryMapper.toMovement(movement);
+      });
+    } catch (error) {
+      const e = error as { code?: string };
+      if (e.code === 'P2002') {
+        const existing = await this.findMovementByIdempotencyKey(
+          input.organizationId,
+          input.idempotencyKey,
+        );
+        if (existing) {
+          this.assertSameMovement(existing, input);
+          return existing;
+        }
+      }
+      throw error;
+    }
   }
 
   async findMovementById(
@@ -279,13 +295,9 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
   }
 
   private assertSameMovement(
-    existing: Awaited<
-      ReturnType<PrismaInventoryRepository['findMovementInTransaction']>
-    >,
+    existing: InventoryMovementRecord,
     input: PostInventoryMovementInput,
   ): void {
-    if (!existing) return;
-
     const existingEntries = existing.entries
       .map((entry) => ({
         productId: entry.productId,
@@ -298,9 +310,15 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
       .sort(this.compareEntries);
 
     const same =
+      existing.createdByMemberId === input.createdByMemberId &&
       existing.type === input.type &&
       existing.reasonCode === (input.reasonCode ?? null) &&
       existing.reversalOfId === (input.reversalOfId ?? null) &&
+      existing.reversalReason === (input.reversalReason ?? null) &&
+      existing.reference === (input.reference ?? null) &&
+      existing.notes === (input.notes ?? null) &&
+      (input.occurredAt === undefined ||
+        existing.occurredAt.getTime() === input.occurredAt.getTime()) &&
       existingEntries.length === inputEntries.length &&
       existingEntries.every(
         (entry, index) =>
