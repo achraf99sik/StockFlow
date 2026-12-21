@@ -56,6 +56,11 @@ const authProviders: Provider[] = [JwtStrategy, JwtAuthGuard];
   ],
   controllers: [AuthRbacController],
   providers: [...portBindings, ...useCases, ...authProviders],
-  exports: [ROLE_PROVISIONING_PORT, JwtAuthGuard, PassportModule],
+  exports: [
+    ROLE_PROVISIONING_PORT,
+    AUTH_RBAC_REPOSITORY_PORT,
+    JwtAuthGuard,
+    PassportModule,
+  ],
 })
 export class AuthRbacModule {}

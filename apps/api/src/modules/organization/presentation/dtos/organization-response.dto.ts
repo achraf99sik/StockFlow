@@ -8,3 +8,4 @@ export interface OrganizationResponseDto {
   createdAt: string;
   updatedAt: string;
 }
+

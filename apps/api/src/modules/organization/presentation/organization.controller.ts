@@ -1,16 +1,34 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
 import { CreateOrganizationDto } from './dtos/create-organization.dto.js';
 import { CurrentUser } from '@shared/http/current-user.decorator.js';
-import { OrganizationResponseDto } from './dtos/organization-response.dto.js';
+import {
+  OrganizationResponseDto,
+} from './dtos/organization-response.dto.js';
 import { CreateOrganizationUseCase } from '@organization/application/use-cases/create-organization.use-case.js';
-import { toOrganizationResponseDto } from './mappers/organization-response.mapper.js';
+import {
+  toOrganizationResponseDto,
+} from './mappers/organization-response.mapper.js';
 import * as AuthRequestTypes from '@shared/http/auth-request.types.js';
 import { JwtAuthGuard } from '@auth-rbac/infrastructure/auth/jwt-auth.guard.js';
+import { ConfigureOrganizationUseCase } from '@organization/application/use-cases/configure-organization.use-case.js';
+import { ConfigureOrganizationDto } from './dtos/configure-organization.dto.js';
 
 @Controller('organizations')
 export class OrganizationController {
   constructor(
     private readonly createOrganizationUseCase: CreateOrganizationUseCase,
+    private readonly configureOrganizationUseCase: ConfigureOrganizationUseCase,
   ) {}
 
   @Post()
@@ -30,5 +48,33 @@ export class OrganizationController {
     });
 
     return toOrganizationResponseDto(created);
+  }
+
+  @Put(':organizationId')
+  @UseGuards(JwtAuthGuard)
+  async configure(
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Body() dto: ConfigureOrganizationDto,
+    @CurrentUser() user: AuthRequestTypes.JwtAuthUser,
+  ): Promise<OrganizationResponseDto> {
+    const actorMemberId = this.requireMemberContext(user);
+    const updated = await this.configureOrganizationUseCase.execute({
+      organizationId,
+      actorMemberId,
+      name: dto.name,
+      timezone: dto.timezone,
+      defaultCurrency: dto.defaultCurrency,
+      allowNegativeStock: dto.allowNegativeStock,
+    });
+    return toOrganizationResponseDto(updated);
+  }
+
+  private requireMemberContext(user: AuthRequestTypes.JwtAuthUser): string {
+    if (!user.memberId) {
+      throw new UnauthorizedException(
+        'An active organization context is required',
+      );
+    }
+    return user.memberId;
   }
 }

@@ -6,17 +6,25 @@ import { PrismaOrganizationCreationAdapter } from './infrastructure/persistence/
 import { ORGANIZATION_CREATION_PORT } from './domain/ports/organization-creation.port.js';
 import { CreateOrganizationUseCase } from './application/use-cases/create-organization.use-case.js';
 import { AuthRbacModule } from '@auth-rbac/auth-rbac.module.js';
+import { ConfigureOrganizationUseCase } from './application/use-cases/configure-organization.use-case.js';
 
 @Module({
-    controllers: [OrganizationController],
-    imports: [AuthRbacModule],
-    providers: [
-        PrismaOrganizationRepository,
-        { provide: ORGANIZATION_REPOSITORY, useClass: PrismaOrganizationRepository },
-        PrismaOrganizationCreationAdapter,
-        { provide: ORGANIZATION_CREATION_PORT, useClass: PrismaOrganizationCreationAdapter },
-        CreateOrganizationUseCase,
-    ],
-    exports: [ORGANIZATION_REPOSITORY],
+  controllers: [OrganizationController],
+  imports: [AuthRbacModule],
+  providers: [
+    PrismaOrganizationRepository,
+    {
+      provide: ORGANIZATION_REPOSITORY,
+      useClass: PrismaOrganizationRepository,
+    },
+    PrismaOrganizationCreationAdapter,
+    {
+      provide: ORGANIZATION_CREATION_PORT,
+      useClass: PrismaOrganizationCreationAdapter,
+    },
+    CreateOrganizationUseCase,
+    ConfigureOrganizationUseCase,
+  ],
+  exports: [ORGANIZATION_REPOSITORY],
 })
 export class OrganizationModule {}

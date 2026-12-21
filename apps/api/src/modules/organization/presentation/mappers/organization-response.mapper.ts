@@ -1,7 +1,11 @@
 import type { Organization } from '@organization/domain/entities/organization.entity.js';
-import { OrganizationResponseDto } from '../dtos/organization-response.dto.js';
+import {
+  OrganizationResponseDto,
+} from '../dtos/organization-response.dto.js';
 
-export function toOrganizationResponseDto(org: Organization): OrganizationResponseDto {
+export function toOrganizationResponseDto(
+  org: Organization,
+): OrganizationResponseDto {
   return {
     id: org.id,
     name: org.name,
@@ -13,3 +17,4 @@ export function toOrganizationResponseDto(org: Organization): OrganizationRespon
     updatedAt: org.updatedAt.toISOString(),
   };
 }
+

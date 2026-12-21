@@ -1,3 +1,5 @@
+import { OrganizationNameRequiredError } from '@organization/domain/errors/organization-domain.errors.js';
+
 export interface OrganizationProps {
   id: string;
   name: string;
@@ -14,9 +16,14 @@ export interface OrganizationProps {
 export class Organization {
   private constructor(private readonly props: OrganizationProps) {}
 
-  static create(input: Omit<OrganizationProps, 'nextChangeSequence' | 'createdAt' | 'updatedAt' | 'deletedAt'> & {
-    nextChangeSequence?: bigint;
-  }): Organization {
+  static create(
+    input: Omit<
+      OrganizationProps,
+      'nextChangeSequence' | 'createdAt' | 'updatedAt' | 'deletedAt'
+    > & {
+      nextChangeSequence?: bigint;
+    },
+  ): Organization {
     const now = new Date();
     return new Organization({
       ...input,
@@ -35,16 +42,36 @@ export class Organization {
     return new Organization({ ...props });
   }
 
-  get id(): string { return this.props.id; }
-  get name(): string { return this.props.name; }
-  get slug(): string { return this.props.slug; }
-  get timezone(): string { return this.props.timezone; }
-  get defaultCurrency(): string { return this.props.defaultCurrency; }
-  get allowNegativeStock(): boolean { return this.props.allowNegativeStock; }
-  get nextChangeSequence(): bigint { return this.props.nextChangeSequence; }
-  get createdAt(): Date { return this.props.createdAt; }
-  get updatedAt(): Date { return this.props.updatedAt; }
-  get deletedAt(): Date | null { return this.props.deletedAt; }
+  get id(): string {
+    return this.props.id;
+  }
+  get name(): string {
+    return this.props.name;
+  }
+  get slug(): string {
+    return this.props.slug;
+  }
+  get timezone(): string {
+    return this.props.timezone;
+  }
+  get defaultCurrency(): string {
+    return this.props.defaultCurrency;
+  }
+  get allowNegativeStock(): boolean {
+    return this.props.allowNegativeStock;
+  }
+  get nextChangeSequence(): bigint {
+    return this.props.nextChangeSequence;
+  }
+  get createdAt(): Date {
+    return this.props.createdAt;
+  }
+  get updatedAt(): Date {
+    return this.props.updatedAt;
+  }
+  get deletedAt(): Date | null {
+    return this.props.deletedAt;
+  }
 
   updateSettings(input: {
     name?: string;
@@ -54,7 +81,7 @@ export class Organization {
   }): void {
     if (input.name !== undefined) {
       const name = input.name.trim();
-      if (!name) throw new Error('Organization name cannot be empty');
+      if (!name) throw new OrganizationNameRequiredError();
       this.props.name = name;
     }
     if (input.timezone !== undefined) {
@@ -68,4 +95,5 @@ export class Organization {
     }
     this.props.updatedAt = new Date();
   }
+
 }
