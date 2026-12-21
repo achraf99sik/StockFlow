@@ -7,6 +7,7 @@ import { OrganizationModule } from './modules/organization/organization.module.j
 import { AuthRbacModule } from './modules/auth-rbac/auth-rbac.module.js';
 import { RequestIdMiddleware } from '@shared/http/request-id.middleware.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
+import { InventoryModule } from './modules/inventory/inventory.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -21,6 +22,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     OrganizationModule,
     AuthRbacModule,
     CatalogModule,
+    InventoryModule,
   ],
   controllers: [AppController],
   providers: [AppService],
