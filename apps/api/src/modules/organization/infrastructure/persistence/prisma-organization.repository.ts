@@ -1,8 +1,8 @@
-import { Injectable } from "@nestjs/common";
-import { Organization } from "@organization/domain/entities/organization.entity.js";
-import { OrganizationRepositoryPort } from "@organization/domain/ports/organization.repository.port.js";
-import { PrismaService } from "@prisma/prisma.service.js";
-import { PrismaOrganizationMapper } from "./prisma-organization.mapper.js";
+import { Injectable } from '@nestjs/common';
+import { Organization } from '@organization/domain/entities/organization.entity.js';
+import { OrganizationRepositoryPort } from '@organization/domain/ports/organization.repository.port.js';
+import { PrismaService } from '@prisma/prisma.service.js';
+import { PrismaOrganizationMapper } from './prisma-organization.mapper.js';
 
 @Injectable()
 export class PrismaOrganizationRepository implements OrganizationRepositoryPort {
@@ -36,9 +36,8 @@ export class PrismaOrganizationRepository implements OrganizationRepositoryPort 
   }
 
   async create(organization: Organization): Promise<Organization> {
-    
     const created = await this.prisma.organization.create({
-      data: organization,
+      data: PrismaOrganizationMapper.toCreateInput(organization),
     });
     return PrismaOrganizationMapper.toDomain(created);
   }
