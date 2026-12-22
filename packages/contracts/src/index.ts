@@ -1,3 +1,6 @@
+export * from './schemas.js';
+export * from './api.js';
+
 export type UUID = string;
 
 export type SyncOperationStatus =
