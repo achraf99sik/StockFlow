@@ -28,11 +28,13 @@ export type AggregateProduct = {
 
 export type ProductAvgAggregateOutputType = {
   reorderLevel: runtime.Decimal | null
+  unitCost: runtime.Decimal | null
   version: number | null
 }
 
 export type ProductSumAggregateOutputType = {
   reorderLevel: runtime.Decimal | null
+  unitCost: runtime.Decimal | null
   version: number | null
 }
 
@@ -45,6 +47,7 @@ export type ProductMinAggregateOutputType = {
   description: string | null
   unit: $Enums.ProductUnit | null
   reorderLevel: runtime.Decimal | null
+  unitCost: runtime.Decimal | null
   isActive: boolean | null
   version: number | null
   createdAt: Date | null
@@ -61,6 +64,7 @@ export type ProductMaxAggregateOutputType = {
   description: string | null
   unit: $Enums.ProductUnit | null
   reorderLevel: runtime.Decimal | null
+  unitCost: runtime.Decimal | null
   isActive: boolean | null
   version: number | null
   createdAt: Date | null
@@ -77,6 +81,7 @@ export type ProductCountAggregateOutputType = {
   description: number
   unit: number
   reorderLevel: number
+  unitCost: number
   isActive: number
   version: number
   createdAt: number
@@ -88,11 +93,13 @@ export type ProductCountAggregateOutputType = {
 
 export type ProductAvgAggregateInputType = {
   reorderLevel?: true
+  unitCost?: true
   version?: true
 }
 
 export type ProductSumAggregateInputType = {
   reorderLevel?: true
+  unitCost?: true
   version?: true
 }
 
@@ -105,6 +112,7 @@ export type ProductMinAggregateInputType = {
   description?: true
   unit?: true
   reorderLevel?: true
+  unitCost?: true
   isActive?: true
   version?: true
   createdAt?: true
@@ -121,6 +129,7 @@ export type ProductMaxAggregateInputType = {
   description?: true
   unit?: true
   reorderLevel?: true
+  unitCost?: true
   isActive?: true
   version?: true
   createdAt?: true
@@ -137,6 +146,7 @@ export type ProductCountAggregateInputType = {
   description?: true
   unit?: true
   reorderLevel?: true
+  unitCost?: true
   isActive?: true
   version?: true
   createdAt?: true
@@ -240,6 +250,7 @@ export type ProductGroupByOutputType = {
   description: string | null
   unit: $Enums.ProductUnit
   reorderLevel: runtime.Decimal | null
+  unitCost: runtime.Decimal | null
   isActive: boolean
   version: number
   createdAt: Date
@@ -279,6 +290,7 @@ export type ProductWhereInput = {
   description?: Prisma.StringNullableFilter<"Product"> | string | null
   unit?: Prisma.EnumProductUnitFilter<"Product"> | $Enums.ProductUnit
   reorderLevel?: Prisma.DecimalNullableFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.DecimalNullableFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFilter<"Product"> | boolean
   version?: Prisma.IntFilter<"Product"> | number
   createdAt?: Prisma.DateTimeFilter<"Product"> | Date | string
@@ -301,6 +313,7 @@ export type ProductOrderByWithRelationInput = {
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   unit?: Prisma.SortOrder
   reorderLevel?: Prisma.SortOrderInput | Prisma.SortOrder
+  unitCost?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
   version?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -328,6 +341,7 @@ export type ProductWhereUniqueInput = Prisma.AtLeast<{
   description?: Prisma.StringNullableFilter<"Product"> | string | null
   unit?: Prisma.EnumProductUnitFilter<"Product"> | $Enums.ProductUnit
   reorderLevel?: Prisma.DecimalNullableFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.DecimalNullableFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFilter<"Product"> | boolean
   version?: Prisma.IntFilter<"Product"> | number
   createdAt?: Prisma.DateTimeFilter<"Product"> | Date | string
@@ -350,6 +364,7 @@ export type ProductOrderByWithAggregationInput = {
   description?: Prisma.SortOrderInput | Prisma.SortOrder
   unit?: Prisma.SortOrder
   reorderLevel?: Prisma.SortOrderInput | Prisma.SortOrder
+  unitCost?: Prisma.SortOrderInput | Prisma.SortOrder
   isActive?: Prisma.SortOrder
   version?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -374,6 +389,7 @@ export type ProductScalarWhereWithAggregatesInput = {
   description?: Prisma.StringNullableWithAggregatesFilter<"Product"> | string | null
   unit?: Prisma.EnumProductUnitWithAggregatesFilter<"Product"> | $Enums.ProductUnit
   reorderLevel?: Prisma.DecimalNullableWithAggregatesFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.DecimalNullableWithAggregatesFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolWithAggregatesFilter<"Product"> | boolean
   version?: Prisma.IntWithAggregatesFilter<"Product"> | number
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Product"> | Date | string
@@ -388,6 +404,7 @@ export type ProductCreateInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -410,6 +427,7 @@ export type ProductUncheckedCreateInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -428,6 +446,7 @@ export type ProductUpdateInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -450,6 +469,7 @@ export type ProductUncheckedUpdateInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -470,6 +490,7 @@ export type ProductCreateManyInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -484,6 +505,7 @@ export type ProductUpdateManyMutationInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -500,6 +522,7 @@ export type ProductUncheckedUpdateManyInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -536,6 +559,7 @@ export type ProductCountOrderByAggregateInput = {
   description?: Prisma.SortOrder
   unit?: Prisma.SortOrder
   reorderLevel?: Prisma.SortOrder
+  unitCost?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   version?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -545,6 +569,7 @@ export type ProductCountOrderByAggregateInput = {
 
 export type ProductAvgOrderByAggregateInput = {
   reorderLevel?: Prisma.SortOrder
+  unitCost?: Prisma.SortOrder
   version?: Prisma.SortOrder
 }
 
@@ -557,6 +582,7 @@ export type ProductMaxOrderByAggregateInput = {
   description?: Prisma.SortOrder
   unit?: Prisma.SortOrder
   reorderLevel?: Prisma.SortOrder
+  unitCost?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   version?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -573,6 +599,7 @@ export type ProductMinOrderByAggregateInput = {
   description?: Prisma.SortOrder
   unit?: Prisma.SortOrder
   reorderLevel?: Prisma.SortOrder
+  unitCost?: Prisma.SortOrder
   isActive?: Prisma.SortOrder
   version?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -582,6 +609,7 @@ export type ProductMinOrderByAggregateInput = {
 
 export type ProductSumOrderByAggregateInput = {
   reorderLevel?: Prisma.SortOrder
+  unitCost?: Prisma.SortOrder
   version?: Prisma.SortOrder
 }
 
@@ -757,6 +785,7 @@ export type ProductCreateWithoutOrganizationInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -777,6 +806,7 @@ export type ProductUncheckedCreateWithoutOrganizationInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -826,6 +856,7 @@ export type ProductScalarWhereInput = {
   description?: Prisma.StringNullableFilter<"Product"> | string | null
   unit?: Prisma.EnumProductUnitFilter<"Product"> | $Enums.ProductUnit
   reorderLevel?: Prisma.DecimalNullableFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.DecimalNullableFilter<"Product"> | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFilter<"Product"> | boolean
   version?: Prisma.IntFilter<"Product"> | number
   createdAt?: Prisma.DateTimeFilter<"Product"> | Date | string
@@ -840,6 +871,7 @@ export type ProductCreateWithoutCategoryInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -859,6 +891,7 @@ export type ProductUncheckedCreateWithoutCategoryInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -903,6 +936,7 @@ export type ProductCreateWithoutBarcodesInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -924,6 +958,7 @@ export type ProductUncheckedCreateWithoutBarcodesInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -957,6 +992,7 @@ export type ProductUpdateWithoutBarcodesInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -978,6 +1014,7 @@ export type ProductUncheckedUpdateWithoutBarcodesInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -995,6 +1032,7 @@ export type ProductCreateWithoutBalancesInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -1016,6 +1054,7 @@ export type ProductUncheckedCreateWithoutBalancesInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -1049,6 +1088,7 @@ export type ProductUpdateWithoutBalancesInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1070,6 +1110,7 @@ export type ProductUncheckedUpdateWithoutBalancesInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1087,6 +1128,7 @@ export type ProductCreateWithoutLedgerEntriesInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -1108,6 +1150,7 @@ export type ProductUncheckedCreateWithoutLedgerEntriesInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -1141,6 +1184,7 @@ export type ProductUpdateWithoutLedgerEntriesInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1162,6 +1206,7 @@ export type ProductUncheckedUpdateWithoutLedgerEntriesInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1179,6 +1224,7 @@ export type ProductCreateWithoutInventoryItemsInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -1200,6 +1246,7 @@ export type ProductUncheckedCreateWithoutInventoryItemsInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -1233,6 +1280,7 @@ export type ProductUpdateWithoutInventoryItemsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1254,6 +1302,7 @@ export type ProductUncheckedUpdateWithoutInventoryItemsInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1272,6 +1321,7 @@ export type ProductCreateManyOrganizationInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -1286,6 +1336,7 @@ export type ProductUpdateWithoutOrganizationInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1306,6 +1357,7 @@ export type ProductUncheckedUpdateWithoutOrganizationInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1325,6 +1377,7 @@ export type ProductUncheckedUpdateManyWithoutOrganizationInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1339,6 +1392,7 @@ export type ProductCreateManyCategoryInput = {
   description?: string | null
   unit?: $Enums.ProductUnit
   reorderLevel?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: boolean
   version?: number
   createdAt?: Date | string
@@ -1353,6 +1407,7 @@ export type ProductUpdateWithoutCategoryInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1372,6 +1427,7 @@ export type ProductUncheckedUpdateWithoutCategoryInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1390,6 +1446,7 @@ export type ProductUncheckedUpdateManyWithoutCategoryInput = {
   description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   unit?: Prisma.EnumProductUnitFieldUpdateOperationsInput | $Enums.ProductUnit
   reorderLevel?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
+  unitCost?: Prisma.NullableDecimalFieldUpdateOperationsInput | runtime.Decimal | runtime.DecimalJsLike | number | string | null
   isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1464,6 +1521,7 @@ export type ProductSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   description?: boolean
   unit?: boolean
   reorderLevel?: boolean
+  unitCost?: boolean
   isActive?: boolean
   version?: boolean
   createdAt?: boolean
@@ -1487,6 +1545,7 @@ export type ProductSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   description?: boolean
   unit?: boolean
   reorderLevel?: boolean
+  unitCost?: boolean
   isActive?: boolean
   version?: boolean
   createdAt?: boolean
@@ -1505,6 +1564,7 @@ export type ProductSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   description?: boolean
   unit?: boolean
   reorderLevel?: boolean
+  unitCost?: boolean
   isActive?: boolean
   version?: boolean
   createdAt?: boolean
@@ -1523,6 +1583,7 @@ export type ProductSelectScalar = {
   description?: boolean
   unit?: boolean
   reorderLevel?: boolean
+  unitCost?: boolean
   isActive?: boolean
   version?: boolean
   createdAt?: boolean
@@ -1530,7 +1591,7 @@ export type ProductSelectScalar = {
   deletedAt?: boolean
 }
 
-export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "categoryId" | "sku" | "name" | "description" | "unit" | "reorderLevel" | "isActive" | "version" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["product"]>
+export type ProductOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "categoryId" | "sku" | "name" | "description" | "unit" | "reorderLevel" | "unitCost" | "isActive" | "version" | "createdAt" | "updatedAt" | "deletedAt", ExtArgs["result"]["product"]>
 export type ProductInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   category?: boolean | Prisma.Product$categoryArgs<ExtArgs>
@@ -1568,6 +1629,7 @@ export type $ProductPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     description: string | null
     unit: $Enums.ProductUnit
     reorderLevel: runtime.Decimal | null
+    unitCost: runtime.Decimal | null
     isActive: boolean
     version: number
     createdAt: Date
@@ -2010,6 +2072,7 @@ export interface ProductFieldRefs {
   readonly description: Prisma.FieldRef<"Product", 'String'>
   readonly unit: Prisma.FieldRef<"Product", 'ProductUnit'>
   readonly reorderLevel: Prisma.FieldRef<"Product", 'Decimal'>
+  readonly unitCost: Prisma.FieldRef<"Product", 'Decimal'>
   readonly isActive: Prisma.FieldRef<"Product", 'Boolean'>
   readonly version: Prisma.FieldRef<"Product", 'Int'>
   readonly createdAt: Prisma.FieldRef<"Product", 'DateTime'>

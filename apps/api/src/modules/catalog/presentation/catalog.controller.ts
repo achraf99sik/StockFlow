@@ -238,6 +238,8 @@ export class CatalogController {
       ...dto,
       reorderLevel:
         dto.reorderLevel === undefined ? undefined : String(dto.reorderLevel),
+      unitCost:
+        dto.unitCost === undefined ? undefined : String(dto.unitCost),
     });
     return toCatalogProductDto(product);
   }
@@ -258,6 +260,12 @@ export class CatalogController {
           : dto.reorderLevel === null
             ? null
             : String(dto.reorderLevel),
+      unitCost:
+        dto.unitCost === undefined
+          ? undefined
+          : dto.unitCost === null
+            ? null
+            : String(dto.unitCost),
     });
     return toCatalogProductDto(product);
   }

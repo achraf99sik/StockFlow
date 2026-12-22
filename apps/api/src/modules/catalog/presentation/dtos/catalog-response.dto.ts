@@ -24,6 +24,7 @@ export interface CatalogProductDto {
   description: string | null;
   unit: ProductUnit;
   reorderLevel: string | null;
+  unitCost: string | null;
   isActive: boolean;
   version: number;
   createdAt: string;

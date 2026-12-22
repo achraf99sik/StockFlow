@@ -40,6 +40,11 @@ export class CreateProductDto {
   reorderLevel?: number;
 
   @IsOptional()
+  @IsNumber()
+  @Min(0)
+  unitCost?: number;
+
+  @IsOptional()
   @IsBoolean()
   isActive?: boolean;
 }
@@ -74,6 +79,11 @@ export class UpdateProductDto {
   @IsNumber()
   @Min(0)
   reorderLevel?: number | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  unitCost?: number | null;
 
   @IsOptional()
   @IsBoolean()

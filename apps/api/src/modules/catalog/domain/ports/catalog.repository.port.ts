@@ -31,6 +31,7 @@ export interface CatalogProductRecord {
   description: string | null;
   unit: ProductUnit;
   reorderLevel: string | null;
+  unitCost: string | null;
   isActive: boolean;
   version: number;
   createdAt: Date;
@@ -92,6 +93,7 @@ export interface CreateProductInput {
   description?: string | null;
   unit: ProductUnit;
   reorderLevel?: string | null;
+  unitCost?: string | null;
   isActive?: boolean;
 }
 
@@ -104,6 +106,7 @@ export interface UpdateProductInput {
   description?: string | null;
   unit?: ProductUnit;
   reorderLevel?: string | null;
+  unitCost?: string | null;
   isActive?: boolean;
 }
 

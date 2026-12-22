@@ -1,0 +1,2 @@
+ALTER TABLE "Product"
+  ADD COLUMN "unitCost" DECIMAL(18,3);

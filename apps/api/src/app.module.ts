@@ -10,6 +10,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { InventoryModule } from './modules/inventory/inventory.module.js';
 import { CountingModule } from './modules/counting/counting.module.js';
 import { SyncModule } from './modules/sync/sync.module.js';
+import { ReportingAuditModule } from './modules/reporting-audit/reporting-audit.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -27,7 +28,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     InventoryModule,
     CountingModule,
     SyncModule,
-    SyncModule,
+    ReportingAuditModule,
   ],
   controllers: [AppController],
   providers: [AppService],
