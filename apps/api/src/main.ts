@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { AppModule, ObserveInstrument } from './app.module.js';
 import { GlobalHttpExceptionFilter } from '@shared/http/global-http-exception.filter.js';
 
@@ -15,6 +15,11 @@ async function bootstrap() {
     }),
   );
   app.useGlobalFilters(new GlobalHttpExceptionFilter());
+  app.setGlobalPrefix('api');
+  app.enableVersioning({
+    type: VersioningType.URI,
+    defaultVersion: '1',
+  });
   await app.listen(process.env.PORT ?? 3000);
 }
 await bootstrap();
