@@ -45,5 +45,6 @@ describe('InspectSynchronizationStatusUseCase', () => {
       'organization-id',
       'device-id',
     );
+    expect(status.conflicted).toBe(1);
   });
 });
