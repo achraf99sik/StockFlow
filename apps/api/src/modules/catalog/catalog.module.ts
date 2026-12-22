@@ -28,5 +28,6 @@ import { ManageWarehousesUseCase } from './application/use-cases/manage-warehous
     ImportProductsUseCase,
     ManageWarehousesUseCase,
   ],
+  exports: [CATALOG_REPOSITORY],
 })
 export class CatalogModule {}
