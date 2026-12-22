@@ -331,8 +331,26 @@ export class PrismaSyncRepository implements SyncRepositoryPort {
     entityId: string,
     changeType: Parameters<SyncRepositoryPort['appendChange']>[3],
     payload: Record<string, unknown>,
+    operationId?: string,
   ) {
     return this.prisma.$transaction(async (tx) => {
+      if (operationId) {
+        const existing = await tx.syncChange.findFirst({
+          where: {
+            organizationId,
+            entityId,
+            payload: {
+              path: ['operationId'],
+              equals: operationId,
+            },
+          },
+          orderBy: { sequence: 'asc' },
+        });
+        if (existing) {
+          return PrismaSyncMapper.toChange(existing);
+        }
+      }
+
       const organization = await tx.organization.update({
         where: { id: organizationId },
         data: { nextChangeSequence: { increment: 1n } },
@@ -346,7 +364,10 @@ export class PrismaSyncRepository implements SyncRepositoryPort {
           entityType,
           entityId,
           changeType,
-          payload: payload as Prisma.InputJsonValue,
+          payload: {
+            ...(payload as Record<string, unknown>),
+            ...(operationId ? { operationId } : {}),
+          } as Prisma.InputJsonValue,
         },
       });
       return PrismaSyncMapper.toChange(row);

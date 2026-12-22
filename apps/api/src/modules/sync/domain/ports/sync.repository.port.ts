@@ -142,6 +142,7 @@ export interface SyncRepositoryPort {
     entityId: string,
     changeType: ChangeType,
     payload: Record<string, unknown>,
+    operationId?: string,
   ): Promise<SyncChangeRecord>;
   pullChanges(
     organizationId: string,
