@@ -15,6 +15,7 @@ describe('ManageBarcodesUseCase', () => {
         description: null,
         unit: 'PIECE' as const,
         reorderLevel: null,
+        unitCost: null,
         isActive: true,
         version: 0,
         createdAt: new Date(),

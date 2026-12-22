@@ -50,6 +50,7 @@ export function toCatalogProductDto(
     description: product.description,
     unit: product.unit,
     reorderLevel: product.reorderLevel,
+    unitCost: product.unitCost,
     isActive: product.isActive,
     version: product.version,
     createdAt: product.createdAt.toISOString(),

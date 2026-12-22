@@ -2422,6 +2422,7 @@ export const ProductScalarFieldEnum = {
   description: 'description',
   unit: 'unit',
   reorderLevel: 'reorderLevel',
+  unitCost: 'unitCost',
   isActive: 'isActive',
   version: 'version',
   createdAt: 'createdAt',

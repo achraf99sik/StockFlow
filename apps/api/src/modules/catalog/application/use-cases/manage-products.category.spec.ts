@@ -15,6 +15,7 @@ describe('ManageProductsUseCase category assignment', () => {
         description: input.description ?? null,
         unit: input.unit,
         reorderLevel: input.reorderLevel ?? null,
+        unitCost: input.unitCost ?? null,
         isActive: input.isActive ?? true,
         version: 0,
         createdAt: new Date(),

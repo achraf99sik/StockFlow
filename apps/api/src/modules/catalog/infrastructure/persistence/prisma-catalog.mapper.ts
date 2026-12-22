@@ -21,6 +21,7 @@ interface CatalogProductRow {
   description: string | null;
   unit: CatalogProductRecord['unit'];
   reorderLevel: Prisma.Decimal | null;
+  unitCost: Prisma.Decimal | null;
   isActive: boolean;
   version: number;
   createdAt: Date;
@@ -83,6 +84,7 @@ export class PrismaCatalogMapper {
       description: row.description,
       unit: row.unit,
       reorderLevel: row.reorderLevel?.toString() ?? null,
+      unitCost: row.unitCost?.toString() ?? null,
       isActive: row.isActive,
       version: row.version,
       createdAt: row.createdAt,

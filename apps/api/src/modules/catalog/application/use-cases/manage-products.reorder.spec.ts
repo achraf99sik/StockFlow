@@ -15,6 +15,7 @@ describe('ManageProductsUseCase reorder level', () => {
         description: null,
         unit: input.unit,
         reorderLevel: input.reorderLevel ?? null,
+        unitCost: input.unitCost ?? null,
         isActive: true,
         version: 0,
         createdAt: new Date(),

@@ -321,6 +321,7 @@ model Product {
   description    String?
   unit           ProductUnit @default(PIECE)
   reorderLevel   Decimal?    @db.Decimal(18, 3)
+  unitCost       Decimal?    @db.Decimal(18, 3)
   isActive       Boolean     @default(true)
   version        Int         @default(0)
   createdAt      DateTime    @default(now()) @db.Timestamptz(3)

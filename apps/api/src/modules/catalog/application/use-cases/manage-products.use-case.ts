@@ -18,6 +18,7 @@ export interface CreateProductInput {
   description?: string | null;
   unit: ProductUnit;
   reorderLevel?: string | null;
+  unitCost?: string | null;
   isActive?: boolean;
 }
 
@@ -29,6 +30,7 @@ export interface UpdateProductInput {
   description?: string | null;
   unit?: ProductUnit;
   reorderLevel?: string | null;
+  unitCost?: string | null;
   isActive?: boolean;
 }
 
@@ -67,6 +69,7 @@ export class ManageProductsUseCase {
             : input.description.trim(),
       unit: input.unit,
       reorderLevel: input.reorderLevel,
+      unitCost: input.unitCost,
       isActive: input.isActive,
     });
   }
@@ -114,6 +117,7 @@ export class ManageProductsUseCase {
             : input.description.trim(),
       unit: input.unit,
       reorderLevel: input.reorderLevel,
+      unitCost: input.unitCost,
       isActive: input.isActive,
     });
   }
