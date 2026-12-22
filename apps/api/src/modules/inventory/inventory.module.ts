@@ -34,5 +34,6 @@ import { ExportMovementHistoryUseCase } from './application/use-cases/export-mov
     ViewMovementHistoryUseCase,
     ExportMovementHistoryUseCase,
   ],
+  exports: [INVENTORY_REPOSITORY],
 })
 export class InventoryModule {}
