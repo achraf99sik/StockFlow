@@ -7,7 +7,7 @@ describe('InspectSynchronizationStatusUseCase', () => {
   it('returns operation status counts for a device', async () => {
     const status = {
       deviceId: 'device-id',
-      lastSyncAt: null,
+      lastSyncAt: new Date('2026-01-01T00:00:00.000Z'),
       counts: {
         PENDING: 2,
         PROCESSING: 0,
@@ -46,5 +46,8 @@ describe('InspectSynchronizationStatusUseCase', () => {
       'device-id',
     );
     expect(status.conflicted).toBe(1);
+    expect(status.lastSyncAt?.toISOString()).toBe(
+      '2026-01-01T00:00:00.000Z',
+    );
   });
 });
