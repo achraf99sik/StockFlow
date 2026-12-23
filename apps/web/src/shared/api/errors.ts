@@ -83,3 +83,19 @@ export class ResponseValidationError extends Error {
     this.issues = zodError.issues;
   }
 }
+
+export function formatApiError(
+  error: unknown,
+  fallback = 'Request failed.',
+): string | null {
+  if (!error) {
+    return null;
+  }
+
+  if (error instanceof ApiClientError) {
+    const joined = error.messages.filter(Boolean).join(' ').trim();
+    return joined || error.message || fallback;
+  }
+  
+  return fallback;
+}
