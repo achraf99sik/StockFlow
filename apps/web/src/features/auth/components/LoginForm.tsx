@@ -1,7 +1,7 @@
 import { LoginRequestSchema } from '@stockflow/contracts';
 import { useForm } from '@tanstack/react-form';
-import { ApiClientError } from '@shared/api/index.js';
 import { useLoginMutation } from '@auth/api/auth.queries.js';
+import { formatApiError } from '@shared/api/errors';
 
 export interface LoginFormProps {
   onSuccess: () => void;
@@ -16,12 +16,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
     onSubmit: ({ value }) => login.mutate(value, { onSuccess }),
   });
 
-  const serverError =
-    login.error instanceof ApiClientError
-      ? login.error.messages.join(' ')
-      : login.error
-        ? 'Login failed.'
-        : null;
+  const serverError = formatApiError(login.error, 'Login failed.');
 
   return (
     <form
