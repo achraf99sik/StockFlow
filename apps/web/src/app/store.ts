@@ -1,15 +1,12 @@
-import { configureStore, createSlice } from '@reduxjs/toolkit';
-
-// Placeholder: move to features/auth/model when you build login
-const sessionSlice = createSlice({
-  name: 'session',
-  initialState: { accessToken: null as string | null },
-  reducers: {},
-});
+import { configureStore } from '@reduxjs/toolkit';
+import { sessionSlice } from '@auth/model/session.slice.js';
 
 export const store = configureStore({
-  reducer: { session: sessionSlice.reducer },
+  reducer: {
+    session: sessionSlice.reducer,
+  },
 });
 
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;
+export type AppStore = typeof store;
