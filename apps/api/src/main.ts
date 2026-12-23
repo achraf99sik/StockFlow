@@ -20,6 +20,13 @@ async function bootstrap() {
     type: VersioningType.URI,
     defaultVersion: '1',
   });
+  const allowedOrigins = process.env.CORS_ORIGINS
+    ?.split(',')
+    .map((origin) => origin.trim());
+
+  app.enableCors({
+    origin: allowedOrigins || false,
+  });
   await app.listen(process.env.PORT ?? 3000);
 }
 await bootstrap();
