@@ -26,3 +26,10 @@ export {
     LoginForm,
     type LoginFormProps
 } from './components/LoginForm.js';
+
+export {
+    requireAuthenticated,
+    requireActiveOrganization,
+    redirectIfAuthenticated,
+    clearExpiredSessionIfNeeded,
+} from './model/guards.js';
