@@ -1,5 +1,10 @@
 import { redirect } from '@tanstack/react-router';
-import { selectAccessToken, sessionCleared, type SessionState } from './session.slice.js';
+import {
+  selectAccessToken,
+  selectActiveMembership,
+  sessionCleared,
+  type SessionState,
+} from './session.slice.js';
 
 export function requireAuthenticated(
   session: SessionState,
@@ -45,5 +50,20 @@ export function clearExpiredSessionIfNeeded(
 ): void {
   if (!session.accessToken && session.status === 'authenticated') {
     dispatch(sessionCleared());
+  }
+}
+
+export function hasPermission(session: SessionState, permission: string): boolean {
+  const membership = selectActiveMembership({ session });
+  if (!membership) {
+    // Sessions created before memberships were stored rely on server-side checks.
+    return true;
+  }
+  return membership.permissions.includes(permission);
+}
+
+export function requirePermission(session: SessionState, permission: string): void {
+  if (!hasPermission(session, permission)) {
+    throw redirect({ to: '/' });
   }
 }

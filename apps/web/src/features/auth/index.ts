@@ -6,11 +6,15 @@ export {
 export {
   activeOrgSet,
   selectAccessToken,
+  selectActiveMembership,
+  selectActiveOrgId,
   selectRefreshToken,
   sessionCleared,
   sessionSlice,
   sessionStarted,
   tokensRefreshed,
+  type SessionMembership,
+  type SessionStartedPayload,
   type SessionState,
   type TokensUpdatedPayload,
 } from './model/session.slice.js';
@@ -24,21 +28,23 @@ export {
   type RegisterBody,
 } from './api/auth.queries.js';
 
-export { 
+export {
   LoginForm,
-  type LoginFormProps
+  type LoginFormProps,
 } from './components/LoginForm.js';
 
-export { 
-  RegisterForm, 
-  type RegisterFormProps 
+export {
+  RegisterForm,
+  type RegisterFormProps,
 } from './components/RegisterForm.js';
 
 export { SignOutButton } from './components/SignOutButton.js';
 
 export {
-    requireAuthenticated,
-    requireActiveOrganization,
-    redirectIfAuthenticated,
-    clearExpiredSessionIfNeeded,
+  clearExpiredSessionIfNeeded,
+  hasPermission,
+  redirectIfAuthenticated,
+  requireActiveOrganization,
+  requireAuthenticated,
+  requirePermission,
 } from './model/guards.js';

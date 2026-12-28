@@ -67,6 +67,7 @@ describe('FE-03 single-flight 401 refresh', () => {
             accessToken: 'old-access',
             refreshToken: 'old-refresh',
             activeOrgId: 'org-1',
+            memberships: [],
             status: 'authenticated' as const,
             },
         },

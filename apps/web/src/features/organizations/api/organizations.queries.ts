@@ -46,7 +46,9 @@ export function useSwitchOrganizationMutation() {
       );
       dispatch(activeOrgSet(variables.organizationId));
 
-      await queryClient.resetQueries();
+      await queryClient.resetQueries({
+        predicate: (query) => query.queryKey[0] !== organizationKeys.all[0],
+      });
     },
   });
 }

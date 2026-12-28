@@ -14,6 +14,11 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as _appIndexRouteImport } from './routes/__app/index'
+import { Route as _appCatalogRouteImport } from './routes/__app/catalog'
+import { Route as _appCountsRouteImport } from './routes/__app/counts'
+import { Route as _appReportsRouteImport } from './routes/__app/reports'
+import { Route as _appStockRouteImport } from './routes/__app/stock'
+import { Route as _appSyncRouteImport } from './routes/__app/sync'
 
 const _appRoute = _appRouteImport.update({
   id: '/__app',
@@ -39,17 +44,52 @@ const _appIndexRoute = _appIndexRouteImport.update({
   path: '/',
   getParentRoute: () => _appRoute,
 } as any)
+const _appCatalogRoute = _appCatalogRouteImport.update({
+  id: '/catalog',
+  path: '/catalog',
+  getParentRoute: () => _appRoute,
+} as any)
+const _appCountsRoute = _appCountsRouteImport.update({
+  id: '/counts',
+  path: '/counts',
+  getParentRoute: () => _appRoute,
+} as any)
+const _appReportsRoute = _appReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => _appRoute,
+} as any)
+const _appStockRoute = _appStockRouteImport.update({
+  id: '/stock',
+  path: '/stock',
+  getParentRoute: () => _appRoute,
+} as any)
+const _appSyncRoute = _appSyncRouteImport.update({
+  id: '/sync',
+  path: '/sync',
+  getParentRoute: () => _appRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof _appIndexRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
+  '/catalog': typeof _appCatalogRoute
+  '/counts': typeof _appCountsRoute
+  '/reports': typeof _appReportsRoute
+  '/stock': typeof _appStockRoute
+  '/sync': typeof _appSyncRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
+  '/catalog': typeof _appCatalogRoute
+  '/counts': typeof _appCountsRoute
+  '/reports': typeof _appReportsRoute
+  '/stock': typeof _appStockRoute
+  '/sync': typeof _appSyncRoute
   '/': typeof _appIndexRoute
 }
 export interface FileRoutesById {
@@ -58,14 +98,48 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
+  '/__app/catalog': typeof _appCatalogRoute
+  '/__app/counts': typeof _appCountsRoute
+  '/__app/reports': typeof _appReportsRoute
+  '/__app/stock': typeof _appStockRoute
+  '/__app/sync': typeof _appSyncRoute
   '/__app/': typeof _appIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/onboarding' | '/register'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/onboarding'
+    | '/register'
+    | '/catalog'
+    | '/counts'
+    | '/reports'
+    | '/stock'
+    | '/sync'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/onboarding' | '/register' | '/'
-  id: '__root__' | '/__app' | '/login' | '/onboarding' | '/register' | '/__app/'
+  to:
+    | '/login'
+    | '/onboarding'
+    | '/register'
+    | '/catalog'
+    | '/counts'
+    | '/reports'
+    | '/stock'
+    | '/sync'
+    | '/'
+  id:
+    | '__root__'
+    | '/__app'
+    | '/login'
+    | '/onboarding'
+    | '/register'
+    | '/__app/catalog'
+    | '/__app/counts'
+    | '/__app/reports'
+    | '/__app/stock'
+    | '/__app/sync'
+    | '/__app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -112,14 +186,59 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof _appIndexRouteImport
       parentRoute: typeof _appRoute
     }
+    '/__app/catalog': {
+      id: '/__app/catalog'
+      path: '/catalog'
+      fullPath: '/catalog'
+      preLoaderRoute: typeof _appCatalogRouteImport
+      parentRoute: typeof _appRoute
+    }
+    '/__app/counts': {
+      id: '/__app/counts'
+      path: '/counts'
+      fullPath: '/counts'
+      preLoaderRoute: typeof _appCountsRouteImport
+      parentRoute: typeof _appRoute
+    }
+    '/__app/reports': {
+      id: '/__app/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof _appReportsRouteImport
+      parentRoute: typeof _appRoute
+    }
+    '/__app/stock': {
+      id: '/__app/stock'
+      path: '/stock'
+      fullPath: '/stock'
+      preLoaderRoute: typeof _appStockRouteImport
+      parentRoute: typeof _appRoute
+    }
+    '/__app/sync': {
+      id: '/__app/sync'
+      path: '/sync'
+      fullPath: '/sync'
+      preLoaderRoute: typeof _appSyncRouteImport
+      parentRoute: typeof _appRoute
+    }
   }
 }
 
 interface _appRouteChildren {
+  _appCatalogRoute: typeof _appCatalogRoute
+  _appCountsRoute: typeof _appCountsRoute
+  _appReportsRoute: typeof _appReportsRoute
+  _appStockRoute: typeof _appStockRoute
+  _appSyncRoute: typeof _appSyncRoute
   _appIndexRoute: typeof _appIndexRoute
 }
 
 const _appRouteChildren: _appRouteChildren = {
+  _appCatalogRoute: _appCatalogRoute,
+  _appCountsRoute: _appCountsRoute,
+  _appReportsRoute: _appReportsRoute,
+  _appStockRoute: _appStockRoute,
+  _appSyncRoute: _appSyncRoute,
   _appIndexRoute: _appIndexRoute,
 }
 

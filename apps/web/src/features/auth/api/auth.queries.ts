@@ -27,6 +27,7 @@ export function useLoginMutation() {
         sessionStarted({
           accessToken: data.accessToken,
           refreshToken: data.refreshToken,
+          memberships: data.memberships,
         }),
       );
       dispatch(activeOrgSet(data.organizationId ?? null));

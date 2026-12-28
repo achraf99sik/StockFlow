@@ -1,4 +1,4 @@
-import { UUIDSchema } from '@stockflow/contracts';
+import { OrganizationMembershipSchema, UUIDSchema } from '@stockflow/contracts';
 import { z } from 'zod';
 import type { SessionState } from './session.slice.js';
 
@@ -9,6 +9,7 @@ const PersistedSessionSchema = z
     accessToken: z.string().min(1),
     refreshToken: z.string().min(1).nullable(),
     activeOrgId: UUIDSchema.nullable(),
+    memberships: z.array(OrganizationMembershipSchema).default([]),
   })
   .strict();
 
@@ -28,6 +29,7 @@ export function loadPersistedSession(): SessionState | undefined {
       accessToken: parsed.data.accessToken,
       refreshToken: parsed.data.refreshToken,
       activeOrgId: parsed.data.activeOrgId,
+      memberships: parsed.data.memberships,
       status: 'authenticated',
     };
   } catch {
@@ -52,6 +54,7 @@ export function persistSession(state: SessionState): void {
         accessToken: state.accessToken,
         refreshToken: state.refreshToken,
         activeOrgId: state.activeOrgId,
+        memberships: state.memberships,
       }),
     );
   } catch {
