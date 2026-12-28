@@ -11,5 +11,7 @@ export interface OrganizationResponseDto {
 
 export interface SwitchOrganizationResponseDto {
   accessToken: string;
+  refreshToken: string;
+  accessExpiresIn: number;
   organization: OrganizationResponseDto;
 }

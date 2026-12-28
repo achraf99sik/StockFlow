@@ -14,8 +14,12 @@ export class CreateOrganizationDto {
   name!: string;
 
   @IsString()
-  @MinLength(2)
-  @MaxLength(64)
+  @MinLength(2, {
+    message: 'Slug must be at least 2 characters.',
+  })
+  @MaxLength(64, {
+    message: 'Slug must be 64 characters or fewer.',
+  })
   @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, {
     message: 'slug must contain lowercase letters, numbers, and single hyphens',
   })

@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { Organization } from '@organization/domain/entities/organization.entity.js';
 import {
   ORGANIZATION_REPOSITORY,
@@ -12,15 +13,26 @@ import {
   AUTH_TOKEN_SERVICE_PORT,
   type AuthTokenServicePort,
 } from '@auth-rbac/domain/ports/auth-token-service.port.js';
+import {
+  PASSWORD_HASHER_PORT,
+  type PasswordHasherPort,
+} from '@auth-rbac/domain/ports/password-hasher.port.js';
+import {
+  accessTtlSeconds,
+  refreshTtlSeconds,
+} from '@auth-rbac/application/token-ttl.js';
 import { OrganizationNotFoundError } from '@organization/domain/errors/organization-domain.errors.js';
 
 export interface SwitchOrganizationInput {
   userId: string;
   organizationId: string;
+  deviceId?: string;
 }
 
 export interface SwitchOrganizationResult {
   accessToken: string;
+  refreshToken: string;
+  accessExpiresIn: number;
   organization: Organization;
 }
 
@@ -35,10 +47,12 @@ export class SwitchOrganizationUseCase {
     @Inject(AUTH_RBAC_REPOSITORY_PORT)
     private readonly authRepository: Pick<
       AuthRbacRepositoryPort,
-      'findActiveMembership'
+      'findActiveMembership' | 'createRefreshSession'
     >,
     @Inject(AUTH_TOKEN_SERVICE_PORT)
     private readonly tokenService: AuthTokenServicePort,
+    @Inject(PASSWORD_HASHER_PORT)
+    private readonly passwordHasher: PasswordHasherPort,
   ) {}
 
   async execute(
@@ -55,13 +69,33 @@ export class SwitchOrganizationUseCase {
     );
     if (!membership) throw new OrganizationNotFoundError();
 
+    const sessionId = randomUUID();
+    const accessToken = this.tokenService.issueAccessToken({
+      userId: input.userId,
+      organizationId: membership.organizationId,
+      memberId: membership.memberId,
+      roles: membership.roles,
+    });
+    const refreshToken = this.tokenService.issueRefreshToken({
+      userId: input.userId,
+      sessionId,
+      organizationId: membership.organizationId,
+      deviceId: input.deviceId,
+    });
+    const tokenHash = await this.passwordHasher.hash(refreshToken);
+    await this.authRepository.createRefreshSession({
+      id: sessionId,
+      organizationId: membership.organizationId,
+      userId: input.userId,
+      deviceId: input.deviceId,
+      tokenHash,
+      expiresAt: new Date(Date.now() + refreshTtlSeconds() * 1000),
+    });
+
     return {
-      accessToken: this.tokenService.issueAccessToken({
-        userId: input.userId,
-        organizationId: membership.organizationId,
-        memberId: membership.memberId,
-        roles: membership.roles,
-      }),
+      accessToken,
+      refreshToken,
+      accessExpiresIn: accessTtlSeconds(),
       organization,
     };
   }

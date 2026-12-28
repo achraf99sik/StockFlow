@@ -204,10 +204,21 @@ export const OrganizationSchema = z
 
 export const CreateOrganizationRequestSchema = z
   .object({
-    name: z.string().min(2).max(120),
-    slug: z.string().min(2).max(64).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    name: z.string().trim().min(2, 'Name must be at least 2 characters.').max(120),
+    slug: z
+      .string()
+      .trim()
+      .min(2, 'Slug must be at least 2 characters.')
+      .max(64, 'Slug must be 64 characters or fewer.')
+      .regex(
+        /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+        'Use lowercase letters, numbers, and single hyphens only (e.g. my-org).',
+      ),
     timezone: z.string().max(64).optional(),
-    defaultCurrency: z.string().regex(/^[A-Z]{3}$/).optional(),
+    defaultCurrency: z
+      .string()
+      .regex(/^[A-Z]{3}$/, 'Use a 3-letter currency code (e.g. USD, MAD).')
+      .optional(),
     allowNegativeStock: z.boolean().optional(),
   })
   .strict();
@@ -222,12 +233,14 @@ export const ConfigureOrganizationRequestSchema = z
   .strict();
 
 export const SwitchOrganizationRequestSchema = z
-  .object({ organizationId: UUIDSchema })
+  .object({ organizationId: UUIDSchema, deviceId: UUIDSchema.optional() })
   .strict();
 
 export const SwitchOrganizationResponseSchema = z
   .object({
     accessToken: z.string(),
+    refreshToken: z.string(),
+    accessExpiresIn: z.number().int().positive(),
     organization: OrganizationSchema,
   })
   .strict();

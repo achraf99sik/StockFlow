@@ -13,6 +13,7 @@ export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
+    seed: "node --env-file=../../.env --import tsx prisma/seed-rbac.ts",
   },
   datasource: {
     url: env("DATABASE_URL"),

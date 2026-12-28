@@ -38,7 +38,12 @@ export function useSwitchOrganizationMutation() {
     mutationFn: (body: SwitchOrganizationBody) =>
       api.request(apiContract.organizations.switch, { body }),
     onSuccess: async (data, variables) => {
-      dispatch(tokensRefreshed({ accessToken: data.accessToken }));
+      dispatch(
+        tokensRefreshed({
+          accessToken: data.accessToken,
+          refreshToken: data.refreshToken,
+        }),
+      );
       dispatch(activeOrgSet(variables.organizationId));
 
       await queryClient.resetQueries();

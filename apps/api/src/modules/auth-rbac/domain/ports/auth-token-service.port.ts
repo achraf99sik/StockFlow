@@ -20,10 +20,6 @@ export interface RefreshTokenPayload {
   orgId: string;
   deviceId?: string;
   typ: 'refresh';
-  iss: string;
-  aud: string;
-  iat: number;
-  exp: number;
 }
 
 export interface AuthTokenServicePort {

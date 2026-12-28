@@ -3,16 +3,7 @@ import {
   ForbiddenError,
   NotFoundError,
   UnauthorizedError,
-  ValidationError,
 } from '@shared/errors/domain-error.js';
-
-export class AuthOrganizationRequiredError extends ValidationError {
-  constructor(organizationIds: string[]) {
-    super('AUTH_ORGANIZATION_REQUIRED', 'Select an organization to continue.', {
-      organizationIds,
-    });
-  }
-}
 
 export class AuthPermissionDeniedError extends ForbiddenError {
   constructor(permissionKey: string) {

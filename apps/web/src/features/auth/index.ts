@@ -18,14 +18,23 @@ export {
 export {
   useLoginMutation,
   useRegisterMutation,
+  useSignOut,
   type LoginBody,
+  type LoginResult,
   type RegisterBody,
 } from './api/auth.queries.js';
 
 export { 
-    LoginForm,
-    type LoginFormProps
+  LoginForm,
+  type LoginFormProps
 } from './components/LoginForm.js';
+
+export { 
+  RegisterForm, 
+  type RegisterFormProps 
+} from './components/RegisterForm.js';
+
+export { SignOutButton } from './components/SignOutButton.js';
 
 export {
     requireAuthenticated,

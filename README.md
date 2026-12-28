@@ -203,7 +203,7 @@ Check the database:
 docker compose ps
 ```
 
-### 6. Apply database migrations
+### 6. Apply database migrations and seed permissions
 
 ```bash
 pnpm --filter api exec prisma migrate dev
@@ -213,6 +213,12 @@ Generate the Prisma Client:
 
 ```bash
 pnpm --filter api exec prisma generate
+```
+
+Seed the global RBAC permissions (required before creating an organization):
+
+```bash
+pnpm --filter api db:seed
 ```
 
 ### 7. Start development
@@ -247,6 +253,7 @@ pnpm --filter api exec prisma format
 pnpm --filter api exec prisma validate
 pnpm --filter api exec prisma generate
 pnpm --filter api exec prisma migrate dev
+pnpm --filter api db:seed
 ```
 
 ## Documentation

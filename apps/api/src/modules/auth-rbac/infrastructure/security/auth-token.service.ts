@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { randomUUID } from 'node:crypto';
 import { InvalidCredentialsError } from '@auth-rbac/domain/errors/invalid-credentials.error.js';
 import type {
   AccessTokenInput,
@@ -37,48 +36,50 @@ export class AuthTokenService implements AuthTokenServicePort {
   constructor(private readonly jwtService: JwtService) {}
 
   issueAccessToken(input: AccessTokenInput): string {
-    const now = Math.floor(Date.now() / 1000);
+    const iss = process.env.JWT_ISSUER ?? 'stockflow';
+    const aud = process.env.JWT_AUDIENCE ?? 'stockflow-api';
+    const expiresIn = ttlSeconds(
+      'JWT_ACCESS_TTL_SECONDS',
+      DEFAULT_ACCESS_TTL_SECONDS,
+    );
+
     const payload: AccessTokenClaims = {
       sub: input.userId,
-      jti: randomUUID(),
       typ: 'access',
       orgId: input.organizationId,
       memberId: input.memberId,
       roles: input.roles,
-      iss: process.env.JWT_ISSUER ?? 'stockflow',
-      aud: process.env.JWT_AUDIENCE ?? 'stockflow-api',
-      iat: now,
-      exp:
-        now + ttlSeconds('JWT_ACCESS_TTL_SECONDS', DEFAULT_ACCESS_TTL_SECONDS),
     };
 
     return this.jwtService.sign(payload, {
       secret: requiredSecret('JWT_ACCESS_SECRET'),
-      issuer: payload.iss,
-      audience: payload.aud,
+      issuer: iss,
+      audience: aud,
+      expiresIn,
     });
   }
 
   issueRefreshToken(input: RefreshTokenInput): string {
-    const now = Math.floor(Date.now() / 1000);
+    const iss = process.env.JWT_ISSUER ?? 'stockflow';
+    const aud = process.env.JWT_AUDIENCE ?? 'stockflow-api';
+    const expiresIn = ttlSeconds(
+      'JWT_REFRESH_TTL_SECONDS',
+      DEFAULT_REFRESH_TTL_SECONDS,
+    );
+
     const payload: RefreshTokenPayload = {
       sub: input.userId,
       sid: input.sessionId,
       orgId: input.organizationId,
       deviceId: input.deviceId,
       typ: 'refresh',
-      iss: process.env.JWT_ISSUER ?? 'stockflow',
-      aud: process.env.JWT_AUDIENCE ?? 'stockflow-api',
-      iat: now,
-      exp:
-        now +
-        ttlSeconds('JWT_REFRESH_TTL_SECONDS', DEFAULT_REFRESH_TTL_SECONDS),
     };
 
     return this.jwtService.sign(payload, {
       secret: requiredSecret('JWT_REFRESH_SECRET'),
-      issuer: payload.iss,
-      audience: payload.aud,
+      issuer: iss,
+      audience: aud,
+      expiresIn,
     });
   }
 

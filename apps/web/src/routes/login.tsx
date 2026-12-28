@@ -1,6 +1,10 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { z } from 'zod';
-import { LoginForm, redirectIfAuthenticated } from '@auth/index.js';
+import {
+  LoginForm,
+  redirectIfAuthenticated,
+  type LoginResult,
+} from '@auth/index.js';
 
 const loginSearchSchema = z.object({
   redirect: z.string().optional(),
@@ -18,13 +22,27 @@ function LoginPage() {
   const navigate = useNavigate();
   const search = Route.useSearch();
 
-  const handleSuccess = () => {
+  const handleSuccess = (session: LoginResult) => {
     const target = search.redirect;
-    if (target && target.startsWith('/') && !target.startsWith('//')) {
-      void navigate({ href: target });
+    const safeTarget =
+      target && target.startsWith('/') && !target.startsWith('//')
+        ? target
+        : undefined;
+
+    if (!session.organizationId) {
+      void navigate({
+        to: '/onboarding',
+        search: { redirect: safeTarget },
+      });
       return;
     }
-    void navigate({ to: '/onboarding' });
+
+    if (safeTarget) {
+      void navigate({ href: safeTarget });
+      return;
+    }
+
+    void navigate({ to: '/' });
   };
 
   return (

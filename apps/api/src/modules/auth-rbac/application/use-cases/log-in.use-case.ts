@@ -15,8 +15,11 @@ import {
   type PasswordHasherPort,
 } from '@auth-rbac/domain/ports/password-hasher.port.js';
 import { InvalidCredentialsError } from '@auth-rbac/domain/errors/invalid-credentials.error.js';
-import { AuthOrganizationRequiredError } from '@auth-rbac/domain/errors/auth-domain.errors.js';
 import { EmailAddress } from '@auth-rbac/domain/value-objects/email-address.vo.js';
+import {
+  accessTtlSeconds,
+  refreshTtlSeconds,
+} from '@auth-rbac/application/token-ttl.js';
 
 export interface LogInInput {
   email: string;
@@ -34,29 +37,6 @@ export interface LogInResult {
   organizationId?: string;
   memberId?: string;
   roles?: string[];
-}
-
-const DEFAULT_REFRESH_TTL_SECONDS = 30 * 24 * 60 * 60;
-const DEFAULT_ACCESS_TTL_SECONDS = 15 * 60;
-
-function refreshTtlSeconds(): number {
-  const raw = process.env.JWT_REFRESH_TTL_SECONDS;
-  if (!raw) return DEFAULT_REFRESH_TTL_SECONDS;
-  const parsed = Number(raw);
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    throw new Error('JWT_REFRESH_TTL_SECONDS must be a positive integer');
-  }
-  return parsed;
-}
-
-function accessTtlSeconds(): number {
-  const raw = process.env.JWT_ACCESS_TTL_SECONDS;
-  if (!raw) return DEFAULT_ACCESS_TTL_SECONDS;
-  const parsed = Number(raw);
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    throw new Error('JWT_ACCESS_TTL_SECONDS must be a positive integer');
-  }
-  return parsed;
 }
 
 @Injectable()
@@ -101,10 +81,6 @@ export class LogInUseCase {
       }
     } else if (memberships.length === 1) {
       membership = memberships[0];
-    } else if (memberships.length > 1) {
-      throw new AuthOrganizationRequiredError(
-        memberships.map((candidate) => candidate.organizationId),
-      );
     }
 
     const accessToken = this.tokenService.issueAccessToken({

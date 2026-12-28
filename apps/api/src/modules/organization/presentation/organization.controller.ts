@@ -101,6 +101,7 @@ export class OrganizationController {
     const result = await this.switchOrganizationUseCase.execute({
       userId: user.userId,
       organizationId: dto.organizationId,
+      deviceId: dto.deviceId,
     });
     return toSwitchOrganizationResponseDto(result);
   }

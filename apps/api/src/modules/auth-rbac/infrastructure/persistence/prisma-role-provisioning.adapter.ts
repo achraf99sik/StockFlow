@@ -80,7 +80,9 @@ export class PrismaRoleProvisioningAdapter implements RoleProvisioningPort {
       for (const permKey of permKeys) {
         const permissionId = permissionIdByKey.get(permKey);
         if (!permissionId) {
-          throw new Error(`Missing seeded permission: ${permKey}`);
+          throw new Error(
+            `Missing seeded permission: ${permKey}. Run "pnpm --filter api db:seed" to apply the RBAC permission catalog.`,
+          );
         }
         rolePermissions.push({
           organizationId,

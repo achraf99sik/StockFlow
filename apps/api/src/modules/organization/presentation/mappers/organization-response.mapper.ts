@@ -25,6 +25,8 @@ export function toSwitchOrganizationResponseDto(
 ): SwitchOrganizationResponseDto {
   return {
     accessToken: result.accessToken,
+    refreshToken: result.refreshToken,
+    accessExpiresIn: result.accessExpiresIn,
     organization: toOrganizationResponseDto(result.organization),
   };
 }

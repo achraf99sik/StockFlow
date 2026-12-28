@@ -1,8 +1,6 @@
 export interface AccessTokenClaims {
   /** Subject: User UUID */
   sub: string;
-  /** JWT ID (for audit correlation / optional revocation) */
-  jti: string;
   /** Token type discriminator */
   typ: 'access';
   /** Active Organization UUID (omitted before UC3 org selection / pre-org onboarding) */
@@ -11,11 +9,6 @@ export interface AccessTokenClaims {
   memberId?: string;
   /** Optional snapshot of role keys for UI hints only; never trust alone for authz */
   roles?: string[];
-  /** Standard claims */
-  iss: string;
-  aud: string;
-  iat: number;
-  exp: number;
 }
 
 export interface RefreshTokenClaims {

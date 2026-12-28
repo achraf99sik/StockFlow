@@ -1,10 +1,13 @@
 import { LoginRequestSchema } from '@stockflow/contracts';
 import { useForm } from '@tanstack/react-form';
-import { useLoginMutation } from '@auth/api/auth.queries.js';
+import {
+  useLoginMutation,
+  type LoginResult,
+} from '@auth/api/auth.queries.js';
 import { formatApiError } from '@shared/api/errors';
 
 export interface LoginFormProps {
-  onSuccess: () => void;
+  onSuccess: (session: LoginResult) => void;
 }
 
 export function LoginForm({ onSuccess }: LoginFormProps) {
