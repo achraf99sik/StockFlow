@@ -2,6 +2,7 @@ import type {
   AdjustmentReason,
   StockMovementType,
 } from '@prisma/types/enums.js';
+import type { Page } from '@shared/pagination/page.js';
 
 export const INVENTORY_REPOSITORY = Symbol('INVENTORY_REPOSITORY');
 
@@ -50,12 +51,7 @@ export interface InventoryStockBalanceRecord {
   updatedAt: Date;
 }
 
-export interface InventoryPage<T> {
-  items: T[];
-  total: number;
-  page: number;
-  limit: number;
-}
+export type InventoryPage<T> = Page<T>;
 
 export interface PostInventoryMovementInput {
   organizationId: string;
@@ -112,7 +108,5 @@ export interface InventoryRepositoryPort {
   listMovementHistory(
     filter: ListMovementHistoryFilter,
   ): Promise<InventoryPage<InventoryMovementRecord>>;
-  listLowStock(
-    organizationId: string,
-  ): Promise<InventoryStockBalanceRecord[]>;
+  listLowStock(organizationId: string): Promise<InventoryStockBalanceRecord[]>;
 }

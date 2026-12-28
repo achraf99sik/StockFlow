@@ -1,3 +1,4 @@
+import { mapPage } from '@shared/pagination/page.js';
 import type {
   AuditLogRecord,
   DashboardSummaryRecord,
@@ -61,12 +62,7 @@ export function toInventoryReportDto(
 export function toInventoryReportPageDto(
   page: ReportingPage<InventoryReportRecord>,
 ): ReportingPageDto<InventoryReportDto> {
-  return {
-    items: page.items.map(toInventoryReportDto),
-    total: page.total,
-    page: page.page,
-    limit: page.limit,
-  };
+  return mapPage(page, toInventoryReportDto);
 }
 
 export function toAuditLogDto(audit: AuditLogRecord): AuditLogDto {
@@ -90,10 +86,5 @@ export function toAuditLogDto(audit: AuditLogRecord): AuditLogDto {
 export function toAuditLogPageDto(
   page: ReportingPage<AuditLogRecord>,
 ): ReportingPageDto<AuditLogDto> {
-  return {
-    items: page.items.map(toAuditLogDto),
-    total: page.total,
-    page: page.page,
-    limit: page.limit,
-  };
+  return mapPage(page, toAuditLogDto);
 }

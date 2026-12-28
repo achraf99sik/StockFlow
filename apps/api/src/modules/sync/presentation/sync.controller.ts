@@ -1,19 +1,35 @@
-import { ParseContractUuidPipe } from '@shared/validation/parse-contract-uuid.pipe.js';
 import {
-  Body,
+  InspectSynchronizationStatusQuerySchema,
+  PullChangesQuerySchema,
+  RecordOfflineOperationsRequestSchema,
+  ResolveSynchronizationConflictRequestSchema,
+  RetryFailedOperationsRequestSchema,
+  SynchronizePendingOperationsRequestSchema,
+  type InspectSynchronizationStatusQuery,
+  type PullChangesQuery,
+  type RecordOfflineOperationsRequest,
+  type ResolveSynchronizationConflictRequest,
+  type RetryFailedOperationsRequest,
+  type SynchronizePendingOperationsRequest,
+} from '@stockflow/contracts';
+import {
   Controller,
   Get,
   HttpCode,
   HttpStatus,
-  Param,
   Post,
-  Query,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ContractBody,
+  ContractQuery,
+  ContractUuidParam,
+} from '@shared/validation/contract-request.decorators.js';
 import { JwtAuthGuard } from '@auth-rbac/infrastructure/auth/jwt-auth.guard.js';
 import { CurrentUser } from '@shared/http/current-user.decorator.js';
 import type { JwtAuthUser } from '@shared/http/auth-request.types.js';
+import { parseOptionalIsoDate } from '@shared/http/iso-date.js';
 import { AccessCachedDataUseCase } from '@sync/application/use-cases/access-cached-data.use-case.js';
 import { RecordOfflineOperationsUseCase } from '@sync/application/use-cases/record-offline-operations.use-case.js';
 import { SynchronizePendingOperationsUseCase } from '@sync/application/use-cases/synchronize-pending-operations.use-case.js';
@@ -21,12 +37,6 @@ import { InspectSynchronizationStatusUseCase } from '@sync/application/use-cases
 import { ResolveSynchronizationConflictsUseCase } from '@sync/application/use-cases/resolve-synchronization-conflicts.use-case.js';
 import { RetryFailedOperationsUseCase } from '@sync/application/use-cases/retry-failed-operations.use-case.js';
 import { PullChangesUseCase } from '@sync/application/use-cases/pull-changes.use-case.js';
-import { RecordOfflineOperationsDto } from './dtos/record-offline-operations.dto.js';
-import { SynchronizePendingOperationsDto } from './dtos/synchronize-pending-operations.dto.js';
-import { InspectSynchronizationStatusDto } from './dtos/inspect-synchronization-status.dto.js';
-import { ResolveSynchronizationConflictDto } from './dtos/resolve-synchronization-conflicts.dto.js';
-import { RetryFailedOperationsDto } from './dtos/retry-failed-operations.dto.js';
-import { PullChangesDto } from './dtos/pull-changes.dto.js';
 import type { CachedDataResponseDto } from './dtos/sync-response.dto.js';
 import type {
   SyncChangeDto,
@@ -74,7 +84,8 @@ export class SyncController {
   @UseGuards(JwtAuthGuard)
   async recordOperations(
     @CurrentUser() user: JwtAuthUser,
-    @Body() dto: RecordOfflineOperationsDto,
+    @ContractBody(RecordOfflineOperationsRequestSchema)
+    dto: RecordOfflineOperationsRequest,
   ): Promise<SyncOperationDtoResponse[]> {
     const operations = await this.recordOfflineOperations.execute(
       this.requireContext(user),
@@ -89,9 +100,7 @@ export class SyncController {
           entityId: operation.entityId,
           payload: operation.payload,
           baseVersion: operation.baseVersion,
-          clientCreatedAt: operation.clientCreatedAt
-            ? new Date(operation.clientCreatedAt)
-            : undefined,
+          clientCreatedAt: parseOptionalIsoDate(operation.clientCreatedAt),
         })),
       },
     );
@@ -103,7 +112,8 @@ export class SyncController {
   @UseGuards(JwtAuthGuard)
   async synchronize(
     @CurrentUser() user: JwtAuthUser,
-    @Body() dto: SynchronizePendingOperationsDto,
+    @ContractBody(SynchronizePendingOperationsRequestSchema)
+    dto: SynchronizePendingOperationsRequest,
   ) {
     return this.synchronizePending.execute(this.requireContext(user), {
       deviceId: dto.deviceId,
@@ -114,7 +124,8 @@ export class SyncController {
   @UseGuards(JwtAuthGuard)
   async status(
     @CurrentUser() user: JwtAuthUser,
-    @Query() dto: InspectSynchronizationStatusDto,
+    @ContractQuery(InspectSynchronizationStatusQuerySchema)
+    dto: InspectSynchronizationStatusQuery,
   ): Promise<SyncStatusDto> {
     const status = await this.inspectStatus.execute(this.requireContext(user), {
       deviceId: dto.deviceId,
@@ -127,9 +138,9 @@ export class SyncController {
   @UseGuards(JwtAuthGuard)
   async resolve(
     @CurrentUser() user: JwtAuthUser,
-    @Param('operationId', new ParseContractUuidPipe('Operation'))
-    operationId: string,
-    @Body() dto: ResolveSynchronizationConflictDto,
+    @ContractUuidParam('operationId', 'Operation') operationId: string,
+    @ContractBody(ResolveSynchronizationConflictRequestSchema)
+    dto: ResolveSynchronizationConflictRequest,
   ): Promise<SyncOperationDtoResponse> {
     const operation = await this.resolveConflict.execute(
       this.requireContext(user),
@@ -146,7 +157,8 @@ export class SyncController {
   @UseGuards(JwtAuthGuard)
   async retry(
     @CurrentUser() user: JwtAuthUser,
-    @Body() dto: RetryFailedOperationsDto,
+    @ContractBody(RetryFailedOperationsRequestSchema)
+    dto: RetryFailedOperationsRequest,
   ): Promise<{ retried: number }> {
     const retried = await this.retryFailed.execute(this.requireContext(user), {
       deviceId: dto.deviceId,
@@ -158,7 +170,7 @@ export class SyncController {
   @UseGuards(JwtAuthGuard)
   async changes(
     @CurrentUser() user: JwtAuthUser,
-    @Query() dto: PullChangesDto,
+    @ContractQuery(PullChangesQuerySchema) dto: PullChangesQuery,
   ): Promise<{ changes: SyncChangeDto[]; nextSequence: string }> {
     const result = await this.pullChanges.execute(this.requireContext(user), {
       afterSequence: dto.after ?? 0,

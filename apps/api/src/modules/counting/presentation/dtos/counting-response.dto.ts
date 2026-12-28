@@ -1,50 +1,16 @@
-export interface CountingAttemptDto {
-  id: string;
-  inventoryItemId: string;
-  countedByMemberId: string;
-  attemptNumber: number;
-  countedQuantity: string;
-  notes: string | null;
-  isAccepted: boolean;
-  countedAt: string;
-}
+import type {
+  InferSchema,
+  CountingAttemptSchema,
+  CountingDifferenceSchema,
+  CountingItemSchema,
+  CountingSessionSchema,
+  Page,
+} from '@stockflow/contracts';
 
-export interface CountingItemDto {
-  id: string;
-  productId: string;
-  snapshotQuantity: string;
-  createdAt: string;
-  attempts: CountingAttemptDto[];
-}
-
-export interface CountingSessionDto {
-  id: string;
-  warehouseId: string;
-  createdByMemberId: string;
-  completedByMemberId: string | null;
-  approvedByMemberId: string | null;
-  name: string;
-  status: 'DRAFT' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
-  startedAt: string | null;
-  completedAt: string | null;
-  approvedAt: string | null;
-  cancelReason: string | null;
-  createdAt: string;
-  updatedAt: string;
-  items: CountingItemDto[];
-}
-
-export interface CountingDifferenceDto {
-  itemId: string;
-  productId: string;
-  snapshotQuantity: string;
-  countedQuantity: string;
-  difference: string;
-}
-
-export interface CountingPageDto {
-  items: CountingSessionDto[];
-  total: number;
-  page: number;
-  limit: number;
-}
+export type CountingAttemptDto = InferSchema<typeof CountingAttemptSchema>;
+export type CountingItemDto = InferSchema<typeof CountingItemSchema>;
+export type CountingSessionDto = InferSchema<typeof CountingSessionSchema>;
+export type CountingDifferenceDto = InferSchema<
+  typeof CountingDifferenceSchema
+>;
+export type CountingPageDto = Page<CountingSessionDto>;

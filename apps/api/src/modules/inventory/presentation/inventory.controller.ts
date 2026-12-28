@@ -1,20 +1,38 @@
-import { ParseContractUuidPipe } from '@shared/validation/parse-contract-uuid.pipe.js';
 import {
-  Body,
+  AdjustStockRequestSchema,
+  RecordStockIssueRequestSchema,
+  RecordStockReceiptRequestSchema,
+  ReverseStockMovementRequestSchema,
+  TransferStockRequestSchema,
+  ViewMovementHistoryQuerySchema,
+  ViewStockBalancesQuerySchema,
+  type AdjustStockRequest,
+  type RecordStockIssueRequest,
+  type RecordStockReceiptRequest,
+  type ReverseStockMovementRequest,
+  type TransferStockRequest,
+  type ViewMovementHistoryQuery,
+  type ViewStockBalancesQuery,
+} from '@stockflow/contracts';
+import {
   Controller,
   Get,
   Header,
   HttpCode,
   HttpStatus,
-  Param,
   Post,
-  Query,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ContractBody,
+  ContractQuery,
+  ContractUuidParam,
+} from '@shared/validation/contract-request.decorators.js';
 import { JwtAuthGuard } from '@auth-rbac/infrastructure/auth/jwt-auth.guard.js';
 import { CurrentUser } from '@shared/http/current-user.decorator.js';
 import type { JwtAuthUser } from '@shared/http/auth-request.types.js';
+import { parseOptionalIsoDate } from '@shared/http/iso-date.js';
 import { RecordStockReceiptUseCase } from '@inventory/application/use-cases/record-stock-receipt.use-case.js';
 import { RecordStockIssueUseCase } from '@inventory/application/use-cases/record-stock-issue.use-case.js';
 import { TransferStockUseCase } from '@inventory/application/use-cases/transfer-stock.use-case.js';
@@ -23,13 +41,6 @@ import { ReverseStockMovementUseCase } from '@inventory/application/use-cases/re
 import { ViewStockBalancesUseCase } from '@inventory/application/use-cases/view-stock-balances.use-case.js';
 import { ViewMovementHistoryUseCase } from '@inventory/application/use-cases/view-movement-history.use-case.js';
 import { ExportMovementHistoryUseCase } from '@inventory/application/use-cases/export-movement-history.use-case.js';
-import { RecordStockReceiptDto } from './dtos/record-stock-receipt.dto.js';
-import { RecordStockIssueDto } from './dtos/record-stock-issue.dto.js';
-import { TransferStockDto } from './dtos/transfer-stock.dto.js';
-import { AdjustStockDto } from './dtos/adjust-stock.dto.js';
-import { ReverseStockMovementDto } from './dtos/reverse-stock-movement.dto.js';
-import { ViewStockBalancesDto } from './dtos/view-stock-balances.dto.js';
-import { ViewMovementHistoryDto } from './dtos/view-movement-history.dto.js';
 import type {
   InventoryMovementDto,
   InventoryPageDto,
@@ -60,11 +71,12 @@ export class InventoryController {
   @UseGuards(JwtAuthGuard)
   async recordReceipt(
     @CurrentUser() user: JwtAuthUser,
-    @Body() dto: RecordStockReceiptDto,
+    @ContractBody(RecordStockReceiptRequestSchema)
+    dto: RecordStockReceiptRequest,
   ): Promise<InventoryMovementDto> {
     const movement = await this.receipt.execute(this.requireContext(user), {
       ...dto,
-      occurredAt: dto.occurredAt ? new Date(dto.occurredAt) : undefined,
+      occurredAt: parseOptionalIsoDate(dto.occurredAt),
     });
     return toInventoryMovementDto(movement);
   }
@@ -74,11 +86,12 @@ export class InventoryController {
   @UseGuards(JwtAuthGuard)
   async recordIssue(
     @CurrentUser() user: JwtAuthUser,
-    @Body() dto: RecordStockIssueDto,
+    @ContractBody(RecordStockIssueRequestSchema)
+    dto: RecordStockIssueRequest,
   ): Promise<InventoryMovementDto> {
     const movement = await this.issue.execute(this.requireContext(user), {
       ...dto,
-      occurredAt: dto.occurredAt ? new Date(dto.occurredAt) : undefined,
+      occurredAt: parseOptionalIsoDate(dto.occurredAt),
     });
     return toInventoryMovementDto(movement);
   }
@@ -88,11 +101,11 @@ export class InventoryController {
   @UseGuards(JwtAuthGuard)
   async transferStock(
     @CurrentUser() user: JwtAuthUser,
-    @Body() dto: TransferStockDto,
+    @ContractBody(TransferStockRequestSchema) dto: TransferStockRequest,
   ): Promise<InventoryMovementDto> {
     const movement = await this.transfer.execute(this.requireContext(user), {
       ...dto,
-      occurredAt: dto.occurredAt ? new Date(dto.occurredAt) : undefined,
+      occurredAt: parseOptionalIsoDate(dto.occurredAt),
     });
     return toInventoryMovementDto(movement);
   }
@@ -102,11 +115,11 @@ export class InventoryController {
   @UseGuards(JwtAuthGuard)
   async adjustStock(
     @CurrentUser() user: JwtAuthUser,
-    @Body() dto: AdjustStockDto,
+    @ContractBody(AdjustStockRequestSchema) dto: AdjustStockRequest,
   ): Promise<InventoryMovementDto> {
     const movement = await this.adjustment.execute(this.requireContext(user), {
       ...dto,
-      occurredAt: dto.occurredAt ? new Date(dto.occurredAt) : undefined,
+      occurredAt: parseOptionalIsoDate(dto.occurredAt),
     });
     return toInventoryMovementDto(movement);
   }
@@ -116,9 +129,9 @@ export class InventoryController {
   @UseGuards(JwtAuthGuard)
   async reverseMovement(
     @CurrentUser() user: JwtAuthUser,
-    @Param('movementId', new ParseContractUuidPipe('Stock movement'))
-    movementId: string,
-    @Body() dto: ReverseStockMovementDto,
+    @ContractUuidParam('movementId', 'Stock movement') movementId: string,
+    @ContractBody(ReverseStockMovementRequestSchema)
+    dto: ReverseStockMovementRequest,
   ): Promise<InventoryMovementDto> {
     const movement = await this.reversal.execute(this.requireContext(user), {
       movementId,
@@ -131,7 +144,8 @@ export class InventoryController {
   @UseGuards(JwtAuthGuard)
   async listBalances(
     @CurrentUser() user: JwtAuthUser,
-    @Query() dto: ViewStockBalancesDto,
+    @ContractQuery(ViewStockBalancesQuerySchema)
+    dto: ViewStockBalancesQuery,
   ): Promise<InventoryPageDto<InventoryStockBalanceDto>> {
     const page = await this.balances.execute(this.requireContext(user), {
       productId: dto.productId,
@@ -155,11 +169,12 @@ export class InventoryController {
   @UseGuards(JwtAuthGuard)
   async listMovements(
     @CurrentUser() user: JwtAuthUser,
-    @Query() dto: ViewMovementHistoryDto,
+    @ContractQuery(ViewMovementHistoryQuerySchema)
+    dto: ViewMovementHistoryQuery,
   ): Promise<InventoryPageDto<InventoryMovementDto>> {
     const page = await this.history.execute(this.requireContext(user), {
-      from: dto.from ? new Date(dto.from) : undefined,
-      to: dto.to ? new Date(dto.to) : undefined,
+      from: parseOptionalIsoDate(dto.from),
+      to: parseOptionalIsoDate(dto.to),
       type: dto.type,
       productId: dto.productId,
       warehouseId: dto.warehouseId,
@@ -174,11 +189,12 @@ export class InventoryController {
   @Header('Content-Type', 'text/csv')
   async exportMovements(
     @CurrentUser() user: JwtAuthUser,
-    @Query() dto: ViewMovementHistoryDto,
+    @ContractQuery(ViewMovementHistoryQuerySchema)
+    dto: ViewMovementHistoryQuery,
   ): Promise<string> {
     return this.exportHistory.execute(this.requireContext(user), {
-      from: dto.from ? new Date(dto.from) : undefined,
-      to: dto.to ? new Date(dto.to) : undefined,
+      from: parseOptionalIsoDate(dto.from),
+      to: parseOptionalIsoDate(dto.to),
       type: dto.type,
       productId: dto.productId,
       warehouseId: dto.warehouseId,

@@ -1,72 +1,124 @@
-import 'reflect-metadata';
-import { validate } from 'class-validator';
-import { RecordOfflineOperationsDto } from '@sync/presentation/dtos/record-offline-operations.dto.js';
-import { RecordStockReceiptDto } from '@inventory/presentation/dtos/record-stock-receipt.dto.js';
-import { RegisterRequestSchema } from '@stockflow/contracts';
+import { BadRequestException } from '@nestjs/common';
+import type { ZodSchema } from '@stockflow/contracts';
+import {
+  CreateOrganizationRequestSchema,
+  LoginRequestSchema,
+  RecordOfflineOperationsRequestSchema,
+  RecordStockReceiptRequestSchema,
+  RegisterRequestSchema,
+  UpdateCategoryRequestSchema,
+  UpdateProductRequestSchema,
+  ViewStockBalancesQuerySchema,
+} from '@stockflow/contracts';
+import { ContractValidationPipe } from './contract-validation.pipe.js';
 
-describe('validation messages', () => {
-  it('uses friendly DTO messages instead of class-validator defaults', async () => {
-    const errors = await validate(new RecordStockReceiptDto(), {
-      whitelist: true,
-      forbidNonWhitelisted: true,
+function messagesFor<T extends ZodSchema>(schema: T, value: unknown): string[] {
+  try {
+    new ContractValidationPipe(schema).transform(value);
+  } catch (error) {
+    if (error instanceof BadRequestException) {
+      const response = error.getResponse() as { message: string[] };
+      return response.message;
+    }
+    throw error;
+  }
+  throw new Error('Expected validation to fail.');
+}
+
+describe('contract validation', () => {
+  it('reports friendly request body messages', () => {
+    const messages = messagesFor(RegisterRequestSchema, {
+      email: 'invalid',
+      password: 'short',
+      firstName: '',
+      lastName: '',
     });
-    const messages = errors.flatMap((error) =>
-      Object.values(error.constraints ?? {}),
-    );
-
-    expect(messages).toContain('Product must be a valid identifier.');
-    expect(messages).toContain('Quantity must be a number.');
-    expect(messages).not.toEqual(
-      expect.arrayContaining([expect.stringMatching(/must be a UUID/i)]),
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        'Enter a valid email address.',
+        'Password must be at least 8 characters.',
+        'First name is required.',
+        'Last name is required.',
+      ]),
     );
   });
 
-  it('rejects date-time values without a timezone like the contract', async () => {
-    const errors = await validate(
-      Object.assign(new RecordStockReceiptDto(), {
+  it('reports a friendly message for unsupported fields', () => {
+    expect(
+      messagesFor(RegisterRequestSchema, {
+        email: 'user@example.com',
+        password: 'password123',
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        unexpected: true,
+      }),
+    ).toContain('Request body is invalid or contains unsupported fields.');
+  });
+
+  it('rejects date-time values without a timezone like the contract', () => {
+    expect(
+      messagesFor(RecordStockReceiptRequestSchema, {
         productId: '123e4567-e89b-42d3-a456-426614174000',
         warehouseId: '123e4567-e89b-42d3-a456-426614174001',
         quantity: 1,
         idempotencyKey: 'receipt-1',
         occurredAt: '2026-01-01T10:00:00',
       }),
-    );
-    expect(errors).toHaveLength(1);
-    expect(errors[0].constraints).toEqual({
-      isContractDateTime: 'Occurred at must be a valid date and time.',
-    });
+    ).toContain('Enter a valid date and time.');
   });
 
-  it('reports friendly nested validation errors', async () => {
-    const errors = await validate(
-      Object.assign(new RecordOfflineOperationsDto(), {
+  it('reports a friendly nested operation message', () => {
+    expect(
+      messagesFor(RecordOfflineOperationsRequestSchema, {
         deviceId: '123e4567-e89b-42d3-a456-426614174000',
         deviceName: 'Scanner',
         operations: [1],
       }),
-    );
-    expect(errors).toHaveLength(1);
-    expect(errors[0].children).toHaveLength(1);
+    ).toContain('Each operation must be a valid object without extra fields.');
   });
 
-  it('uses friendly request contract messages for malformed payloads', () => {
-    const result = RegisterRequestSchema.safeParse({
-      email: 'invalid',
-      password: 'short',
-      firstName: '',
-      lastName: '',
-      unexpected: true,
+  it('rejects null for fields that are only optional in the contract', () => {
+    expect(
+      messagesFor(UpdateCategoryRequestSchema, { description: null }),
+    ).not.toHaveLength(0);
+    expect(
+      messagesFor(LoginRequestSchema, {
+        email: 'user@example.com',
+        password: 'password123',
+        organizationId: null,
+      }),
+    ).not.toHaveLength(0);
+  });
+
+  it('allows null for contract fields that are explicitly nullable', () => {
+    expect(
+      new ContractValidationPipe(UpdateProductRequestSchema).transform({
+        categoryId: null,
+        description: null,
+        reorderLevel: null,
+        unitCost: null,
+      }),
+    ).toEqual({
+      categoryId: null,
+      description: null,
+      reorderLevel: null,
+      unitCost: null,
     });
-    expect(result.success).toBe(false);
-    if (result.success) return;
-    expect(result.error.issues.map((issue) => issue.message)).toEqual(
-      expect.arrayContaining([
-        'Enter a valid email address.',
-        'Password must be at least 8 characters.',
-        'First name is required.',
-        'Last name is required.',
-        'Request body is invalid or contains unsupported fields.',
-      ]),
-    );
+  });
+
+  it('transforms query values and trims text like the contract', () => {
+    expect(
+      new ContractValidationPipe(ViewStockBalancesQuerySchema).transform({
+        page: '2',
+        limit: '10',
+      }),
+    ).toEqual({ page: 2, limit: 10 });
+
+    expect(
+      new ContractValidationPipe(CreateOrganizationRequestSchema).transform({
+        name: '  Acme  ',
+        slug: '  acme-org  ',
+      }),
+    ).toMatchObject({ name: 'Acme', slug: 'acme-org' });
   });
 });

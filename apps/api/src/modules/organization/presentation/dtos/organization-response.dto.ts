@@ -1,17 +1,10 @@
-export interface OrganizationResponseDto {
-  id: string;
-  name: string;
-  slug: string;
-  timezone: string;
-  defaultCurrency: string;
-  allowNegativeStock: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+import type {
+  InferSchema,
+  OrganizationSchema,
+  SwitchOrganizationResponseSchema,
+} from '@stockflow/contracts';
 
-export interface SwitchOrganizationResponseDto {
-  accessToken: string;
-  refreshToken: string;
-  accessExpiresIn: number;
-  organization: OrganizationResponseDto;
-}
+export type OrganizationResponseDto = InferSchema<typeof OrganizationSchema>;
+export type SwitchOrganizationResponseDto = InferSchema<
+  typeof SwitchOrganizationResponseSchema
+>;

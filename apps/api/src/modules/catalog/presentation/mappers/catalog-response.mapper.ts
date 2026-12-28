@@ -1,3 +1,4 @@
+import { mapPage } from '@shared/pagination/page.js';
 import type {
   CatalogBarcodeRecord,
   CatalogCategoryRecord,
@@ -63,12 +64,7 @@ export function toCatalogProductDto(
 export function toCatalogProductPageDto(
   page: CatalogPage<CatalogProductRecord>,
 ): CatalogProductPageDto {
-  return {
-    items: page.items.map(toCatalogProductDto),
-    total: page.total,
-    page: page.page,
-    limit: page.limit,
-  };
+  return mapPage(page, toCatalogProductDto);
 }
 
 export function toCatalogWarehouseDto(

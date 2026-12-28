@@ -1,3 +1,5 @@
+import type { Page } from '@shared/pagination/page.js';
+
 export const COUNTING_REPOSITORY = Symbol('COUNTING_REPOSITORY');
 
 export interface CountingAttemptRecord {
@@ -84,12 +86,7 @@ export interface PreviousCountsFilter {
   limit: number;
 }
 
-export interface CountingPage<T> {
-  items: T[];
-  total: number;
-  page: number;
-  limit: number;
-}
+export type CountingPage<T> = Page<T>;
 
 export interface CountingRepositoryPort {
   startCount(input: StartCountInput): Promise<CountingSessionRecord>;
@@ -97,9 +94,7 @@ export interface CountingRepositoryPort {
     organizationId: string,
     sessionId: string,
   ): Promise<CountingSessionRecord | null>;
-  recordAttempt(
-    input: RecordCountAttemptInput,
-  ): Promise<CountingAttemptRecord>;
+  recordAttempt(input: RecordCountAttemptInput): Promise<CountingAttemptRecord>;
   reviewDifferences(
     organizationId: string,
     sessionId: string,

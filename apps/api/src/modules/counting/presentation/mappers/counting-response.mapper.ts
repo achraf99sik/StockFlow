@@ -1,3 +1,4 @@
+import { mapPage } from '@shared/pagination/page.js';
 import type {
   CountingDifferenceRecord,
   CountingPage,
@@ -60,10 +61,5 @@ export function toCountingDifferenceDto(
 export function toCountingPageDto(
   page: CountingPage<CountingSessionRecord>,
 ): CountingPageDto {
-  return {
-    items: page.items.map(toCountingSessionDto),
-    total: page.total,
-    page: page.page,
-    limit: page.limit,
-  };
+  return mapPage(page, toCountingSessionDto);
 }

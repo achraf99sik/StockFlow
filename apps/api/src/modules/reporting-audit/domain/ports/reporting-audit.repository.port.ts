@@ -1,8 +1,7 @@
 import type { StockMovementType } from '@prisma/types/enums.js';
+import type { Page } from '@shared/pagination/page.js';
 
-export const REPORTING_AUDIT_REPOSITORY = Symbol(
-  'REPORTING_AUDIT_REPOSITORY',
-);
+export const REPORTING_AUDIT_REPOSITORY = Symbol('REPORTING_AUDIT_REPOSITORY');
 
 export interface DashboardSummaryRecord {
   totalProducts: number;
@@ -56,12 +55,7 @@ export interface InventoryReportFilter {
   limit: number;
 }
 
-export interface ReportingPage<T> {
-  items: T[];
-  total: number;
-  page: number;
-  limit: number;
-}
+export type ReportingPage<T> = Page<T>;
 
 export interface AuditLogRecord {
   id: string;
@@ -99,9 +93,7 @@ export interface DashboardFilter {
 }
 
 export interface ReportingAuditRepositoryPort {
-  getDashboard(
-    filter: DashboardFilter,
-  ): Promise<DashboardSummaryRecord>;
+  getDashboard(filter: DashboardFilter): Promise<DashboardSummaryRecord>;
   listInventoryReport(
     filter: InventoryReportFilter,
   ): Promise<ReportingPage<InventoryReportRecord>>;

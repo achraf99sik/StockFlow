@@ -4,7 +4,11 @@ import * as schemas from './schemas.js';
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 export type ContentType = 'application/json' | 'text/csv';
 
-export interface EndpointRequest<TParams = unknown, TQuery = unknown, TBody = unknown> {
+export interface EndpointRequest<
+  TParams = unknown,
+  TQuery = unknown,
+  TBody = unknown,
+> {
   params?: z.ZodType<TParams>;
   query?: z.ZodType<TQuery>;
   body?: z.ZodType<TBody>;
@@ -18,7 +22,6 @@ export interface EndpointContract<
 > {
   method: HttpMethod;
   path: string;
-  pathTemplate: string;
   request: EndpointRequest<TParams, TQuery, TBody>;
   response: z.ZodType<TResponse>;
   requiresAuth: boolean;
@@ -48,502 +51,424 @@ export type ApiBodyOf<TEndpoint extends EndpointContract> =
     ? TBody
     : never;
 
-export type ApiResponseOf<TEndpoint extends EndpointContract> =
-  z.infer<TEndpoint['response']>;
+export type ApiResponseOf<TEndpoint extends EndpointContract> = z.infer<
+  TEndpoint['response']
+>;
 
 function defineEndpoint<TParams, TQuery, TBody, TResponse>(
   method: HttpMethod,
-  pathTemplate: string,
+  path: string,
   request: EndpointRequest<TParams, TQuery, TBody>,
   response: z.ZodType<TResponse>,
   options: EndpointOptions = {},
 ): EndpointContract<TParams, TQuery, TBody, TResponse> {
   return {
     method,
-    path: pathTemplate,
-    pathTemplate,
+    path,
     request,
     response,
     requiresAuth: options.requiresAuth ?? true,
     successStatus:
-      options.successStatus ?? ((response as z.ZodType) === schemas.EmptySchema ? 204 : 200),
+      options.successStatus ??
+      ((response as z.ZodType) === schemas.EmptySchema ? 204 : 200),
     contentType: options.contentType ?? 'application/json',
     buildPath(params = {}) {
-      return pathTemplate.replace(
-        /:([A-Za-z][A-Za-z0-9]*)/g,
-        (_match, key: string) => {
-          const value = params[key];
-          if (value === undefined) {
-            throw new Error(`Missing path parameter: ${key}`);
-          }
-          return encodeURIComponent(value);
-        },
-      );
+      return path.replace(/:([A-Za-z][A-Za-z0-9]*)/g, (_match, key: string) => {
+        const value = params[key];
+        if (value === undefined) {
+          throw new Error(`Missing path parameter: ${key}`);
+        }
+        return encodeURIComponent(value);
+      });
     },
   };
 }
 
-const organizationIdParams = z.object({
-  organizationId: schemas.UUIDSchema,
-});
-const memberIdParams = z.object({
-  memberId: schemas.UUIDSchema,
-});
-const roleIdParams = z.object({
-  roleId: schemas.UUIDSchema,
-});
-const sessionIdParams = z.object({
-  sessionId: schemas.UUIDSchema,
-});
-const categoryIdParams = z.object({
-  categoryId: schemas.UUIDSchema,
-});
-const warehouseIdParams = z.object({
-  warehouseId: schemas.UUIDSchema,
-});
-const productIdParams = z.object({
-  productId: schemas.UUIDSchema,
-});
+function endpointFor(method: HttpMethod) {
+  return <
+    TParams = unknown,
+    TQuery = unknown,
+    TBody = unknown,
+    TResponse = unknown,
+  >(
+    path: string,
+    response: z.ZodType<TResponse>,
+    request: EndpointRequest<TParams, TQuery, TBody> = {},
+    options: EndpointOptions = {},
+  ): EndpointContract<TParams, TQuery, TBody, TResponse> =>
+    defineEndpoint(method, path, request, response, options);
+}
+
+const get = endpointFor('GET');
+const post = endpointFor('POST');
+const put = endpointFor('PUT');
+const del = endpointFor('DELETE');
+
+const uuidParam = <const Key extends string>(key: Key) =>
+  z.object({ [key]: schemas.UUIDSchema } as Record<
+    Key,
+    typeof schemas.UUIDSchema
+  >);
+
+const organizationIdParams = uuidParam('organizationId');
+const memberIdParams = uuidParam('memberId');
+const roleIdParams = uuidParam('roleId');
+const sessionIdParams = uuidParam('sessionId');
+const categoryIdParams = uuidParam('categoryId');
+const warehouseIdParams = uuidParam('warehouseId');
+const productIdParams = uuidParam('productId');
 const barcodeIdParams = z.object({
   productId: schemas.UUIDSchema,
   barcodeId: schemas.UUIDSchema,
 });
-const movementIdParams = z.object({
-  movementId: schemas.UUIDSchema,
-});
-const operationIdParams = z.object({
-  operationId: schemas.UUIDSchema,
-});
-const countItemParams = z.object({
-  sessionId: schemas.UUIDSchema,
-});
+const movementIdParams = uuidParam('movementId');
+const operationIdParams = uuidParam('operationId');
 
 export const stockflowApiContract = {
   auth: {
-    register: defineEndpoint(
-      'POST',
+    register: post(
       '/auth/register',
-      { body: schemas.RegisterRequestSchema },
       schemas.AuthUserSchema,
+      { body: schemas.RegisterRequestSchema },
       { requiresAuth: false, successStatus: 201 },
     ),
-    login: defineEndpoint(
-      'POST',
+    login: post(
       '/auth/login',
-      { body: schemas.LoginRequestSchema },
       schemas.LoginResponseSchema,
+      { body: schemas.LoginRequestSchema },
       { requiresAuth: false },
     ),
-    refresh: defineEndpoint(
-      'POST',
+    refresh: post(
       '/auth/refresh',
-      { body: schemas.RefreshRequestSchema },
       schemas.RefreshResponseSchema,
-      { requiresAuth: false },
-    ),
-    logout: defineEndpoint(
-      'POST',
-      '/auth/logout',
       { body: schemas.RefreshRequestSchema },
-      schemas.EmptySchema,
       { requiresAuth: false },
     ),
-    listSessions: defineEndpoint(
-      'GET',
-      '/auth/sessions',
-      {},
-      z.array(schemas.ActiveSessionSchema),
-    ),
-    revokeSession: defineEndpoint(
-      'DELETE',
-      '/auth/sessions/:sessionId',
-      { params: sessionIdParams },
+    logout: post(
+      '/auth/logout',
       schemas.EmptySchema,
+      { body: schemas.RefreshRequestSchema },
+      { requiresAuth: false },
     ),
-    acceptInvitation: defineEndpoint(
-      'POST',
+    listSessions: get('/auth/sessions', z.array(schemas.ActiveSessionSchema)),
+    revokeSession: del('/auth/sessions/:sessionId', schemas.EmptySchema, {
+      params: sessionIdParams,
+    }),
+    acceptInvitation: post(
       '/auth/invitations/accept',
-      { body: schemas.AcceptInvitationRequestSchema },
       schemas.AcceptInvitationResponseSchema,
+      { body: schemas.AcceptInvitationRequestSchema },
     ),
-    assignRole: defineEndpoint(
-      'POST',
-      '/auth/members/:memberId/roles',
-      { params: memberIdParams, body: schemas.AssignRoleRequestSchema },
-      schemas.EmptySchema,
-    ),
-    setRolePermissions: defineEndpoint(
-      'PUT',
+    assignRole: post('/auth/members/:memberId/roles', schemas.EmptySchema, {
+      params: memberIdParams,
+      body: schemas.AssignRoleRequestSchema,
+    }),
+    setRolePermissions: put(
       '/auth/roles/:roleId/permissions',
-      { params: roleIdParams, body: schemas.SetRolePermissionsRequestSchema },
       schemas.EmptySchema,
+      {
+        params: roleIdParams,
+        body: schemas.SetRolePermissionsRequestSchema,
+      },
     ),
-    suspendMember: defineEndpoint(
-      'POST',
+    suspendMember: post(
       '/auth/members/:memberId/suspend',
+      schemas.EmptySchema,
       { params: memberIdParams },
-      schemas.EmptySchema,
     ),
-    requestPasswordReset: defineEndpoint(
-      'POST',
+    requestPasswordReset: post(
       '/auth/password-reset/request',
-      { body: schemas.RequestPasswordResetRequestSchema },
       schemas.EmptySchema,
+      { body: schemas.RequestPasswordResetRequestSchema },
       { requiresAuth: false },
     ),
-    resetPassword: defineEndpoint(
-      'POST',
+    resetPassword: post(
       '/auth/password-reset',
-      { body: schemas.ResetPasswordRequestSchema },
       schemas.EmptySchema,
+      { body: schemas.ResetPasswordRequestSchema },
       { requiresAuth: false },
     ),
   },
   organizations: {
-    create: defineEndpoint(
-      'POST',
+    create: post(
       '/organizations',
-      { body: schemas.CreateOrganizationRequestSchema },
       schemas.OrganizationSchema,
+      { body: schemas.CreateOrganizationRequestSchema },
       { successStatus: 201 },
     ),
-    list: defineEndpoint(
-      'GET',
-      '/organizations',
-      {},
-      z.array(schemas.OrganizationSchema),
-    ),
-    configure: defineEndpoint(
-      'PUT',
+    list: get('/organizations', z.array(schemas.OrganizationSchema)),
+    configure: put(
       '/organizations/:organizationId',
-      { params: organizationIdParams, body: schemas.ConfigureOrganizationRequestSchema },
       schemas.OrganizationSchema,
+      {
+        params: organizationIdParams,
+        body: schemas.ConfigureOrganizationRequestSchema,
+      },
     ),
-    switch: defineEndpoint(
-      'POST',
+    switch: post(
       '/organizations/switch',
-      { body: schemas.SwitchOrganizationRequestSchema },
       schemas.SwitchOrganizationResponseSchema,
+      { body: schemas.SwitchOrganizationRequestSchema },
     ),
-    deactivate: defineEndpoint(
-      'DELETE',
-      '/organizations/:organizationId',
-      { params: organizationIdParams },
-      schemas.EmptySchema,
-    ),
+    deactivate: del('/organizations/:organizationId', schemas.EmptySchema, {
+      params: organizationIdParams,
+    }),
   },
   catalog: {
-    listCategories: defineEndpoint(
-      'GET',
+    listCategories: get(
       '/catalog/categories',
-      {},
       z.array(schemas.CatalogCategorySchema),
     ),
-    createCategory: defineEndpoint(
-      'POST',
+    createCategory: post(
       '/catalog/categories',
-      { body: schemas.CreateCategoryRequestSchema },
       schemas.CatalogCategorySchema,
+      { body: schemas.CreateCategoryRequestSchema },
       { successStatus: 201 },
     ),
-    updateCategory: defineEndpoint(
-      'PUT',
+    updateCategory: put(
       '/catalog/categories/:categoryId',
-      { params: categoryIdParams, body: schemas.UpdateCategoryRequestSchema },
       schemas.CatalogCategorySchema,
+      {
+        params: categoryIdParams,
+        body: schemas.UpdateCategoryRequestSchema,
+      },
     ),
-    archiveCategory: defineEndpoint(
-      'DELETE',
+    archiveCategory: del(
       '/catalog/categories/:categoryId',
-      { params: categoryIdParams },
       schemas.EmptySchema,
+      { params: categoryIdParams },
     ),
-    listWarehouses: defineEndpoint(
-      'GET',
+    listWarehouses: get(
       '/catalog/warehouses',
-      {},
       z.array(schemas.CatalogWarehouseSchema),
     ),
-    createWarehouse: defineEndpoint(
-      'POST',
+    createWarehouse: post(
       '/catalog/warehouses',
+      schemas.CatalogWarehouseSchema,
       { body: schemas.CreateWarehouseRequestSchema },
-      schemas.CatalogWarehouseSchema,
       { successStatus: 201 },
     ),
-    findWarehouse: defineEndpoint(
-      'GET',
+    findWarehouse: get(
       '/catalog/warehouses/:warehouseId',
-      { params: warehouseIdParams },
       schemas.CatalogWarehouseSchema,
-    ),
-    updateWarehouse: defineEndpoint(
-      'PUT',
-      '/catalog/warehouses/:warehouseId',
-      { params: warehouseIdParams, body: schemas.UpdateWarehouseRequestSchema },
-      schemas.CatalogWarehouseSchema,
-    ),
-    archiveWarehouse: defineEndpoint(
-      'DELETE',
-      '/catalog/warehouses/:warehouseId',
       { params: warehouseIdParams },
+    ),
+    updateWarehouse: put(
+      '/catalog/warehouses/:warehouseId',
+      schemas.CatalogWarehouseSchema,
+      {
+        params: warehouseIdParams,
+        body: schemas.UpdateWarehouseRequestSchema,
+      },
+    ),
+    archiveWarehouse: del(
+      '/catalog/warehouses/:warehouseId',
       schemas.EmptySchema,
+      { params: warehouseIdParams },
     ),
-    listWarehouseStock: defineEndpoint(
-      'GET',
+    listWarehouseStock: get(
       '/catalog/warehouses/:warehouseId/stock',
-      { params: warehouseIdParams },
       z.array(schemas.CatalogWarehouseStockSchema),
+      { params: warehouseIdParams },
     ),
-    listWarehouseProducts: defineEndpoint(
-      'GET',
+    listWarehouseProducts: get(
       '/catalog/warehouses/:warehouseId/products',
-      { params: warehouseIdParams },
       z.array(schemas.CatalogWarehouseStockSchema),
+      { params: warehouseIdParams },
     ),
-    searchProducts: defineEndpoint(
-      'GET',
-      '/catalog/products',
-      { query: schemas.SearchProductsQuerySchema },
-      schemas.CatalogProductPageSchema,
-    ),
-    findProduct: defineEndpoint(
-      'GET',
+    searchProducts: get('/catalog/products', schemas.CatalogProductPageSchema, {
+      query: schemas.SearchProductsQuerySchema,
+    }),
+    findProduct: get(
       '/catalog/products/:productId',
-      { params: productIdParams },
       schemas.CatalogProductSchema,
+      { params: productIdParams },
     ),
-    createProduct: defineEndpoint(
-      'POST',
+    createProduct: post(
       '/catalog/products',
+      schemas.CatalogProductSchema,
       { body: schemas.CreateProductRequestSchema },
-      schemas.CatalogProductSchema,
       { successStatus: 201 },
     ),
-    updateProduct: defineEndpoint(
-      'PUT',
+    updateProduct: put(
       '/catalog/products/:productId',
-      { params: productIdParams, body: schemas.UpdateProductRequestSchema },
       schemas.CatalogProductSchema,
+      {
+        params: productIdParams,
+        body: schemas.UpdateProductRequestSchema,
+      },
     ),
-    archiveProduct: defineEndpoint(
-      'DELETE',
-      '/catalog/products/:productId',
-      { params: productIdParams },
-      schemas.EmptySchema,
-    ),
-    listBarcodes: defineEndpoint(
-      'GET',
+    archiveProduct: del('/catalog/products/:productId', schemas.EmptySchema, {
+      params: productIdParams,
+    }),
+    listBarcodes: get(
       '/catalog/products/:productId/barcodes',
-      { params: productIdParams },
       z.array(schemas.CatalogBarcodeSchema),
+      { params: productIdParams },
     ),
-    createBarcode: defineEndpoint(
-      'POST',
+    createBarcode: post(
       '/catalog/products/:productId/barcodes',
-      { params: productIdParams, body: schemas.CreateBarcodeRequestSchema },
       schemas.CatalogBarcodeSchema,
+      {
+        params: productIdParams,
+        body: schemas.CreateBarcodeRequestSchema,
+      },
       { successStatus: 201 },
     ),
-    deleteBarcode: defineEndpoint(
-      'DELETE',
+    deleteBarcode: del(
       '/catalog/products/:productId/barcodes/:barcodeId',
-      { params: barcodeIdParams },
       schemas.EmptySchema,
+      { params: barcodeIdParams },
     ),
-    importProducts: defineEndpoint(
-      'POST',
+    importProducts: post(
       '/catalog/products/import',
+      schemas.ImportProductsResponseSchema,
       { body: schemas.ImportProductsRequestSchema },
-      z.object({ imported: z.number().int().nonnegative() }).strict(),
     ),
   },
   inventory: {
-    recordReceipt: defineEndpoint(
-      'POST',
+    recordReceipt: post(
       '/inventory/receipts',
+      schemas.InventoryMovementSchema,
       { body: schemas.RecordStockReceiptRequestSchema },
-      schemas.InventoryMovementSchema,
       { successStatus: 201 },
     ),
-    recordIssue: defineEndpoint(
-      'POST',
+    recordIssue: post(
       '/inventory/issues',
+      schemas.InventoryMovementSchema,
       { body: schemas.RecordStockIssueRequestSchema },
-      schemas.InventoryMovementSchema,
       { successStatus: 201 },
     ),
-    transfer: defineEndpoint(
-      'POST',
+    transfer: post(
       '/inventory/transfers',
+      schemas.InventoryMovementSchema,
       { body: schemas.TransferStockRequestSchema },
-      schemas.InventoryMovementSchema,
       { successStatus: 201 },
     ),
-    adjust: defineEndpoint(
-      'POST',
+    adjust: post(
       '/inventory/adjustments',
+      schemas.InventoryMovementSchema,
       { body: schemas.AdjustStockRequestSchema },
-      schemas.InventoryMovementSchema,
       { successStatus: 201 },
     ),
-    reverse: defineEndpoint(
-      'POST',
+    reverse: post(
       '/inventory/movements/:movementId/reverse',
-      { params: movementIdParams, body: schemas.ReverseStockMovementRequestSchema },
       schemas.InventoryMovementSchema,
+      {
+        params: movementIdParams,
+        body: schemas.ReverseStockMovementRequestSchema,
+      },
       { successStatus: 201 },
     ),
-    listBalances: defineEndpoint(
-      'GET',
+    listBalances: get(
       '/inventory/balances',
-      { query: schemas.ViewStockBalancesQuerySchema },
       schemas.InventoryPageSchema(schemas.InventoryStockBalanceSchema),
+      { query: schemas.ViewStockBalancesQuerySchema },
     ),
-    listLowStock: defineEndpoint(
-      'GET',
+    listLowStock: get(
       '/inventory/balances/low-stock',
-      {},
       z.array(schemas.InventoryStockBalanceSchema),
     ),
-    listMovements: defineEndpoint(
-      'GET',
+    listMovements: get(
       '/inventory/movements',
-      { query: schemas.ViewMovementHistoryQuerySchema },
       schemas.InventoryPageSchema(schemas.InventoryMovementSchema),
-    ),
-    exportMovements: defineEndpoint(
-      'GET',
-      '/inventory/movements/export',
       { query: schemas.ViewMovementHistoryQuerySchema },
+    ),
+    exportMovements: get(
+      '/inventory/movements/export',
       z.string(),
+      { query: schemas.ViewMovementHistoryQuerySchema },
       { contentType: 'text/csv' },
     ),
   },
   counting: {
-    start: defineEndpoint(
-      'POST',
+    start: post(
       '/inventory-counts',
+      schemas.CountingSessionSchema,
       { body: schemas.StartInventoryCountRequestSchema },
-      schemas.CountingSessionSchema,
       { successStatus: 201 },
     ),
-    record: defineEndpoint(
-      'POST',
+    record: post(
       '/inventory-counts/:sessionId/items',
-      { params: countItemParams, body: schemas.RecordPhysicalQuantitiesRequestSchema },
       schemas.CountingAttemptSchema,
+      {
+        params: sessionIdParams,
+        body: schemas.RecordPhysicalQuantitiesRequestSchema,
+      },
       { successStatus: 201 },
     ),
-    review: defineEndpoint(
-      'GET',
+    review: get(
       '/inventory-counts/:sessionId/differences',
-      { params: sessionIdParams },
       z.array(schemas.CountingDifferenceSchema),
-    ),
-    approve: defineEndpoint(
-      'POST',
-      '/inventory-counts/:sessionId/approve',
       { params: sessionIdParams },
+    ),
+    approve: post(
+      '/inventory-counts/:sessionId/approve',
       schemas.CountingSessionSchema,
+      { params: sessionIdParams },
     ),
-    cancel: defineEndpoint(
-      'DELETE',
-      '/inventory-counts/:sessionId',
-      { params: sessionIdParams, body: schemas.CancelInventoryCountRequestSchema },
-      schemas.EmptySchema,
-    ),
-    previous: defineEndpoint(
-      'GET',
+    cancel: del('/inventory-counts/:sessionId', schemas.EmptySchema, {
+      params: sessionIdParams,
+      body: schemas.CancelInventoryCountRequestSchema,
+    }),
+    previous: get(
       '/inventory-counts',
-      { query: schemas.ViewPreviousCountsQuerySchema },
       schemas.ReportingPageSchema(schemas.CountingSessionSchema),
+      { query: schemas.ViewPreviousCountsQuerySchema },
     ),
   },
   sync: {
-    cached: defineEndpoint(
-      'GET',
-      '/sync/cached',
-      {},
-      schemas.CachedDataResponseSchema,
-    ),
-    recordOperations: defineEndpoint(
-      'POST',
+    cached: get('/sync/cached', schemas.CachedDataResponseSchema),
+    recordOperations: post(
       '/sync/operations',
-      { body: schemas.RecordOfflineOperationsRequestSchema },
       z.array(schemas.SyncOperationResponseSchema),
+      { body: schemas.RecordOfflineOperationsRequestSchema },
       { successStatus: 201 },
     ),
-    synchronize: defineEndpoint(
-      'POST',
+    synchronize: post(
       '/sync/synchronize',
-      { body: schemas.SynchronizePendingOperationsRequestSchema },
       schemas.SynchronizePendingOperationsResponseSchema,
+      { body: schemas.SynchronizePendingOperationsRequestSchema },
     ),
-    status: defineEndpoint(
-      'GET',
-      '/sync/status',
-      {
-        query: z.strictObject(
-          { deviceId: schemas.UUIDSchema },
-          'Query parameters are invalid or contain unsupported fields.',
-        ),
-      },
-      schemas.SyncStatusResponseSchema,
-    ),
-    resolveConflict: defineEndpoint(
-      'POST',
+    status: get('/sync/status', schemas.SyncStatusResponseSchema, {
+      query: schemas.InspectSynchronizationStatusQuerySchema,
+    }),
+    resolveConflict: post(
       '/sync/operations/:operationId/resolve',
-      { params: operationIdParams, body: schemas.ResolveSynchronizationConflictRequestSchema },
       schemas.SyncOperationResponseSchema,
+      {
+        params: operationIdParams,
+        body: schemas.ResolveSynchronizationConflictRequestSchema,
+      },
     ),
-    retryFailed: defineEndpoint(
-      'POST',
+    retryFailed: post(
       '/sync/retry',
+      schemas.RetryFailedOperationsResponseSchema,
       { body: schemas.RetryFailedOperationsRequestSchema },
-      z.object({ retried: z.number().int().nonnegative() }).strict(),
     ),
-    pullChanges: defineEndpoint(
-      'GET',
-      '/sync/changes',
-      { query: schemas.PullChangesQuerySchema },
-      z.object({ changes: z.array(schemas.SyncChangeSchema), nextSequence: z.string() }).strict(),
-    ),
+    pullChanges: get('/sync/changes', schemas.PullChangesResponseSchema, {
+      query: schemas.PullChangesQuerySchema,
+    }),
   },
   reporting: {
-    dashboard: defineEndpoint(
-      'GET',
-      '/reporting/dashboard',
-      { query: schemas.ViewDashboardQuerySchema },
-      schemas.DashboardSummarySchema,
-    ),
-    inventory: defineEndpoint(
-      'GET',
+    dashboard: get('/reporting/dashboard', schemas.DashboardSummarySchema, {
+      query: schemas.ViewDashboardQuerySchema,
+    }),
+    inventory: get(
       '/reporting/inventory',
-      { query: schemas.ViewInventoryReportsQuerySchema },
       schemas.ReportingPageSchema(schemas.InventoryReportSchema),
+      { query: schemas.ViewInventoryReportsQuerySchema },
     ),
-    exportInventory: defineEndpoint(
-      'GET',
+    exportInventory: get(
       '/reporting/inventory/export',
-      {
-        query: z.strictObject(
-          {
-            warehouseId: schemas.UUIDSchema.optional(),
-            from: schemas.DateTimeSchema.optional(),
-            to: schemas.DateTimeSchema.optional(),
-          },
-          'Query parameters are invalid or contain unsupported fields.',
-        ),
-      },
       z.string(),
+      { query: schemas.ViewDashboardQuerySchema },
       { contentType: 'text/csv' },
     ),
-    audit: defineEndpoint(
-      'GET',
+    audit: get(
       '/reporting/audit',
-      { query: schemas.ViewAuditHistoryQuerySchema },
       schemas.ReportingPageSchema(schemas.AuditLogSchema),
+      { query: schemas.ViewAuditHistoryQuerySchema },
     ),
   },
 } as const;

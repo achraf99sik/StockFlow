@@ -1,8 +1,3 @@
-export interface RegisterResponseDto {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  emailVerified: boolean;
-  createdAt: string;
-}
+import type { AuthUserSchema, InferSchema } from '@stockflow/contracts';
+
+export type RegisterResponseDto = InferSchema<typeof AuthUserSchema>;

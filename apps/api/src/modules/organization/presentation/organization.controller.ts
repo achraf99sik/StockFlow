@@ -1,18 +1,26 @@
-import { ParseContractUuidPipe } from '@shared/validation/parse-contract-uuid.pipe.js';
 import {
-  Body,
+  ConfigureOrganizationRequestSchema,
+  CreateOrganizationRequestSchema,
+  SwitchOrganizationRequestSchema,
+  type ConfigureOrganizationRequest,
+  type CreateOrganizationRequest,
+  type SwitchOrganizationRequest,
+} from '@stockflow/contracts';
+import {
   Controller,
   Delete,
   Get,
   HttpCode,
   HttpStatus,
-  Param,
   Post,
   Put,
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
-import { CreateOrganizationDto } from './dtos/create-organization.dto.js';
+import {
+  ContractBody,
+  ContractUuidParam,
+} from '@shared/validation/contract-request.decorators.js';
 import { CurrentUser } from '@shared/http/current-user.decorator.js';
 import {
   OrganizationResponseDto,
@@ -27,9 +35,7 @@ import * as AuthRequestTypes from '@shared/http/auth-request.types.js';
 import { JwtAuthGuard } from '@auth-rbac/infrastructure/auth/jwt-auth.guard.js';
 import { ListOrganizationsUseCase } from '@organization/application/use-cases/list-organizations.use-case.js';
 import { ConfigureOrganizationUseCase } from '@organization/application/use-cases/configure-organization.use-case.js';
-import { ConfigureOrganizationDto } from './dtos/configure-organization.dto.js';
 import { SwitchOrganizationUseCase } from '@organization/application/use-cases/switch-organization.use-case.js';
-import { SwitchOrganizationDto } from './dtos/switch-organization.dto.js';
 import { DeactivateOrganizationUseCase } from '@organization/application/use-cases/deactivate-organization.use-case.js';
 
 @Controller('organizations')
@@ -46,7 +52,8 @@ export class OrganizationController {
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(JwtAuthGuard)
   async create(
-    @Body() dto: CreateOrganizationDto,
+    @ContractBody(CreateOrganizationRequestSchema)
+    dto: CreateOrganizationRequest,
     @CurrentUser() user: AuthRequestTypes.JwtAuthUser,
   ): Promise<OrganizationResponseDto> {
     const created = await this.createOrganizationUseCase.execute({
@@ -75,9 +82,10 @@ export class OrganizationController {
   @Put(':organizationId')
   @UseGuards(JwtAuthGuard)
   async configure(
-    @Param('organizationId', new ParseContractUuidPipe('Organization'))
+    @ContractUuidParam('organizationId', 'Organization')
     organizationId: string,
-    @Body() dto: ConfigureOrganizationDto,
+    @ContractBody(ConfigureOrganizationRequestSchema)
+    dto: ConfigureOrganizationRequest,
     @CurrentUser() user: AuthRequestTypes.JwtAuthUser,
   ): Promise<OrganizationResponseDto> {
     const actorMemberId = this.requireMemberContext(user);
@@ -96,7 +104,8 @@ export class OrganizationController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
   async switch(
-    @Body() dto: SwitchOrganizationDto,
+    @ContractBody(SwitchOrganizationRequestSchema)
+    dto: SwitchOrganizationRequest,
     @CurrentUser() user: AuthRequestTypes.JwtAuthUser,
   ): Promise<SwitchOrganizationResponseDto> {
     const result = await this.switchOrganizationUseCase.execute({
@@ -111,7 +120,7 @@ export class OrganizationController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard)
   async deactivate(
-    @Param('organizationId', new ParseContractUuidPipe('Organization'))
+    @ContractUuidParam('organizationId', 'Organization')
     organizationId: string,
     @CurrentUser() user: AuthRequestTypes.JwtAuthUser,
   ): Promise<void> {
