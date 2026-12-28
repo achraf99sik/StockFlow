@@ -1,8 +1,9 @@
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsContractOptional } from '@shared/validation/is-contract-optional.decorator.js';
+import { IsString, MaxLength } from 'class-validator';
 
 export class CancelInventoryCountDto {
-  @IsOptional()
-  @IsString()
-  @MaxLength(2000)
+  @IsContractOptional()
+  @IsString({ message: 'Reason must be text.' })
+  @MaxLength(2000, { message: 'Reason must be 2000 characters or fewer.' })
   reason?: string;
 }

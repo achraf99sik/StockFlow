@@ -1,3 +1,4 @@
+import { ParseContractUuidPipe } from '@shared/validation/parse-contract-uuid.pipe.js';
 import {
   Body,
   Controller,
@@ -6,7 +7,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Post,
   Query,
   UnauthorizedException,
@@ -104,13 +104,10 @@ export class InventoryController {
     @CurrentUser() user: JwtAuthUser,
     @Body() dto: AdjustStockDto,
   ): Promise<InventoryMovementDto> {
-    const movement = await this.adjustment.execute(
-      this.requireContext(user),
-      {
-        ...dto,
-        occurredAt: dto.occurredAt ? new Date(dto.occurredAt) : undefined,
-      },
-    );
+    const movement = await this.adjustment.execute(this.requireContext(user), {
+      ...dto,
+      occurredAt: dto.occurredAt ? new Date(dto.occurredAt) : undefined,
+    });
     return toInventoryMovementDto(movement);
   }
 
@@ -119,7 +116,8 @@ export class InventoryController {
   @UseGuards(JwtAuthGuard)
   async reverseMovement(
     @CurrentUser() user: JwtAuthUser,
-    @Param('movementId', ParseUUIDPipe) movementId: string,
+    @Param('movementId', new ParseContractUuidPipe('Stock movement'))
+    movementId: string,
     @Body() dto: ReverseStockMovementDto,
   ): Promise<InventoryMovementDto> {
     const movement = await this.reversal.execute(this.requireContext(user), {

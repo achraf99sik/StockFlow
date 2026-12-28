@@ -1,31 +1,26 @@
+import { IsContractOptional } from '@shared/validation/is-contract-optional.decorator.js';
 import { Type } from 'class-transformer';
-import {
-  IsInt,
-  IsOptional,
-  IsUUID,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsInt, IsUUID, Max, Min } from 'class-validator';
 
 export class ViewStockBalancesDto {
-  @IsOptional()
-  @IsUUID()
+  @IsContractOptional()
+  @IsUUID('all', { message: 'Product must be a valid identifier.' })
   productId?: string;
 
-  @IsOptional()
-  @IsUUID()
+  @IsContractOptional()
+  @IsUUID('all', { message: 'Warehouse must be a valid identifier.' })
   warehouseId?: string;
 
-  @IsOptional()
+  @IsContractOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(1)
+  @IsInt({ message: 'Page must be a whole number.' })
+  @Min(1, { message: 'Page must be at least 1.' })
   page?: number;
 
-  @IsOptional()
+  @IsContractOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
+  @IsInt({ message: 'Limit must be a whole number.' })
+  @Min(1, { message: 'Limit must be at least 1.' })
+  @Max(100, { message: 'Limit must be at most 100.' })
   limit?: number;
 }

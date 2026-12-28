@@ -1,8 +1,20 @@
 import { z } from 'zod';
 
-export const UUIDSchema = z.uuid();
-export const DateTimeSchema = z.iso.datetime({ offset: true });
-export const JsonRecordSchema = z.record(z.string(), z.unknown());
+const requestObject =
+  (message: string) =>
+  <T extends z.ZodRawShape>(shape: T) =>
+    z.strictObject(shape, message);
+
+export const UUIDSchema = z.uuid('Must be a valid identifier.');
+export const DateTimeSchema = z.iso.datetime({
+  offset: true,
+  error: 'Enter a valid date and time.',
+});
+export const JsonRecordSchema = z.record(
+  z.string(),
+  z.unknown(),
+  'Must be an object.',
+);
 export const EmptySchema = z.void();
 
 export const ApiErrorSchema = z
@@ -18,67 +30,72 @@ export const ApiErrorSchema = z
   })
   .strict();
 
-export const ProductUnitSchema = z.enum([
-  'PIECE',
-  'KILOGRAM',
-  'GRAM',
-  'LITER',
-  'MILLILITER',
-  'METER',
-  'CENTIMETER',
-  'BOX',
-  'PACK',
-  'PAIR',
-  'DOZEN',
-]);
+export const ProductUnitSchema = z.enum(
+  [
+    'PIECE',
+    'KILOGRAM',
+    'GRAM',
+    'LITER',
+    'MILLILITER',
+    'METER',
+    'CENTIMETER',
+    'BOX',
+    'PACK',
+    'PAIR',
+    'DOZEN',
+  ],
+  'Choose a valid unit of measure.',
+);
 
-export const AdjustmentReasonSchema = z.enum([
-  'DAMAGED',
-  'LOST',
-  'FOUND',
-  'CORRECTION',
-  'OPENING_BALANCE',
-  'OTHER',
-]);
+export const AdjustmentReasonSchema = z.enum(
+  ['DAMAGED', 'LOST', 'FOUND', 'CORRECTION', 'OPENING_BALANCE', 'OTHER'],
+  'Choose a valid adjustment reason.',
+);
 
-export const StockMovementTypeSchema = z.enum([
-  'RECEIPT',
-  'ISSUE',
-  'TRANSFER',
-  'ADJUSTMENT',
-  'COUNT_ADJUSTMENT',
-]);
+export const StockMovementTypeSchema = z.enum(
+  ['RECEIPT', 'ISSUE', 'TRANSFER', 'ADJUSTMENT', 'COUNT_ADJUSTMENT'],
+  'Choose a valid stock movement type.',
+);
 
-export const SyncOperationTypeSchema = z.enum(['CREATE', 'UPDATE', 'DELETE']);
-export const SyncEntityTypeSchema = z.enum([
-  'PRODUCT',
-  'CATEGORY',
-  'WAREHOUSE',
-  'STOCK_MOVEMENT',
-  'INVENTORY_SESSION',
-  'INVENTORY_ITEM',
-]);
-export const SyncStatusSchema = z.enum([
-  'PENDING',
-  'PROCESSING',
-  'ACCEPTED',
-  'REJECTED',
-  'CONFLICT',
-  'RETRY',
-  'FAILED',
-]);
-export const ChangeTypeSchema = z.enum(['UPSERT', 'DELETE']);
-export const CountingStatusSchema = z.enum([
-  'DRAFT',
-  'IN_PROGRESS',
-  'COMPLETED',
-  'CANCELLED',
-]);
-export const CatalogAvailabilitySchema = z.enum([
-  'ACTIVE',
-  'ARCHIVED',
-  'ALL',
-]);
+export const SyncOperationTypeSchema = z.enum(
+  ['CREATE', 'UPDATE', 'DELETE'],
+  'Choose a valid operation type.',
+);
+export const SyncEntityTypeSchema = z.enum(
+  [
+    'PRODUCT',
+    'CATEGORY',
+    'WAREHOUSE',
+    'STOCK_MOVEMENT',
+    'INVENTORY_SESSION',
+    'INVENTORY_ITEM',
+  ],
+  'Choose a valid entity type.',
+);
+export const SyncStatusSchema = z.enum(
+  [
+    'PENDING',
+    'PROCESSING',
+    'ACCEPTED',
+    'REJECTED',
+    'CONFLICT',
+    'RETRY',
+    'FAILED',
+  ],
+  'Unknown synchronization status.',
+);
+export const ChangeTypeSchema = z.enum(
+  ['UPSERT', 'DELETE'],
+  'Invalid change type.',
+);
+export const CountingStatusSchema = z.enum(
+  ['DRAFT', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'],
+  'Unknown inventory count status.',
+);
+export const CatalogAvailabilitySchema = z.enum(
+  ['ACTIVE', 'ARCHIVED', 'ALL'],
+  'Choose ACTIVE, ARCHIVED, or ALL.',
+);
 
 export const AuthUserSchema = z
   .object({
@@ -100,23 +117,41 @@ export const OrganizationMembershipSchema = z
   })
   .strict();
 
-export const RegisterRequestSchema = z
-  .object({
-    email: z.string().email().max(255),
-    password: z.string().min(8).max(128),
-    firstName: z.string().min(1).max(80),
-    lastName: z.string().min(1).max(80),
-  })
-  .strict();
+export const RegisterRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  email: z
+    .string('Email is required.')
+    .email('Enter a valid email address.')
+    .max(255, 'Email must be 255 characters or fewer.'),
+  password: z
+    .string('Password is required.')
+    .min(8, 'Password must be at least 8 characters.')
+    .max(128, 'Password must be 128 characters or fewer.'),
+  firstName: z
+    .string('First name is required.')
+    .min(1, 'First name is required.')
+    .max(80, 'First name must be 80 characters or fewer.'),
+  lastName: z
+    .string('Last name is required.')
+    .min(1, 'Last name is required.')
+    .max(80, 'Last name must be 80 characters or fewer.'),
+});
 
-export const LoginRequestSchema = z
-  .object({
-    email: z.string().email().max(255),
-    password: z.string().min(8).max(128),
-    organizationId: UUIDSchema.optional(),
-    deviceId: UUIDSchema.optional(),
-  })
-  .strict();
+export const LoginRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  email: z
+    .string('Email is required.')
+    .email('Enter a valid email address.')
+    .max(255, 'Email must be 255 characters or fewer.'),
+  password: z
+    .string('Password is required.')
+    .min(8, 'Password must be at least 8 characters.')
+    .max(128, 'Password must be 128 characters or fewer.'),
+  organizationId: UUIDSchema.optional(),
+  deviceId: UUIDSchema.optional(),
+});
 
 export const LoginResponseSchema = z
   .object({
@@ -131,9 +166,13 @@ export const LoginResponseSchema = z
   })
   .strict();
 
-export const RefreshRequestSchema = z
-  .object({ refreshToken: z.string().min(1) })
-  .strict();
+export const RefreshRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  refreshToken: z
+    .string('Refresh token is required.')
+    .min(1, 'Refresh token is required.'),
+});
 
 export const RefreshResponseSchema = z
   .object({
@@ -154,9 +193,13 @@ export const ActiveSessionSchema = z
   })
   .strict();
 
-export const AcceptInvitationRequestSchema = z
-  .object({ token: z.string().min(1) })
-  .strict();
+export const AcceptInvitationRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  token: z
+    .string('Invitation token is required.')
+    .min(1, 'Invitation token is required.'),
+});
 
 export const AcceptInvitationResponseSchema = z
   .object({
@@ -165,29 +208,45 @@ export const AcceptInvitationResponseSchema = z
   })
   .strict();
 
-export const AssignRoleRequestSchema = z
-  .object({ roleId: UUIDSchema })
-  .strict();
+export const AssignRoleRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({ roleId: UUIDSchema });
 
-export const SetRolePermissionsRequestSchema = z
-  .object({
-    permissionKeys: z.array(z.string()).min(1).refine(
+export const SetRolePermissionsRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  permissionKeys: z
+    .array(
+      z.string('Each permission key must be text.'),
+      'Permissions must be a list.',
+    )
+    .min(1, 'Select at least one permission.')
+    .refine(
       (values) => new Set(values).size === values.length,
-      'permissionKeys must contain unique values',
+      'Permission keys must be unique.',
     ),
-  })
-  .strict();
+});
 
-export const RequestPasswordResetRequestSchema = z
-  .object({ email: z.string().email().max(255) })
-  .strict();
+export const RequestPasswordResetRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  email: z
+    .string('Email is required.')
+    .email('Enter a valid email address.')
+    .max(255, 'Email must be 255 characters or fewer.'),
+});
 
-export const ResetPasswordRequestSchema = z
-  .object({
-    token: z.string().min(1),
-    password: z.string().min(8).max(128),
-  })
-  .strict();
+export const ResetPasswordRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  token: z
+    .string('Reset token is required.')
+    .min(1, 'Reset token is required.'),
+  password: z
+    .string('Password is required.')
+    .min(8, 'Password must be at least 8 characters.')
+    .max(128, 'Password must be 128 characters or fewer.'),
+});
 
 export const OrganizationSchema = z
   .object({
@@ -202,39 +261,66 @@ export const OrganizationSchema = z
   })
   .strict();
 
-export const CreateOrganizationRequestSchema = z
-  .object({
-    name: z.string().trim().min(2, 'Name must be at least 2 characters.').max(120),
-    slug: z
-      .string()
-      .trim()
-      .min(2, 'Slug must be at least 2 characters.')
-      .max(64, 'Slug must be 64 characters or fewer.')
-      .regex(
-        /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-        'Use lowercase letters, numbers, and single hyphens only (e.g. my-org).',
-      ),
-    timezone: z.string().max(64).optional(),
-    defaultCurrency: z
-      .string()
-      .regex(/^[A-Z]{3}$/, 'Use a 3-letter currency code (e.g. USD, MAD).')
-      .optional(),
-    allowNegativeStock: z.boolean().optional(),
-  })
-  .strict();
+export const CreateOrganizationRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  name: z
+    .string('Name is required.')
+    .trim()
+    .min(2, 'Name must be at least 2 characters.')
+    .max(120, 'Name must be 120 characters or fewer.'),
+  slug: z
+    .string('Slug is required.')
+    .trim()
+    .min(2, 'Slug must be at least 2 characters.')
+    .max(64, 'Slug must be 64 characters or fewer.')
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      'Use lowercase letters, numbers, and single hyphens only (for example my-org).',
+    ),
+  timezone: z
+    .string('Timezone must be text.')
+    .max(64, 'Timezone must be 64 characters or fewer.')
+    .optional(),
+  defaultCurrency: z
+    .string('Currency must be text.')
+    .regex(
+      /^[A-Z]{3}$/,
+      'Use a 3-letter currency code (for example USD or MAD).',
+    )
+    .optional(),
+  allowNegativeStock: z
+    .boolean('Allow negative stock must be true or false.')
+    .optional(),
+});
 
-export const ConfigureOrganizationRequestSchema = z
-  .object({
-    name: z.string().min(2).max(120).optional(),
-    timezone: z.string().max(64).optional(),
-    defaultCurrency: z.string().regex(/^[A-Z]{3}$/).optional(),
-    allowNegativeStock: z.boolean().optional(),
-  })
-  .strict();
+export const ConfigureOrganizationRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  name: z
+    .string('Name must be text.')
+    .min(2, 'Name must be at least 2 characters.')
+    .max(120, 'Name must be 120 characters or fewer.')
+    .optional(),
+  timezone: z
+    .string('Timezone must be text.')
+    .max(64, 'Timezone must be 64 characters or fewer.')
+    .optional(),
+  defaultCurrency: z
+    .string('Currency must be text.')
+    .regex(
+      /^[A-Z]{3}$/,
+      'Use a 3-letter currency code (for example USD or MAD).',
+    )
+    .optional(),
+  allowNegativeStock: z
+    .boolean('Allow negative stock must be true or false.')
+    .optional(),
+});
 
-export const SwitchOrganizationRequestSchema = z
-  .object({ organizationId: UUIDSchema, deviceId: UUIDSchema.optional() })
-  .strict();
+export const SwitchOrganizationRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({ organizationId: UUIDSchema, deviceId: UUIDSchema.optional() });
 
 export const SwitchOrganizationResponseSchema = z
   .object({
@@ -320,81 +406,169 @@ export const CatalogWarehouseStockSchema = z
   })
   .strict();
 
-export const CreateCategoryRequestSchema = z
-  .object({
-    name: z.string().min(1).max(200),
-    description: z.string().max(2000).optional(),
-  })
-  .strict();
+export const CreateCategoryRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  name: z
+    .string('Category name is required.')
+    .min(1, 'Category name is required.')
+    .max(200, 'Category name must be 200 characters or fewer.'),
+  description: z
+    .string('Description must be text.')
+    .max(2000, 'Description must be 2000 characters or fewer.')
+    .optional(),
+});
 
-export const UpdateCategoryRequestSchema = z
-  .object({
-    name: z.string().min(1).max(200).optional(),
-    description: z.string().max(2000).optional(),
-  })
-  .strict();
+export const UpdateCategoryRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  name: z
+    .string('Category name must be text.')
+    .min(1, 'Category name cannot be empty.')
+    .max(200, 'Category name must be 200 characters or fewer.')
+    .optional(),
+  description: z
+    .string('Description must be text.')
+    .max(2000, 'Description must be 2000 characters or fewer.')
+    .optional(),
+});
 
-export const CreateWarehouseRequestSchema = z
-  .object({
-    code: z.string().min(1).max(100),
-    name: z.string().min(1).max(200),
-    description: z.string().max(2000).optional(),
-  })
-  .strict();
+export const CreateWarehouseRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  code: z
+    .string('Warehouse code is required.')
+    .min(1, 'Warehouse code is required.')
+    .max(100, 'Warehouse code must be 100 characters or fewer.'),
+  name: z
+    .string('Warehouse name is required.')
+    .min(1, 'Warehouse name is required.')
+    .max(200, 'Warehouse name must be 200 characters or fewer.'),
+  description: z
+    .string('Description must be text.')
+    .max(2000, 'Description must be 2000 characters or fewer.')
+    .optional(),
+});
 
-export const UpdateWarehouseRequestSchema = z
-  .object({
-    code: z.string().min(1).max(100).optional(),
-    name: z.string().min(1).max(200).optional(),
-    description: z.string().max(2000).optional(),
-  })
-  .strict();
+export const UpdateWarehouseRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  code: z
+    .string('Warehouse code must be text.')
+    .min(1, 'Warehouse code cannot be empty.')
+    .max(100, 'Warehouse code must be 100 characters or fewer.')
+    .optional(),
+  name: z
+    .string('Warehouse name must be text.')
+    .min(1, 'Warehouse name cannot be empty.')
+    .max(200, 'Warehouse name must be 200 characters or fewer.')
+    .optional(),
+  description: z
+    .string('Description must be text.')
+    .max(2000, 'Description must be 2000 characters or fewer.')
+    .optional(),
+});
 
-export const CreateProductRequestSchema = z
-  .object({
-    categoryId: UUIDSchema.optional(),
-    sku: z.string().min(1).max(100),
-    name: z.string().min(1).max(200),
-    description: z.string().max(2000).optional(),
-    unit: ProductUnitSchema,
-    reorderLevel: z.number().min(0).optional(),
-    unitCost: z.number().min(0).optional(),
-    isActive: z.boolean().optional(),
-  })
-  .strict();
+export const CreateProductRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  categoryId: UUIDSchema.optional(),
+  sku: z
+    .string('SKU is required.')
+    .min(1, 'SKU is required.')
+    .max(100, 'SKU must be 100 characters or fewer.'),
+  name: z
+    .string('Product name is required.')
+    .min(1, 'Product name is required.')
+    .max(200, 'Product name must be 200 characters or fewer.'),
+  description: z
+    .string('Description must be text.')
+    .max(2000, 'Description must be 2000 characters or fewer.')
+    .optional(),
+  unit: ProductUnitSchema,
+  reorderLevel: z
+    .number('Reorder level must be a number.')
+    .min(0, 'Reorder level cannot be negative.')
+    .optional(),
+  unitCost: z
+    .number('Unit cost must be a number.')
+    .min(0, 'Unit cost cannot be negative.')
+    .optional(),
+  isActive: z.boolean('Active status must be true or false.').optional(),
+});
 
-export const UpdateProductRequestSchema = z
-  .object({
-    categoryId: UUIDSchema.nullable().optional(),
-    sku: z.string().min(1).max(100).optional(),
-    name: z.string().min(1).max(200).optional(),
-    description: z.string().max(2000).nullable().optional(),
-    unit: ProductUnitSchema.optional(),
-    reorderLevel: z.number().min(0).nullable().optional(),
-    unitCost: z.number().min(0).nullable().optional(),
-    isActive: z.boolean().optional(),
-  })
-  .strict();
+export const UpdateProductRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  categoryId: UUIDSchema.nullable().optional(),
+  sku: z
+    .string('SKU must be text.')
+    .min(1, 'SKU cannot be empty.')
+    .max(100, 'SKU must be 100 characters or fewer.')
+    .optional(),
+  name: z
+    .string('Product name must be text.')
+    .min(1, 'Product name cannot be empty.')
+    .max(200, 'Product name must be 200 characters or fewer.')
+    .optional(),
+  description: z
+    .string('Description must be text.')
+    .max(2000, 'Description must be 2000 characters or fewer.')
+    .nullable()
+    .optional(),
+  unit: ProductUnitSchema.optional(),
+  reorderLevel: z
+    .number('Reorder level must be a number.')
+    .min(0, 'Reorder level cannot be negative.')
+    .nullable()
+    .optional(),
+  unitCost: z
+    .number('Unit cost must be a number.')
+    .min(0, 'Unit cost cannot be negative.')
+    .nullable()
+    .optional(),
+  isActive: z.boolean('Active status must be true or false.').optional(),
+});
 
-export const CreateBarcodeRequestSchema = z
-  .object({ barcode: z.string().min(1).max(255) })
-  .strict();
+export const CreateBarcodeRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  barcode: z
+    .string('Barcode is required.')
+    .min(1, 'Barcode is required.')
+    .max(255, 'Barcode must be 255 characters or fewer.'),
+});
 
-export const SearchProductsQuerySchema = z
-  .object({
-    query: z.string().max(200).optional(),
-    categoryId: UUIDSchema.optional(),
-    availability: CatalogAvailabilitySchema.optional(),
-    page: z.coerce.number().int().min(1).optional(),
-    limit: z.coerce.number().int().min(1).max(100).optional(),
-  })
-  .strict();
+export const SearchProductsQuerySchema = requestObject(
+  'Query parameters are invalid or contain unsupported fields.',
+)({
+  query: z
+    .string('Search query must be text.')
+    .max(200, 'Search query must be 200 characters or fewer.')
+    .optional(),
+  categoryId: UUIDSchema.optional(),
+  availability: CatalogAvailabilitySchema.optional(),
+  page: z.coerce
+    .number('Page must be a number.')
+    .int('Page must be a whole number.')
+    .min(1, 'Page must be at least 1.')
+    .optional(),
+  limit: z.coerce
+    .number('Limit must be a number.')
+    .int('Limit must be a whole number.')
+    .min(1, 'Limit must be at least 1.')
+    .max(100, 'Limit must be at most 100.')
+    .optional(),
+});
 
-export const ImportProductsRequestSchema = z
-  .object({
-    csv: z.string().min(1).max(1_000_000),
-  })
-  .strict();
+export const ImportProductsRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  csv: z
+    .string('CSV content is required.')
+    .min(1, 'CSV content is required.')
+    .max(1_000_000, 'CSV content must be 1,000,000 characters or fewer.'),
+});
 
 export const InventoryLedgerEntrySchema = z
   .object({
@@ -452,73 +626,128 @@ export const InventoryPageSchema = <T extends z.ZodType>(itemSchema: T) =>
     })
     .strict();
 
-export const RecordStockReceiptRequestSchema = z
-  .object({
-    productId: UUIDSchema,
-    warehouseId: UUIDSchema,
-    quantity: z.number().min(0.001),
-    idempotencyKey: z.string().min(1).max(255),
-    reference: z.string().max(255).optional(),
-    notes: z.string().max(2000).optional(),
-    occurredAt: DateTimeSchema.optional(),
-  })
-  .strict();
+export const RecordStockReceiptRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  productId: UUIDSchema,
+  warehouseId: UUIDSchema,
+  quantity: z
+    .number('Quantity must be a number.')
+    .min(0.001, 'Quantity must be at least 0.001.'),
+  idempotencyKey: z
+    .string('Idempotency key is required.')
+    .min(1, 'Idempotency key is required.')
+    .max(255, 'Idempotency key must be 255 characters or fewer.'),
+  reference: z
+    .string('Reference must be text.')
+    .max(255, 'Reference must be 255 characters or fewer.')
+    .optional(),
+  notes: z
+    .string('Notes must be text.')
+    .max(2000, 'Notes must be 2000 characters or fewer.')
+    .optional(),
+  occurredAt: DateTimeSchema.optional(),
+});
 
 export const RecordStockIssueRequestSchema = RecordStockReceiptRequestSchema;
 
-export const TransferStockRequestSchema = z
-  .object({
-    productId: UUIDSchema,
-    sourceWarehouseId: UUIDSchema,
-    destinationWarehouseId: UUIDSchema,
-    quantity: z.number().min(0.001),
-    idempotencyKey: z.string().min(1).max(255),
-    reference: z.string().max(255).optional(),
-    notes: z.string().max(2000).optional(),
-    occurredAt: DateTimeSchema.optional(),
-  })
-  .strict();
+export const TransferStockRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  productId: UUIDSchema,
+  sourceWarehouseId: UUIDSchema,
+  destinationWarehouseId: UUIDSchema,
+  quantity: z
+    .number('Quantity must be a number.')
+    .min(0.001, 'Quantity must be at least 0.001.'),
+  idempotencyKey: z
+    .string('Idempotency key is required.')
+    .min(1, 'Idempotency key is required.')
+    .max(255, 'Idempotency key must be 255 characters or fewer.'),
+  reference: z
+    .string('Reference must be text.')
+    .max(255, 'Reference must be 255 characters or fewer.')
+    .optional(),
+  notes: z
+    .string('Notes must be text.')
+    .max(2000, 'Notes must be 2000 characters or fewer.')
+    .optional(),
+  occurredAt: DateTimeSchema.optional(),
+});
 
-export const AdjustStockRequestSchema = z
-  .object({
-    productId: UUIDSchema,
-    warehouseId: UUIDSchema,
-    quantity: z.number(),
-    reasonCode: AdjustmentReasonSchema,
-    idempotencyKey: z.string().min(1).max(255),
-    reference: z.string().max(255).optional(),
-    notes: z.string().max(2000).optional(),
-    occurredAt: DateTimeSchema.optional(),
-  })
-  .strict();
+export const AdjustStockRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  productId: UUIDSchema,
+  warehouseId: UUIDSchema,
+  quantity: z.number('Quantity must be a number.'),
+  reasonCode: AdjustmentReasonSchema,
+  idempotencyKey: z
+    .string('Idempotency key is required.')
+    .min(1, 'Idempotency key is required.')
+    .max(255, 'Idempotency key must be 255 characters or fewer.'),
+  reference: z
+    .string('Reference must be text.')
+    .max(255, 'Reference must be 255 characters or fewer.')
+    .optional(),
+  notes: z
+    .string('Notes must be text.')
+    .max(2000, 'Notes must be 2000 characters or fewer.')
+    .optional(),
+  occurredAt: DateTimeSchema.optional(),
+});
 
-export const ReverseStockMovementRequestSchema = z
-  .object({
-    idempotencyKey: z.string().min(1).max(255),
-    reason: z.string().min(1).max(2000),
-  })
-  .strict();
+export const ReverseStockMovementRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  idempotencyKey: z
+    .string('Idempotency key is required.')
+    .min(1, 'Idempotency key is required.')
+    .max(255, 'Idempotency key must be 255 characters or fewer.'),
+  reason: z
+    .string('Reason is required.')
+    .min(1, 'Reason is required.')
+    .max(2000, 'Reason must be 2000 characters or fewer.'),
+});
 
-export const ViewStockBalancesQuerySchema = z
-  .object({
-    productId: UUIDSchema.optional(),
-    warehouseId: UUIDSchema.optional(),
-    page: z.coerce.number().int().min(1).optional(),
-    limit: z.coerce.number().int().min(1).max(100).optional(),
-  })
-  .strict();
+export const ViewStockBalancesQuerySchema = requestObject(
+  'Query parameters are invalid or contain unsupported fields.',
+)({
+  productId: UUIDSchema.optional(),
+  warehouseId: UUIDSchema.optional(),
+  page: z.coerce
+    .number('Page must be a number.')
+    .int('Page must be a whole number.')
+    .min(1, 'Page must be at least 1.')
+    .optional(),
+  limit: z.coerce
+    .number('Limit must be a number.')
+    .int('Limit must be a whole number.')
+    .min(1, 'Limit must be at least 1.')
+    .max(100, 'Limit must be at most 100.')
+    .optional(),
+});
 
-export const ViewMovementHistoryQuerySchema = z
-  .object({
-    from: DateTimeSchema.optional(),
-    to: DateTimeSchema.optional(),
-    type: StockMovementTypeSchema.optional(),
-    productId: UUIDSchema.optional(),
-    warehouseId: UUIDSchema.optional(),
-    page: z.coerce.number().int().min(1).optional(),
-    limit: z.coerce.number().int().min(1).max(100).optional(),
-  })
-  .strict();
+export const ViewMovementHistoryQuerySchema = requestObject(
+  'Query parameters are invalid or contain unsupported fields.',
+)({
+  from: DateTimeSchema.optional(),
+  to: DateTimeSchema.optional(),
+  type: StockMovementTypeSchema.optional(),
+  productId: UUIDSchema.optional(),
+  warehouseId: UUIDSchema.optional(),
+  page: z.coerce
+    .number('Page must be a number.')
+    .int('Page must be a whole number.')
+    .min(1, 'Page must be at least 1.')
+    .optional(),
+  limit: z.coerce
+    .number('Limit must be a number.')
+    .int('Limit must be a whole number.')
+    .min(1, 'Limit must be at least 1.')
+    .max(100, 'Limit must be at most 100.')
+    .optional(),
+});
 
 export const CountingAttemptSchema = z
   .object({
@@ -572,53 +801,87 @@ export const CountingDifferenceSchema = z
   })
   .strict();
 
-export const StartInventoryCountRequestSchema = z
-  .object({
-    warehouseId: UUIDSchema,
-    name: z.string().min(1).max(200),
-  })
-  .strict();
+export const StartInventoryCountRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  warehouseId: UUIDSchema,
+  name: z
+    .string('Count name is required.')
+    .min(1, 'Count name is required.')
+    .max(200, 'Count name must be 200 characters or fewer.'),
+});
 
-export const RecordPhysicalQuantitiesRequestSchema = z
-  .object({
-    itemId: UUIDSchema,
-    countedQuantity: z.number().min(0),
-    notes: z.string().max(2000).optional(),
-  })
-  .strict();
+export const RecordPhysicalQuantitiesRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  itemId: UUIDSchema,
+  countedQuantity: z
+    .number('Counted quantity must be a number.')
+    .min(0, 'Counted quantity cannot be negative.'),
+  notes: z
+    .string('Notes must be text.')
+    .max(2000, 'Notes must be 2000 characters or fewer.')
+    .optional(),
+});
 
-export const CancelInventoryCountRequestSchema = z
-  .object({ reason: z.string().max(2000).optional() })
-  .strict();
+export const CancelInventoryCountRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  reason: z
+    .string('Reason must be text.')
+    .max(2000, 'Reason must be 2000 characters or fewer.')
+    .optional(),
+});
 
-export const ViewPreviousCountsQuerySchema = z
-  .object({
-    warehouseId: UUIDSchema.optional(),
-    page: z.coerce.number().int().min(1).optional(),
-    limit: z.coerce.number().int().min(1).max(100).optional(),
-  })
-  .strict();
+export const ViewPreviousCountsQuerySchema = requestObject(
+  'Query parameters are invalid or contain unsupported fields.',
+)({
+  warehouseId: UUIDSchema.optional(),
+  page: z.coerce
+    .number('Page must be a number.')
+    .int('Page must be a whole number.')
+    .min(1, 'Page must be at least 1.')
+    .optional(),
+  limit: z.coerce
+    .number('Limit must be a number.')
+    .int('Limit must be a whole number.')
+    .min(1, 'Limit must be at least 1.')
+    .max(100, 'Limit must be at most 100.')
+    .optional(),
+});
 
-export const SyncOperationRequestSchema = z
-  .object({
-    operationId: UUIDSchema,
-    operationType: SyncOperationTypeSchema,
-    entityType: SyncEntityTypeSchema,
-    entityId: UUIDSchema.optional(),
-    payload: JsonRecordSchema,
-    baseVersion: z.number().int().min(0).optional(),
-    clientCreatedAt: DateTimeSchema.optional(),
-  })
-  .strict();
+export const SyncOperationRequestSchema = requestObject(
+  'Each operation must be a valid object without extra fields.',
+)({
+  operationId: UUIDSchema,
+  operationType: SyncOperationTypeSchema,
+  entityType: SyncEntityTypeSchema,
+  entityId: UUIDSchema.optional(),
+  payload: JsonRecordSchema,
+  baseVersion: z
+    .number('Base version must be a number.')
+    .int('Base version must be a whole number.')
+    .min(0, 'Base version cannot be negative.')
+    .optional(),
+  clientCreatedAt: DateTimeSchema.optional(),
+});
 
-export const RecordOfflineOperationsRequestSchema = z
-  .object({
-    deviceId: UUIDSchema,
-    deviceName: z.string().min(1).max(200),
-    platform: z.string().max(100).optional(),
-    operations: z.array(SyncOperationRequestSchema).min(1),
-  })
-  .strict();
+export const RecordOfflineOperationsRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  deviceId: UUIDSchema,
+  deviceName: z
+    .string('Device name is required.')
+    .min(1, 'Device name is required.')
+    .max(200, 'Device name must be 200 characters or fewer.'),
+  platform: z
+    .string('Platform must be text.')
+    .max(100, 'Platform must be 100 characters or fewer.')
+    .optional(),
+  operations: z
+    .array(SyncOperationRequestSchema, 'Operations must be a list.')
+    .min(1, 'Provide at least one operation.'),
+});
 
 export const SyncOperationResponseSchema = z
   .object({
@@ -636,9 +899,9 @@ export const SyncOperationResponseSchema = z
   })
   .strict();
 
-export const SynchronizePendingOperationsRequestSchema = z
-  .object({ deviceId: UUIDSchema })
-  .strict();
+export const SynchronizePendingOperationsRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({ deviceId: UUIDSchema });
 
 export const SynchronizePendingOperationsResponseSchema = z
   .object({
@@ -669,20 +932,31 @@ export const SyncStatusResponseSchema = z
   })
   .strict();
 
-export const ResolveSynchronizationConflictRequestSchema = z
-  .object({ resolution: z.enum(['REJECTED', 'RETRY']) })
-  .strict();
+export const ResolveSynchronizationConflictRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({
+  resolution: z.enum(['REJECTED', 'RETRY'], 'Choose REJECTED or RETRY.'),
+});
 
-export const RetryFailedOperationsRequestSchema = z
-  .object({ deviceId: UUIDSchema })
-  .strict();
+export const RetryFailedOperationsRequestSchema = requestObject(
+  'Request body is invalid or contains unsupported fields.',
+)({ deviceId: UUIDSchema });
 
-export const PullChangesQuerySchema = z
-  .object({
-    after: z.coerce.number().int().min(0).optional(),
-    limit: z.coerce.number().int().min(1).max(100).optional(),
-  })
-  .strict();
+export const PullChangesQuerySchema = requestObject(
+  'Query parameters are invalid or contain unsupported fields.',
+)({
+  after: z.coerce
+    .number('After sequence must be a number.')
+    .int('After sequence must be a whole number.')
+    .min(0, 'After sequence cannot be negative.')
+    .optional(),
+  limit: z.coerce
+    .number('Limit must be a number.')
+    .int('Limit must be a whole number.')
+    .min(1, 'Limit must be at least 1.')
+    .max(100, 'Limit must be at most 100.')
+    .optional(),
+});
 
 export const SyncChangeSchema = z
   .object({
@@ -783,32 +1057,56 @@ export const ReportingPageSchema = <T extends z.ZodType>(itemSchema: T) =>
     })
     .strict();
 
-export const ViewDashboardQuerySchema = z
-  .object({
-    warehouseId: UUIDSchema.optional(),
-    from: DateTimeSchema.optional(),
-    to: DateTimeSchema.optional(),
-  })
-  .strict();
+export const ViewDashboardQuerySchema = requestObject(
+  'Query parameters are invalid or contain unsupported fields.',
+)({
+  warehouseId: UUIDSchema.optional(),
+  from: DateTimeSchema.optional(),
+  to: DateTimeSchema.optional(),
+});
 
-export const ViewInventoryReportsQuerySchema = z
-  .object({
-    warehouseId: UUIDSchema.optional(),
-    from: DateTimeSchema.optional(),
-    to: DateTimeSchema.optional(),
-    page: z.coerce.number().int().min(1).optional(),
-    limit: z.coerce.number().int().min(1).max(100).optional(),
-  })
-  .strict();
+export const ViewInventoryReportsQuerySchema = requestObject(
+  'Query parameters are invalid or contain unsupported fields.',
+)({
+  warehouseId: UUIDSchema.optional(),
+  from: DateTimeSchema.optional(),
+  to: DateTimeSchema.optional(),
+  page: z.coerce
+    .number('Page must be a number.')
+    .int('Page must be a whole number.')
+    .min(1, 'Page must be at least 1.')
+    .optional(),
+  limit: z.coerce
+    .number('Limit must be a number.')
+    .int('Limit must be a whole number.')
+    .min(1, 'Limit must be at least 1.')
+    .max(100, 'Limit must be at most 100.')
+    .optional(),
+});
 
-export const ViewAuditHistoryQuerySchema = z
-  .object({
-    memberId: UUIDSchema.optional(),
-    action: z.string().max(100).optional(),
-    entityType: z.string().max(100).optional(),
-    from: DateTimeSchema.optional(),
-    to: DateTimeSchema.optional(),
-    page: z.coerce.number().int().min(1).optional(),
-    limit: z.coerce.number().int().min(1).max(100).optional(),
-  })
-  .strict();
+export const ViewAuditHistoryQuerySchema = requestObject(
+  'Query parameters are invalid or contain unsupported fields.',
+)({
+  memberId: UUIDSchema.optional(),
+  action: z
+    .string('Action must be text.')
+    .max(100, 'Action must be 100 characters or fewer.')
+    .optional(),
+  entityType: z
+    .string('Entity type must be text.')
+    .max(100, 'Entity type must be 100 characters or fewer.')
+    .optional(),
+  from: DateTimeSchema.optional(),
+  to: DateTimeSchema.optional(),
+  page: z.coerce
+    .number('Page must be a number.')
+    .int('Page must be a whole number.')
+    .min(1, 'Page must be at least 1.')
+    .optional(),
+  limit: z.coerce
+    .number('Limit must be a number.')
+    .int('Limit must be a whole number.')
+    .min(1, 'Limit must be at least 1.')
+    .max(100, 'Limit must be at most 100.')
+    .optional(),
+});

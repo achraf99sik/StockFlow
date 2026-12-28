@@ -1,3 +1,4 @@
+import { ParseContractUuidPipe } from '@shared/validation/parse-contract-uuid.pipe.js';
 import {
   Body,
   Controller,
@@ -121,7 +122,7 @@ export class AuthRbacController {
   @UseGuards(JwtAuthGuard)
   async revokeSession(
     @CurrentUser() user: JwtAuthUser,
-    @Param('sessionId') sessionId: string,
+    @Param('sessionId', new ParseContractUuidPipe('Session')) sessionId: string,
   ): Promise<void> {
     await this.manageSessionsUseCase.revoke(user.userId, sessionId);
   }
@@ -148,7 +149,7 @@ export class AuthRbacController {
   @UseGuards(JwtAuthGuard)
   async assignRole(
     @CurrentUser() user: JwtAuthUser,
-    @Param('memberId') memberId: string,
+    @Param('memberId', new ParseContractUuidPipe('Member')) memberId: string,
     @Body() dto: AssignRoleDto,
   ): Promise<void> {
     const context = this.requireOrganizationContext(user);
@@ -165,7 +166,7 @@ export class AuthRbacController {
   @UseGuards(JwtAuthGuard)
   async setRolePermissions(
     @CurrentUser() user: JwtAuthUser,
-    @Param('roleId') roleId: string,
+    @Param('roleId', new ParseContractUuidPipe('Role')) roleId: string,
     @Body() dto: SetRolePermissionsDto,
   ): Promise<void> {
     const context = this.requireOrganizationContext(user);
@@ -182,7 +183,7 @@ export class AuthRbacController {
   @UseGuards(JwtAuthGuard)
   async suspendMember(
     @CurrentUser() user: JwtAuthUser,
-    @Param('memberId') memberId: string,
+    @Param('memberId', new ParseContractUuidPipe('Member')) memberId: string,
   ): Promise<void> {
     const context = this.requireOrganizationContext(user);
     await this.manageRolesUseCase.suspendMember({

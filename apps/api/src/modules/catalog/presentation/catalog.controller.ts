@@ -1,3 +1,4 @@
+import { ParseContractUuidPipe } from '@shared/validation/parse-contract-uuid.pipe.js';
 import {
   Body,
   Controller,
@@ -6,7 +7,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Post,
   Put,
   Query,
@@ -101,7 +101,8 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async findWarehouse(
     @CurrentUser() user: JwtAuthUser,
-    @Param('warehouseId', ParseUUIDPipe) warehouseId: string,
+    @Param('warehouseId', new ParseContractUuidPipe('Warehouse'))
+    warehouseId: string,
   ): Promise<CatalogWarehouseDto> {
     const warehouse = await this.warehouses.find(
       this.requireContext(user),
@@ -114,13 +115,14 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async updateWarehouse(
     @CurrentUser() user: JwtAuthUser,
-    @Param('warehouseId', ParseUUIDPipe) warehouseId: string,
+    @Param('warehouseId', new ParseContractUuidPipe('Warehouse'))
+    warehouseId: string,
     @Body() dto: UpdateWarehouseDto,
   ): Promise<CatalogWarehouseDto> {
-    const warehouse = await this.warehouses.update(
-      this.requireContext(user),
-      { warehouseId, ...dto },
-    );
+    const warehouse = await this.warehouses.update(this.requireContext(user), {
+      warehouseId,
+      ...dto,
+    });
     return toCatalogWarehouseDto(warehouse);
   }
 
@@ -129,7 +131,8 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async archiveWarehouse(
     @CurrentUser() user: JwtAuthUser,
-    @Param('warehouseId', ParseUUIDPipe) warehouseId: string,
+    @Param('warehouseId', new ParseContractUuidPipe('Warehouse'))
+    warehouseId: string,
   ): Promise<void> {
     await this.warehouses.archive(this.requireContext(user), warehouseId);
   }
@@ -138,7 +141,8 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async listWarehouseStock(
     @CurrentUser() user: JwtAuthUser,
-    @Param('warehouseId', ParseUUIDPipe) warehouseId: string,
+    @Param('warehouseId', new ParseContractUuidPipe('Warehouse'))
+    warehouseId: string,
   ): Promise<CatalogWarehouseStockDto[]> {
     const stock = await this.warehouses.listStock(
       this.requireContext(user),
@@ -151,7 +155,8 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async listWarehouseProducts(
     @CurrentUser() user: JwtAuthUser,
-    @Param('warehouseId', ParseUUIDPipe) warehouseId: string,
+    @Param('warehouseId', new ParseContractUuidPipe('Warehouse'))
+    warehouseId: string,
   ): Promise<CatalogWarehouseStockDto[]> {
     const products = await this.warehouses.listProducts(
       this.requireContext(user),
@@ -178,7 +183,8 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async updateCategory(
     @CurrentUser() user: JwtAuthUser,
-    @Param('categoryId', ParseUUIDPipe) categoryId: string,
+    @Param('categoryId', new ParseContractUuidPipe('Category'))
+    categoryId: string,
     @Body() dto: UpdateCategoryDto,
   ): Promise<CatalogCategoryDto> {
     const category = await this.categories.update(this.requireContext(user), {
@@ -193,7 +199,8 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async archiveCategory(
     @CurrentUser() user: JwtAuthUser,
-    @Param('categoryId', ParseUUIDPipe) categoryId: string,
+    @Param('categoryId', new ParseContractUuidPipe('Category'))
+    categoryId: string,
   ): Promise<void> {
     await this.categories.archive(this.requireContext(user), categoryId);
   }
@@ -218,7 +225,7 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async findProduct(
     @CurrentUser() user: JwtAuthUser,
-    @Param('productId', ParseUUIDPipe) productId: string,
+    @Param('productId', new ParseContractUuidPipe('Product')) productId: string,
   ): Promise<CatalogProductDto> {
     const product = await this.products.find(
       this.requireContext(user),
@@ -238,8 +245,7 @@ export class CatalogController {
       ...dto,
       reorderLevel:
         dto.reorderLevel === undefined ? undefined : String(dto.reorderLevel),
-      unitCost:
-        dto.unitCost === undefined ? undefined : String(dto.unitCost),
+      unitCost: dto.unitCost === undefined ? undefined : String(dto.unitCost),
     });
     return toCatalogProductDto(product);
   }
@@ -248,7 +254,7 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async updateProduct(
     @CurrentUser() user: JwtAuthUser,
-    @Param('productId', ParseUUIDPipe) productId: string,
+    @Param('productId', new ParseContractUuidPipe('Product')) productId: string,
     @Body() dto: UpdateProductDto,
   ): Promise<CatalogProductDto> {
     const product = await this.products.update(this.requireContext(user), {
@@ -275,7 +281,7 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async archiveProduct(
     @CurrentUser() user: JwtAuthUser,
-    @Param('productId', ParseUUIDPipe) productId: string,
+    @Param('productId', new ParseContractUuidPipe('Product')) productId: string,
   ): Promise<void> {
     await this.products.archive(this.requireContext(user), productId);
   }
@@ -284,7 +290,7 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async listBarcodes(
     @CurrentUser() user: JwtAuthUser,
-    @Param('productId', ParseUUIDPipe) productId: string,
+    @Param('productId', new ParseContractUuidPipe('Product')) productId: string,
   ): Promise<CatalogBarcodeDto[]> {
     const barcodes = await this.barcodes.list(
       this.requireContext(user),
@@ -298,7 +304,7 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async createBarcode(
     @CurrentUser() user: JwtAuthUser,
-    @Param('productId', ParseUUIDPipe) productId: string,
+    @Param('productId', new ParseContractUuidPipe('Product')) productId: string,
     @Body() dto: CreateBarcodeDto,
   ): Promise<CatalogBarcodeDto> {
     const barcode = await this.barcodes.create(
@@ -314,8 +320,8 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async deleteBarcode(
     @CurrentUser() user: JwtAuthUser,
-    @Param('productId', ParseUUIDPipe) productId: string,
-    @Param('barcodeId', ParseUUIDPipe) barcodeId: string,
+    @Param('productId', new ParseContractUuidPipe('Product')) productId: string,
+    @Param('barcodeId', new ParseContractUuidPipe('Barcode')) barcodeId: string,
   ): Promise<void> {
     await this.barcodes.delete(this.requireContext(user), productId, barcodeId);
   }

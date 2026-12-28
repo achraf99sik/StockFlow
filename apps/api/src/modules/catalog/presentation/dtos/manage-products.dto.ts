@@ -10,82 +10,83 @@ import {
   MinLength,
 } from 'class-validator';
 import { ProductUnit } from '@prisma/types/enums.js';
+import { IsContractOptional } from '@shared/validation/is-contract-optional.decorator.js';
 
 export class CreateProductDto {
-  @IsOptional()
-  @IsUUID()
+  @IsContractOptional()
+  @IsUUID('all', { message: 'Category must be a valid identifier.' })
   categoryId?: string;
 
-  @IsString()
-  @MinLength(1)
-  @MaxLength(100)
+  @IsString({ message: 'SKU must be text.' })
+  @MinLength(1, { message: 'SKU is required.' })
+  @MaxLength(100, { message: 'SKU must be 100 characters or fewer.' })
   sku!: string;
 
-  @IsString()
-  @MinLength(1)
-  @MaxLength(200)
+  @IsString({ message: 'Product name must be text.' })
+  @MinLength(1, { message: 'Product name is required.' })
+  @MaxLength(200, { message: 'Product name must be 200 characters or fewer.' })
   name!: string;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(2000)
+  @IsContractOptional()
+  @IsString({ message: 'Description must be text.' })
+  @MaxLength(2000, { message: 'Description must be 2000 characters or fewer.' })
   description?: string;
 
-  @IsEnum(ProductUnit)
+  @IsEnum(ProductUnit, { message: 'Choose a valid unit of measure.' })
   unit!: ProductUnit;
 
-  @IsOptional()
-  @IsNumber()
-  @Min(0)
+  @IsContractOptional()
+  @IsNumber({}, { message: 'Reorder level must be a number.' })
+  @Min(0, { message: 'Reorder level cannot be negative.' })
   reorderLevel?: number;
 
-  @IsOptional()
-  @IsNumber()
-  @Min(0)
+  @IsContractOptional()
+  @IsNumber({}, { message: 'Unit cost must be a number.' })
+  @Min(0, { message: 'Unit cost cannot be negative.' })
   unitCost?: number;
 
-  @IsOptional()
-  @IsBoolean()
+  @IsContractOptional()
+  @IsBoolean({ message: 'Active status must be true or false.' })
   isActive?: boolean;
 }
 
 export class UpdateProductDto {
   @IsOptional()
-  @IsUUID()
+  @IsUUID('all', { message: 'Category must be a valid identifier.' })
   categoryId?: string | null;
 
-  @IsOptional()
-  @IsString()
-  @MinLength(1)
-  @MaxLength(100)
+  @IsContractOptional()
+  @IsString({ message: 'SKU must be text.' })
+  @MinLength(1, { message: 'SKU cannot be empty.' })
+  @MaxLength(100, { message: 'SKU must be 100 characters or fewer.' })
   sku?: string;
 
-  @IsOptional()
-  @IsString()
-  @MinLength(1)
-  @MaxLength(200)
+  @IsContractOptional()
+  @IsString({ message: 'Product name must be text.' })
+  @MinLength(1, { message: 'Product name cannot be empty.' })
+  @MaxLength(200, { message: 'Product name must be 200 characters or fewer.' })
   name?: string;
 
   @IsOptional()
-  @IsString()
-  @MaxLength(2000)
+  @IsString({ message: 'Description must be text.' })
+  @MaxLength(2000, { message: 'Description must be 2000 characters or fewer.' })
   description?: string | null;
 
-  @IsOptional()
-  @IsEnum(ProductUnit)
+  @IsContractOptional()
+  @IsEnum(ProductUnit, { message: 'Choose a valid unit of measure.' })
   unit?: ProductUnit;
 
   @IsOptional()
-  @IsNumber()
-  @Min(0)
+  @IsNumber({}, { message: 'Reorder level must be a number.' })
+  @Min(0, { message: 'Reorder level cannot be negative.' })
   reorderLevel?: number | null;
 
   @IsOptional()
-  @IsNumber()
-  @Min(0)
+  @IsNumber({}, { message: 'Unit cost must be a number.' })
+  @Min(0, { message: 'Unit cost cannot be negative.' })
   unitCost?: number | null;
 
-  @IsOptional()
-  @IsBoolean()
+  @IsContractOptional()
+  @IsBoolean({ message: 'Active status must be true or false.' })
   isActive?: boolean;
 }

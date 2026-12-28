@@ -1,17 +1,18 @@
+import { IsContractOptional } from '@shared/validation/is-contract-optional.decorator.js';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsInt, Max, Min } from 'class-validator';
 
 export class PullChangesDto {
-  @IsOptional()
+  @IsContractOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(0)
+  @IsInt({ message: 'After sequence must be a whole number.' })
+  @Min(0, { message: 'After sequence cannot be negative.' })
   after?: number;
 
-  @IsOptional()
+  @IsContractOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
+  @IsInt({ message: 'Limit must be a whole number.' })
+  @Min(1, { message: 'Limit must be at least 1.' })
+  @Max(100, { message: 'Limit must be at most 100.' })
   limit?: number;
 }

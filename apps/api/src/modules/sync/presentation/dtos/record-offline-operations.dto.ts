@@ -1,12 +1,11 @@
+import { IsContractOptional } from '@shared/validation/is-contract-optional.decorator.js';
 import { Type } from 'class-transformer';
 import {
   ArrayNotEmpty,
   IsArray,
-  IsDateString,
   IsEnum,
   IsInt,
   IsObject,
-  IsOptional,
   IsString,
   IsUUID,
   MaxLength,
@@ -14,55 +13,58 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import {
-  SyncEntityType,
-  SyncOperationType,
-} from '@prisma/types/enums.js';
+import { SyncEntityType, SyncOperationType } from '@prisma/types/enums.js';
+import { IsContractDateTime } from '@shared/validation/is-contract-date-time.decorator.js';
 
 export class SyncOperationDto {
-  @IsUUID()
+  @IsUUID('all', { message: 'Operation ID must be a valid identifier.' })
   operationId!: string;
 
-  @IsEnum(SyncOperationType)
+  @IsEnum(SyncOperationType, { message: 'Choose a valid operation type.' })
   operationType!: SyncOperationType;
 
-  @IsEnum(SyncEntityType)
+  @IsEnum(SyncEntityType, { message: 'Choose a valid entity type.' })
   entityType!: SyncEntityType;
 
-  @IsOptional()
-  @IsUUID()
+  @IsContractOptional()
+  @IsUUID('all', { message: 'Entity must be a valid identifier.' })
   entityId?: string;
 
-  @IsObject()
+  @IsObject({ message: 'Payload must be an object.' })
   payload!: Record<string, unknown>;
 
-  @IsOptional()
-  @IsInt()
-  @Min(0)
+  @IsContractOptional()
+  @IsInt({ message: 'Base version must be a whole number.' })
+  @Min(0, { message: 'Base version cannot be negative.' })
   baseVersion?: number;
 
-  @IsOptional()
-  @IsDateString()
+  @IsContractOptional()
+  @IsContractDateTime({
+    message: 'Client created at must be a valid date and time.',
+  })
   clientCreatedAt?: string;
 }
 
 export class RecordOfflineOperationsDto {
-  @IsUUID()
+  @IsUUID('all', { message: 'Device must be a valid identifier.' })
   deviceId!: string;
 
-  @IsString()
-  @MinLength(1)
-  @MaxLength(200)
+  @IsString({ message: 'Device name must be text.' })
+  @MinLength(1, { message: 'Device name is required.' })
+  @MaxLength(200, { message: 'Device name must be 200 characters or fewer.' })
   deviceName!: string;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @IsContractOptional()
+  @IsString({ message: 'Platform must be text.' })
+  @MaxLength(100, { message: 'Platform must be 100 characters or fewer.' })
   platform?: string;
 
-  @IsArray()
-  @ArrayNotEmpty()
-  @ValidateNested({ each: true })
+  @IsArray({ message: 'Operations must be a list.' })
+  @ArrayNotEmpty({ message: 'Provide at least one operation.' })
+  @ValidateNested({
+    each: true,
+    message: 'Each operation must be an object.',
+  })
   @Type(() => SyncOperationDto)
   operations!: SyncOperationDto[];
 }

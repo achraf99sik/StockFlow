@@ -1,41 +1,45 @@
+import { IsContractOptional } from '@shared/validation/is-contract-optional.decorator.js';
 import {
-  IsDateString,
   IsNumber,
-  IsOptional,
   IsString,
   IsUUID,
   MaxLength,
   Min,
   MinLength,
 } from 'class-validator';
+import { IsContractDateTime } from '@shared/validation/is-contract-date-time.decorator.js';
 
 export class RecordStockReceiptDto {
-  @IsUUID()
+  @IsUUID('all', { message: 'Product must be a valid identifier.' })
   productId!: string;
 
-  @IsUUID()
+  @IsUUID('all', { message: 'Warehouse must be a valid identifier.' })
   warehouseId!: string;
 
-  @IsNumber()
-  @Min(0.001)
+  @IsNumber({}, { message: 'Quantity must be a number.' })
+  @Min(0.001, { message: 'Quantity must be at least 0.001.' })
   quantity!: number;
 
-  @IsString()
-  @MinLength(1)
-  @MaxLength(255)
+  @IsString({ message: 'Idempotency key must be text.' })
+  @MinLength(1, { message: 'Idempotency key is required.' })
+  @MaxLength(255, {
+    message: 'Idempotency key must be 255 characters or fewer.',
+  })
   idempotencyKey!: string;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
+  @IsContractOptional()
+  @IsString({ message: 'Reference must be text.' })
+  @MaxLength(255, { message: 'Reference must be 255 characters or fewer.' })
   reference?: string;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(2000)
+  @IsContractOptional()
+  @IsString({ message: 'Notes must be text.' })
+  @MaxLength(2000, { message: 'Notes must be 2000 characters or fewer.' })
   notes?: string;
 
-  @IsOptional()
-  @IsDateString()
+  @IsContractOptional()
+  @IsContractDateTime({
+    message: 'Occurred at must be a valid date and time.',
+  })
   occurredAt?: string;
 }

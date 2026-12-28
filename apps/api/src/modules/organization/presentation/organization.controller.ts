@@ -1,3 +1,4 @@
+import { ParseContractUuidPipe } from '@shared/validation/parse-contract-uuid.pipe.js';
 import {
   Body,
   Controller,
@@ -6,7 +7,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Post,
   Put,
   UnauthorizedException,
@@ -75,7 +75,8 @@ export class OrganizationController {
   @Put(':organizationId')
   @UseGuards(JwtAuthGuard)
   async configure(
-    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Param('organizationId', new ParseContractUuidPipe('Organization'))
+    organizationId: string,
     @Body() dto: ConfigureOrganizationDto,
     @CurrentUser() user: AuthRequestTypes.JwtAuthUser,
   ): Promise<OrganizationResponseDto> {
@@ -110,7 +111,8 @@ export class OrganizationController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard)
   async deactivate(
-    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Param('organizationId', new ParseContractUuidPipe('Organization'))
+    organizationId: string,
     @CurrentUser() user: AuthRequestTypes.JwtAuthUser,
   ): Promise<void> {
     await this.deactivateOrganizationUseCase.execute({

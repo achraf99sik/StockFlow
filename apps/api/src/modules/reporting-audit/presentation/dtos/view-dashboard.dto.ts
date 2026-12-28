@@ -1,19 +1,17 @@
-import {
-  IsDateString,
-  IsOptional,
-  IsUUID,
-} from 'class-validator';
+import { IsContractOptional } from '@shared/validation/is-contract-optional.decorator.js';
+import { IsUUID } from 'class-validator';
+import { IsContractDateTime } from '@shared/validation/is-contract-date-time.decorator.js';
 
 export class ViewDashboardDto {
-  @IsOptional()
-  @IsUUID()
+  @IsContractOptional()
+  @IsUUID('all', { message: 'Warehouse must be a valid identifier.' })
   warehouseId?: string;
 
-  @IsOptional()
-  @IsDateString()
+  @IsContractOptional()
+  @IsContractDateTime({ message: 'From must be a valid date and time.' })
   from?: string;
 
-  @IsOptional()
-  @IsDateString()
+  @IsContractOptional()
+  @IsContractDateTime({ message: 'To must be a valid date and time.' })
   to?: string;
 }

@@ -1,7 +1,7 @@
 import { IsString, MinLength } from 'class-validator';
 
 export class AcceptInvitationDto {
-  @IsString()
-  @MinLength(1)
+  @IsString({ message: 'Invitation token must be text.' })
+  @MinLength(1, { message: 'Invitation token is required.' })
   token!: string;
 }

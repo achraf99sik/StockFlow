@@ -1,48 +1,41 @@
+import { IsContractOptional } from '@shared/validation/is-contract-optional.decorator.js';
 import { Type } from 'class-transformer';
-import {
-  IsDateString,
-  IsInt,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsInt, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { IsContractDateTime } from '@shared/validation/is-contract-date-time.decorator.js';
 
 export class ViewAuditHistoryDto {
-  @IsOptional()
-  @IsUUID()
+  @IsContractOptional()
+  @IsUUID('all', { message: 'Member must be a valid identifier.' })
   memberId?: string;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @IsContractOptional()
+  @IsString({ message: 'Action must be text.' })
+  @MaxLength(100, { message: 'Action must be 100 characters or fewer.' })
   action?: string;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @IsContractOptional()
+  @IsString({ message: 'Entity type must be text.' })
+  @MaxLength(100, { message: 'Entity type must be 100 characters or fewer.' })
   entityType?: string;
 
-  @IsOptional()
-  @IsDateString()
+  @IsContractOptional()
+  @IsContractDateTime({ message: 'From must be a valid date and time.' })
   from?: string;
 
-  @IsOptional()
-  @IsDateString()
+  @IsContractOptional()
+  @IsContractDateTime({ message: 'To must be a valid date and time.' })
   to?: string;
 
-  @IsOptional()
+  @IsContractOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(1)
+  @IsInt({ message: 'Page must be a whole number.' })
+  @Min(1, { message: 'Page must be at least 1.' })
   page?: number;
 
-  @IsOptional()
+  @IsContractOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
+  @IsInt({ message: 'Limit must be a whole number.' })
+  @Min(1, { message: 'Limit must be at least 1.' })
+  @Max(100, { message: 'Limit must be at most 100.' })
   limit?: number;
 }

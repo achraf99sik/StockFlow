@@ -483,7 +483,12 @@ export const stockflowApiContract = {
     status: defineEndpoint(
       'GET',
       '/sync/status',
-      { query: z.object({ deviceId: schemas.UUIDSchema }).strict() },
+      {
+        query: z.strictObject(
+          { deviceId: schemas.UUIDSchema },
+          'Query parameters are invalid or contain unsupported fields.',
+        ),
+      },
       schemas.SyncStatusResponseSchema,
     ),
     resolveConflict: defineEndpoint(
@@ -521,7 +526,16 @@ export const stockflowApiContract = {
     exportInventory: defineEndpoint(
       'GET',
       '/reporting/inventory/export',
-      { query: z.object({ warehouseId: schemas.UUIDSchema.optional(), from: schemas.DateTimeSchema.optional(), to: schemas.DateTimeSchema.optional() }).strict() },
+      {
+        query: z.strictObject(
+          {
+            warehouseId: schemas.UUIDSchema.optional(),
+            from: schemas.DateTimeSchema.optional(),
+            to: schemas.DateTimeSchema.optional(),
+          },
+          'Query parameters are invalid or contain unsupported fields.',
+        ),
+      },
       z.string(),
       { contentType: 'text/csv' },
     ),

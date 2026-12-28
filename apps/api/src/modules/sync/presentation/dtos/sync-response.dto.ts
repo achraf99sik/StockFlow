@@ -3,6 +3,17 @@ import type {
   SyncEntityType,
   SyncStatus,
 } from '@prisma/types/enums.js';
+import type {
+  CatalogProductDto,
+  CatalogWarehouseDto,
+} from '@catalog/presentation/dtos/catalog-response.dto.js';
+import type { InventoryStockBalanceDto } from '@inventory/presentation/dtos/inventory-response.dto.js';
+
+export interface CachedDataResponseDto {
+  products: CatalogProductDto[];
+  warehouses: CatalogWarehouseDto[];
+  stockBalances: InventoryStockBalanceDto[];
+}
 
 export interface SyncOperationDtoResponse {
   id: string;

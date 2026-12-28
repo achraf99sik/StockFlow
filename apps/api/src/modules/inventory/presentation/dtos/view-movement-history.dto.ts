@@ -1,46 +1,42 @@
+import { IsContractOptional } from '@shared/validation/is-contract-optional.decorator.js';
 import { Type } from 'class-transformer';
-import {
-  IsDateString,
-  IsEnum,
-  IsInt,
-  IsOptional,
-  IsUUID,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsEnum, IsInt, IsUUID, Max, Min } from 'class-validator';
 import { StockMovementType } from '@prisma/types/enums.js';
+import { IsContractDateTime } from '@shared/validation/is-contract-date-time.decorator.js';
 
 export class ViewMovementHistoryDto {
-  @IsOptional()
-  @IsDateString()
+  @IsContractOptional()
+  @IsContractDateTime({ message: 'From must be a valid date and time.' })
   from?: string;
 
-  @IsOptional()
-  @IsDateString()
+  @IsContractOptional()
+  @IsContractDateTime({ message: 'To must be a valid date and time.' })
   to?: string;
 
-  @IsOptional()
-  @IsEnum(StockMovementType)
+  @IsContractOptional()
+  @IsEnum(StockMovementType, {
+    message: 'Choose a valid stock movement type.',
+  })
   type?: StockMovementType;
 
-  @IsOptional()
-  @IsUUID()
+  @IsContractOptional()
+  @IsUUID('all', { message: 'Product must be a valid identifier.' })
   productId?: string;
 
-  @IsOptional()
-  @IsUUID()
+  @IsContractOptional()
+  @IsUUID('all', { message: 'Warehouse must be a valid identifier.' })
   warehouseId?: string;
 
-  @IsOptional()
+  @IsContractOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(1)
+  @IsInt({ message: 'Page must be a whole number.' })
+  @Min(1, { message: 'Page must be at least 1.' })
   page?: number;
 
-  @IsOptional()
+  @IsContractOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
+  @IsInt({ message: 'Limit must be a whole number.' })
+  @Min(1, { message: 'Limit must be at least 1.' })
+  @Max(100, { message: 'Limit must be at most 100.' })
   limit?: number;
 }

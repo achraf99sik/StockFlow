@@ -1,3 +1,4 @@
+import { ParseContractUuidPipe } from '@shared/validation/parse-contract-uuid.pipe.js';
 import {
   Body,
   Controller,
@@ -26,6 +27,7 @@ import { InspectSynchronizationStatusDto } from './dtos/inspect-synchronization-
 import { ResolveSynchronizationConflictDto } from './dtos/resolve-synchronization-conflicts.dto.js';
 import { RetryFailedOperationsDto } from './dtos/retry-failed-operations.dto.js';
 import { PullChangesDto } from './dtos/pull-changes.dto.js';
+import type { CachedDataResponseDto } from './dtos/sync-response.dto.js';
 import type {
   SyncChangeDto,
   SyncOperationDtoResponse,
@@ -36,6 +38,11 @@ import {
   toSyncOperationDto,
   toSyncStatusDto,
 } from './mappers/sync-response.mapper.js';
+import {
+  toCatalogProductDto,
+  toCatalogWarehouseDto,
+} from '@catalog/presentation/mappers/catalog-response.mapper.js';
+import { toInventoryStockBalanceDto } from '@inventory/presentation/mappers/inventory-response.mapper.js';
 
 @Controller('sync')
 export class SyncController {
@@ -51,8 +58,15 @@ export class SyncController {
 
   @Get('cached')
   @UseGuards(JwtAuthGuard)
-  async cached(@CurrentUser() user: JwtAuthUser) {
-    return this.accessCachedData.execute(this.requireContext(user));
+  async cached(
+    @CurrentUser() user: JwtAuthUser,
+  ): Promise<CachedDataResponseDto> {
+    const data = await this.accessCachedData.execute(this.requireContext(user));
+    return {
+      products: data.products.map(toCatalogProductDto),
+      warehouses: data.warehouses.map(toCatalogWarehouseDto),
+      stockBalances: data.stockBalances.map(toInventoryStockBalanceDto),
+    };
   }
 
   @Post('operations')
@@ -102,10 +116,9 @@ export class SyncController {
     @CurrentUser() user: JwtAuthUser,
     @Query() dto: InspectSynchronizationStatusDto,
   ): Promise<SyncStatusDto> {
-    const status = await this.inspectStatus.execute(
-      this.requireContext(user),
-      { deviceId: dto.deviceId },
-    );
+    const status = await this.inspectStatus.execute(this.requireContext(user), {
+      deviceId: dto.deviceId,
+    });
     return toSyncStatusDto(status);
   }
 
@@ -114,7 +127,8 @@ export class SyncController {
   @UseGuards(JwtAuthGuard)
   async resolve(
     @CurrentUser() user: JwtAuthUser,
-    @Param('operationId') operationId: string,
+    @Param('operationId', new ParseContractUuidPipe('Operation'))
+    operationId: string,
     @Body() dto: ResolveSynchronizationConflictDto,
   ): Promise<SyncOperationDtoResponse> {
     const operation = await this.resolveConflict.execute(
@@ -134,10 +148,9 @@ export class SyncController {
     @CurrentUser() user: JwtAuthUser,
     @Body() dto: RetryFailedOperationsDto,
   ): Promise<{ retried: number }> {
-    const retried = await this.retryFailed.execute(
-      this.requireContext(user),
-      { deviceId: dto.deviceId },
-    );
+    const retried = await this.retryFailed.execute(this.requireContext(user), {
+      deviceId: dto.deviceId,
+    });
     return { retried };
   }
 

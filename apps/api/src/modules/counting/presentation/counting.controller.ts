@@ -1,3 +1,4 @@
+import { ParseContractUuidPipe } from '@shared/validation/parse-contract-uuid.pipe.js';
 import {
   Body,
   Controller,
@@ -6,7 +7,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Post,
   Query,
   UnauthorizedException,
@@ -69,7 +69,8 @@ export class CountingController {
   @UseGuards(JwtAuthGuard)
   async record(
     @CurrentUser() user: JwtAuthUser,
-    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Param('sessionId', new ParseContractUuidPipe('Count session'))
+    sessionId: string,
     @Body() dto: RecordPhysicalQuantitiesDto,
   ): Promise<CountingAttemptDto> {
     const attempt = await this.recordQuantities.execute(
@@ -97,7 +98,8 @@ export class CountingController {
   @UseGuards(JwtAuthGuard)
   async review(
     @CurrentUser() user: JwtAuthUser,
-    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Param('sessionId', new ParseContractUuidPipe('Count session'))
+    sessionId: string,
   ): Promise<CountingDifferenceDto[]> {
     const differences = await this.reviewDifferences.execute(
       this.requireContext(user),
@@ -111,7 +113,8 @@ export class CountingController {
   @UseGuards(JwtAuthGuard)
   async approve(
     @CurrentUser() user: JwtAuthUser,
-    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Param('sessionId', new ParseContractUuidPipe('Count session'))
+    sessionId: string,
   ): Promise<CountingSessionDto> {
     const session = await this.approveCount.execute(
       this.requireContext(user),
@@ -125,7 +128,8 @@ export class CountingController {
   @UseGuards(JwtAuthGuard)
   async cancel(
     @CurrentUser() user: JwtAuthUser,
-    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Param('sessionId', new ParseContractUuidPipe('Count session'))
+    sessionId: string,
     @Body() dto: CancelInventoryCountDto,
   ): Promise<void> {
     await this.cancelCount.execute(
