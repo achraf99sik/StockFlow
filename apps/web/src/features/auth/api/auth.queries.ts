@@ -17,30 +17,23 @@ import {
   type SessionState,
 } from '../model/session.slice.js';
 
-export type LoginBody = ApiBodyOf<typeof apiContract.auth.login>;
+type LoginBody = ApiBodyOf<typeof apiContract.auth.login>;
 export type RegisterBody = ApiBodyOf<typeof apiContract.auth.register>;
 export type LoginResult = ApiResponseOf<typeof apiContract.auth.login>;
 export type ActiveSession = ApiResponseOf<
   typeof apiContract.auth.listSessions
 >[number];
-export type RequestPasswordResetBody = ApiBodyOf<
+type RequestPasswordResetBody = ApiBodyOf<
   typeof apiContract.auth.requestPasswordReset
 >;
-export type ResetPasswordBody = ApiBodyOf<
+type ResetPasswordBody = ApiBodyOf<
   typeof apiContract.auth.resetPassword
 >;
-export type AcceptInvitationBody = ApiBodyOf<
+type AcceptInvitationBody = ApiBodyOf<
   typeof apiContract.auth.acceptInvitation
->;
-export type AcceptInvitationResult = ApiResponseOf<
-  typeof apiContract.auth.acceptInvitation
->;
-export type AssignRoleBody = ApiBodyOf<typeof apiContract.auth.assignRole>;
-export type SetRolePermissionsBody = ApiBodyOf<
-  typeof apiContract.auth.setRolePermissions
 >;
 
-export const authKeys = {
+const authKeys = {
   all: ['auth'] as const,
   sessions: () => [...authKeys.all, 'sessions'] as const,
 };

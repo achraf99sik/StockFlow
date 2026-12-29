@@ -2,7 +2,6 @@ import { redirect } from '@tanstack/react-router';
 import {
   selectAccessToken,
   selectActiveMembership,
-  sessionCleared,
   type SessionState,
 } from './session.slice.js';
 
@@ -41,15 +40,6 @@ export function redirectIfAuthenticated(
     throw redirect({
       to: session.activeOrgId ? targetTo : '/onboarding',
     });
-  }
-}
-
-export function clearExpiredSessionIfNeeded(
-  session: SessionState,
-  dispatch: (action: ReturnType<typeof sessionCleared>) => void,
-): void {
-  if (!session.accessToken && session.status === 'authenticated') {
-    dispatch(sessionCleared());
   }
 }
 

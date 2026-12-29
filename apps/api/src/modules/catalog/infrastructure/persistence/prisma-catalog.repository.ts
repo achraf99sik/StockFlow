@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/types/client.js';
 import { PrismaService } from '@prisma/prisma.service.js';
 import {
-  CATALOG_REPOSITORY,
   type CatalogRepositoryPort,
   type CreateCategoryInput,
   type CreateProductInput,
@@ -459,5 +458,3 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
     throw error;
   }
 }
-
-export { CATALOG_REPOSITORY };

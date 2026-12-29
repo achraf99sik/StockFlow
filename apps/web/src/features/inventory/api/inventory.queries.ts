@@ -3,7 +3,6 @@ import {
   type AdjustmentReasonSchema,
   type ApiBodyOf,
   type ApiQueryOf,
-  type ApiResponseOf,
   type InferSchema,
   type InventoryMovementSchema,
   type InventoryStockBalanceSchema,
@@ -23,12 +22,6 @@ export type InventoryStockBalance = InferSchema<
 >;
 export type StockMovementType = InferSchema<typeof StockMovementTypeSchema>;
 export type AdjustmentReason = InferSchema<typeof AdjustmentReasonSchema>;
-export type InventoryBalancePage = ApiResponseOf<
-  typeof apiContract.inventory.listBalances
->;
-export type InventoryMovementPage = ApiResponseOf<
-  typeof apiContract.inventory.listMovements
->;
 
 export type StockBalancesQuery = ApiQueryOf<
   typeof apiContract.inventory.listBalances

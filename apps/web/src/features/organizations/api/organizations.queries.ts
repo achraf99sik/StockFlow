@@ -12,7 +12,7 @@ import { useDispatch } from 'react-redux';
 import { activeOrgSet, tokensRefreshed } from '@auth/index.js';
 import { api } from '@shared/api/index.js';
 
-export const organizationKeys = {
+const organizationKeys = {
   all: ['organizations'] as const,
   list: () => [...organizationKeys.all, 'list'] as const,
 };
@@ -30,10 +30,10 @@ export type Organization = ApiResponseOf<
 export type CreateOrganizationBody = ApiBodyOf<
   typeof apiContract.organizations.create
 >;
-export type ConfigureOrganizationBody = ApiBodyOf<
+type ConfigureOrganizationBody = ApiBodyOf<
   typeof apiContract.organizations.configure
 >;
-export type SwitchOrganizationBody = ApiBodyOf<
+type SwitchOrganizationBody = ApiBodyOf<
   typeof apiContract.organizations.switch
 >;
 

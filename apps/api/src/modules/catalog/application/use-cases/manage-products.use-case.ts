@@ -11,7 +11,7 @@ import {
 } from '@catalog/application/services/catalog-authorizer.js';
 import { CatalogNotFoundError } from '@catalog/domain/errors/catalog-domain.errors.js';
 
-export interface CreateProductInput {
+interface CreateProductInput {
   categoryId?: string | null;
   sku: string;
   name: string;
@@ -22,7 +22,7 @@ export interface CreateProductInput {
   isActive?: boolean;
 }
 
-export interface UpdateProductInput {
+interface UpdateProductInput {
   productId: string;
   categoryId?: string | null;
   sku?: string;

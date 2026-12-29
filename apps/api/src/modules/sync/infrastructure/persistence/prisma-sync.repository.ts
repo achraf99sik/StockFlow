@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/types/client.js';
 import { PrismaService } from '@prisma/prisma.service.js';
 import {
-  SYNC_REPOSITORY,
   type EnsureDeviceInput,
   type RecordOperationsInput,
   type SyncRepositoryPort,
@@ -395,5 +394,3 @@ export class PrismaSyncRepository implements SyncRepositoryPort {
     };
   }
 }
-
-export { SYNC_REPOSITORY };

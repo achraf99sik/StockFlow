@@ -3,6 +3,7 @@ import { useForm } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
 import { useHasPermission } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { formatDateTime } from '@shared/lib/format.js';
 import {
   barcodesQueryOptions,
   useCreateBarcodeMutation,
@@ -12,7 +13,6 @@ import {
   BarcodeFormSchema,
   buildCreateBarcodeBody,
   formatFieldError,
-  formatDateTime,
 } from '../model/catalog.forms.js';
 
 export interface BarcodeManagerProps {

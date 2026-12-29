@@ -178,10 +178,6 @@ export function buildCreateBarcodeBody(
   return { barcode: values.barcode.trim() };
 }
 
-export function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString();
-}
-
 const SKU_RANDOM_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const SKU_SUFFIX_LENGTH = 6;
 

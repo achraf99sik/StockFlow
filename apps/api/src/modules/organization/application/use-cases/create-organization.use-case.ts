@@ -19,7 +19,7 @@ export interface CreateOrganizationCommand {
   allowNegativeStock?: boolean;
 }
 
-export class OrganizationSlugAlreadyExistsError extends Error {
+class OrganizationSlugAlreadyExistsError extends Error {
   constructor(slug: string) {
     super(`Organization slug already in use: ${slug}`);
     this.name = 'OrganizationSlugAlreadyExistsError';

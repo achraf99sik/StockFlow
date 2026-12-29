@@ -1,7 +1,7 @@
 import type { ProductUnit } from '@prisma/types/enums.js';
 import type { Page } from '@shared/pagination/page.js';
 
-export const CATALOG_AVAILABILITIES = ['ACTIVE', 'ARCHIVED', 'ALL'] as const;
+const CATALOG_AVAILABILITIES = ['ACTIVE', 'ARCHIVED', 'ALL'] as const;
 
 export type CatalogAvailability = (typeof CATALOG_AVAILABILITIES)[number];
 

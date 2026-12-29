@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/types/client.js';
 import { PrismaService } from '@prisma/prisma.service.js';
 import {
-  INVENTORY_REPOSITORY,
   type InventoryRepositoryPort,
   type InventoryMovementRecord,
   type ListMovementHistoryFilter,
@@ -451,5 +450,3 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
     return balance.quantity;
   }
 }
-
-export { INVENTORY_REPOSITORY };

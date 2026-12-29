@@ -2,15 +2,10 @@ import {
   apiContract,
   type ApiBodyOf,
   type ApiQueryOf,
-  type ApiResponseOf,
   type InferSchema,
-  type CatalogBarcodeSchema,
   type CatalogCategorySchema,
-  type CatalogProductPageSchema,
   type CatalogProductSchema,
   type CatalogWarehouseSchema,
-  type CatalogWarehouseStockSchema,
-  type ProductUnitSchema,
 } from '@stockflow/contracts';
 import {
   queryOptions,
@@ -19,15 +14,9 @@ import {
 } from '@tanstack/react-query';
 import { api } from '@shared/api/index.js';
 
-export type CatalogBarcode = InferSchema<typeof CatalogBarcodeSchema>;
 export type CatalogCategory = InferSchema<typeof CatalogCategorySchema>;
-export type CatalogProductPage = InferSchema<typeof CatalogProductPageSchema>;
 export type CatalogProduct = InferSchema<typeof CatalogProductSchema>;
 export type CatalogWarehouse = InferSchema<typeof CatalogWarehouseSchema>;
-export type CatalogWarehouseStock = InferSchema<
-  typeof CatalogWarehouseStockSchema
->;
-export type ProductUnit = InferSchema<typeof ProductUnitSchema>;
 
 export type ProductSearchQuery = ApiQueryOf<
   typeof apiContract.catalog.searchProducts
@@ -50,13 +39,10 @@ export type CreateProductBody = ApiBodyOf<
 export type UpdateProductBody = ApiBodyOf<
   typeof apiContract.catalog.updateProduct
 >;
-export type CreateBarcodeBody = ApiBodyOf<
+type CreateBarcodeBody = ApiBodyOf<
   typeof apiContract.catalog.createBarcode
 >;
-export type ImportProductsBody = ApiBodyOf<
-  typeof apiContract.catalog.importProducts
->;
-export type ImportProductsResult = ApiResponseOf<
+type ImportProductsBody = ApiBodyOf<
   typeof apiContract.catalog.importProducts
 >;
 

@@ -8,6 +8,7 @@ import {
 import { useHasPermission } from '@auth/index.js';
 import { productUnitLabel } from '@catalog/model/catalog.forms.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { formatDateTime } from '@shared/lib/format.js';
 import {
   movementHistoryQueryOptions,
   useExportMovementsMutation,
@@ -17,7 +18,6 @@ import {
 import {
   MOVEMENT_TYPE_OPTIONS,
   adjustmentReasonLabel,
-  formatDateTime,
   formatStockDelta,
   isoToDatetimeLocal,
   movementTypeLabel,

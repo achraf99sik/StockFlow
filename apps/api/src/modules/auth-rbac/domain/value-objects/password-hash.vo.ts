@@ -19,8 +19,4 @@ export class PasswordHash {
 
     return new PasswordHash(normalized);
   }
-
-  equals(other: PasswordHash): boolean {
-    return this.value === other.value;
-  }
 }

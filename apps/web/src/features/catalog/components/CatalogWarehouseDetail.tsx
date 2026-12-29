@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useHasPermission } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { formatDateTime } from '@shared/lib/format.js';
 import {
   useArchiveWarehouseMutation,
   useUpdateWarehouseMutation,
@@ -11,7 +12,6 @@ import {
 } from '../api/catalog.queries.js';
 import {
   buildUpdateWarehouseBody,
-  formatDateTime,
   productUnitLabel,
 } from '../model/catalog.forms.js';
 import { WarehouseForm } from './WarehouseForm.js';

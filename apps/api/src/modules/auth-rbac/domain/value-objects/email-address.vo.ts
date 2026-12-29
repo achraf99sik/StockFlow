@@ -25,8 +25,4 @@ export class EmailAddress {
 
     return new EmailAddress(normalized);
   }
-
-  equals(other: EmailAddress): boolean {
-    return this.value === other.value;
-  }
 }

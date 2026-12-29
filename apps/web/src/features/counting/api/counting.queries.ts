@@ -2,9 +2,7 @@ import {
   apiContract,
   type ApiBodyOf,
   type ApiQueryOf,
-  type ApiResponseOf,
   type CountingAttemptSchema,
-  type CountingDifferenceSchema,
   type CountingSessionSchema,
   type CountingStatusSchema,
   type InferSchema,
@@ -20,11 +18,7 @@ import { api } from '@shared/api/index.js';
 
 export type CountingSession = InferSchema<typeof CountingSessionSchema>;
 export type CountingAttempt = InferSchema<typeof CountingAttemptSchema>;
-export type CountingDifference = InferSchema<typeof CountingDifferenceSchema>;
 export type CountingStatus = InferSchema<typeof CountingStatusSchema>;
-export type PreviousCountsPage = ApiResponseOf<
-  typeof apiContract.counting.previous
->;
 export type PreviousCountsQuery = ApiQueryOf<
   typeof apiContract.counting.previous
 >;
@@ -38,7 +32,7 @@ export type CancelInventoryCountBody = ApiBodyOf<
   typeof apiContract.counting.cancel
 >;
 
-export const countingKeys = {
+const countingKeys = {
   all: ['counting'] as const,
   previous: () => [...countingKeys.all, 'previous'] as const,
   previousLists: () => [...countingKeys.previous(), 'list'] as const,

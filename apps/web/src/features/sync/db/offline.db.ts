@@ -18,7 +18,7 @@ import {
 type SyncResultUpdate =
   InferSchema<typeof SynchronizePendingOperationsResponseSchema>['results'][number];
 
-export class OfflineDatabase extends Dexie {
+class OfflineDatabase extends Dexie {
   meta!: EntityTable<SyncMetaRecord, 'key'>;
   operations!: EntityTable<LocalSyncOperation, 'operationId'>;
   cachedData!: EntityTable<CachedOrganizationData, 'organizationId'>;
@@ -36,7 +36,7 @@ export class OfflineDatabase extends Dexie {
   }
 }
 
-export const offlineDb = new OfflineDatabase();
+const offlineDb = new OfflineDatabase();
 
 function buildDefaultSyncMeta(organizationId: string): SyncMetaRecord {
   const now = new Date().toISOString();

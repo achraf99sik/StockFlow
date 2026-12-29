@@ -1,4 +1,4 @@
-export const ORGANIZATION_MEMBER_REPOSITORY = Symbol('ORGANIZATION_MEMBER_REPOSITORY');
+const ORGANIZATION_MEMBER_REPOSITORY = Symbol('ORGANIZATION_MEMBER_REPOSITORY');
 
 export interface CreateOrganizationMemberInput {
   id?: string;
@@ -6,6 +6,6 @@ export interface CreateOrganizationMemberInput {
   userId: string;
 }
 
-export interface OrganizationMemberRepositoryPort {
+interface OrganizationMemberRepositoryPort {
   create(input: CreateOrganizationMemberInput): Promise<void>;
 }

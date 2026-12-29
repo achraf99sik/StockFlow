@@ -73,6 +73,7 @@ export class Organization {
     return this.props.deletedAt;
   }
 
+  // fallow-ignore-next-line unused-class-member -- called by ConfigureOrganizationUseCase
   updateSettings(input: {
     name?: string;
     timezone?: string;
@@ -96,6 +97,7 @@ export class Organization {
     this.props.updatedAt = new Date();
   }
 
+  // fallow-ignore-next-line unused-class-member -- called by DeactivateOrganizationUseCase
   deactivate(): void {
     if (this.props.deletedAt !== null) return;
     const now = new Date();

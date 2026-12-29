@@ -11,7 +11,7 @@ import {
 } from '@catalog/application/services/catalog-authorizer.js';
 import { CatalogValidationError } from '@catalog/domain/errors/catalog-domain.errors.js';
 
-export interface ImportProductsInput {
+interface ImportProductsInput {
   csv: string;
 }
 

@@ -11,7 +11,7 @@ export interface AccessTokenClaims {
   roles?: string[];
 }
 
-export interface RefreshTokenClaims {
+interface RefreshTokenClaims {
   /** Subject: User UUID */
   sub: string;
   /** Matches RefreshSession.id */

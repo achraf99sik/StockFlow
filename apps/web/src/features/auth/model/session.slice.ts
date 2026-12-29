@@ -19,12 +19,12 @@ const initialState: SessionState = {
   status: 'anonymous',
 };
 
-export interface TokensUpdatedPayload {
+interface TokensUpdatedPayload {
   accessToken: string;
   refreshToken?: string;
 }
 
-export interface SessionStartedPayload extends TokensUpdatedPayload {
+interface SessionStartedPayload extends TokensUpdatedPayload {
   memberships: SessionMembership[];
 }
 

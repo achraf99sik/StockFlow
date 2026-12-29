@@ -7,7 +7,6 @@ import {
   type InferSchema,
   type SyncChangeSchema,
   type SyncOperationResponseSchema,
-  type SyncStatusResponseSchema,
 } from '@stockflow/contracts';
 import { z } from 'zod';
 import { productUnitLabel } from '@catalog/model/catalog.forms.js';
@@ -15,11 +14,10 @@ import type {
   CatalogProduct,
   CatalogWarehouse,
 } from '@catalog/api/catalog.queries.js';
+import { formatDateTime } from '@shared/lib/format.js';
 import {
   ADJUSTMENT_REASON_OPTIONS,
   datetimeLocalToIso,
-  formatDateTime,
-  isoToDatetimeLocal,
 } from '@inventory/model/inventory.forms.js';
 
 export type SyncOperationStatus = InferSchema<typeof SyncStatusSchema>;
@@ -32,7 +30,6 @@ export type SyncChange = InferSchema<typeof SyncChangeSchema>;
 export type SyncOperationResponse = InferSchema<
   typeof SyncOperationResponseSchema
 >;
-export type SyncStatusResponse = InferSchema<typeof SyncStatusResponseSchema>;
 export type CachedData = InferSchema<typeof CachedDataResponseSchema>;
 export type SyncOperationRequest = InferSchema<
   typeof SyncOperationRequestSchema
@@ -144,7 +141,7 @@ export function syncChangeTypeLabel(changeType: SyncChangeType): string {
   return SYNC_CHANGE_TYPE_LABELS[changeType] ?? changeType;
 }
 
-export function offlineMovementTypeLabel(type: OfflineMovementType): string {
+function offlineMovementTypeLabel(type: OfflineMovementType): string {
   return (
     OFFLINE_MOVEMENT_TYPE_OPTIONS.find((option) => option.value === type)
       ?.label ?? type
@@ -188,7 +185,6 @@ export function syncMetaKey(organizationId: string): string {
   return `device:${organizationId}`;
 }
 
-export { isoToDatetimeLocal };
 
 const offlineMovementMetadataShape = {
   reference: z

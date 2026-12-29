@@ -41,7 +41,7 @@ export function toDashboardSummaryDto(
   };
 }
 
-export function toInventoryReportDto(
+function toInventoryReportDto(
   report: InventoryReportRecord,
 ): InventoryReportDto {
   return {

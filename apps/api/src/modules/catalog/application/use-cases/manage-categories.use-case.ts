@@ -10,12 +10,12 @@ import {
 } from '@catalog/application/services/catalog-authorizer.js';
 import { CatalogNotFoundError } from '@catalog/domain/errors/catalog-domain.errors.js';
 
-export interface CreateCategoryInput {
+interface CreateCategoryInput {
   name: string;
   description?: string;
 }
 
-export interface UpdateCategoryInput {
+interface UpdateCategoryInput {
   categoryId: string;
   name?: string;
   description?: string;

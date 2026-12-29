@@ -11,13 +11,13 @@ import {
 } from '@catalog/application/services/catalog-authorizer.js';
 import { CatalogNotFoundError } from '@catalog/domain/errors/catalog-domain.errors.js';
 
-export interface CreateWarehouseInput {
+interface CreateWarehouseInput {
   code: string;
   name: string;
   description?: string;
 }
 
-export interface UpdateWarehouseInput {
+interface UpdateWarehouseInput {
   warehouseId: string;
   code?: string;
   name?: string;

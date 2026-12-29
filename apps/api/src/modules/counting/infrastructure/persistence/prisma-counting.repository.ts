@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/types/client.js';
 import { PrismaService } from '@prisma/prisma.service.js';
 import {
-  COUNTING_REPOSITORY,
   type ApproveCountInput,
   type CancelCountInput,
   type CountingRepositoryPort,
@@ -464,5 +463,3 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
     return balance.quantity;
   }
 }
-
-export { COUNTING_REPOSITORY };

@@ -8,7 +8,7 @@ import type {
 } from '@stockflow/contracts';
 
 export type CountingAttemptDto = InferSchema<typeof CountingAttemptSchema>;
-export type CountingItemDto = InferSchema<typeof CountingItemSchema>;
+type CountingItemDto = InferSchema<typeof CountingItemSchema>;
 export type CountingSessionDto = InferSchema<typeof CountingSessionSchema>;
 export type CountingDifferenceDto = InferSchema<
   typeof CountingDifferenceSchema

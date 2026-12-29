@@ -1,7 +1,5 @@
 import {
   apiContract,
-  type ApiBodyOf,
-  type ApiQueryOf,
   type InferSchema,
   type SynchronizePendingOperationsResponseSchema,
 } from '@stockflow/contracts';
@@ -30,29 +28,14 @@ import {
   isPushableOperation,
   toSyncOperationRequest,
   type CachedData,
-  type CachedOrganizationData,
-  type LocalSyncChange,
   type LocalSyncOperation,
-  type SyncMetaRecord,
-  type SyncOperationResponse,
-  type SyncStatusResponse,
 } from '../model/sync.forms.js';
 
-export type SyncStatusQuery = ApiQueryOf<
-  typeof apiContract.sync.status
->;
-export type ResolveSyncConflictBody = ApiBodyOf<
-  typeof apiContract.sync.resolveConflict
->;
 export type SyncSynchronizeResult = InferSchema<
   typeof SynchronizePendingOperationsResponseSchema
 >['results'];
-export type SyncResolveResult = SyncOperationResponse;
-export type SyncPullChangesResult = InferSchema<
-  typeof apiContract.sync.pullChanges.response
->;
 
-export const syncKeys = {
+const syncKeys = {
   all: ['sync'] as const,
   meta: (organizationId: string) =>
     [...syncKeys.all, 'meta', organizationId] as const,
@@ -328,13 +311,3 @@ export function useRefreshCachedDataMutation(organizationId: string) {
     },
   });
 }
-
-export type {
-  CachedData,
-  CachedOrganizationData,
-  LocalSyncChange,
-  LocalSyncOperation,
-  SyncMetaRecord,
-  SyncOperationResponse,
-  SyncStatusResponse,
-};

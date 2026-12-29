@@ -8,8 +8,8 @@ import type {
 
 type DashboardSummary = InferSchema<typeof DashboardSummarySchema>;
 
-export type RecentMovementDto = DashboardSummary['recentMovements'][number];
-export type StockDistributionDto =
+type RecentMovementDto = DashboardSummary['recentMovements'][number];
+type StockDistributionDto =
   DashboardSummary['stockDistribution'][number];
 export type DashboardSummaryDto = DashboardSummary;
 export type InventoryReportDto = InferSchema<typeof InventoryReportSchema>;

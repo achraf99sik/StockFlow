@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/types/client.js';
 import { PrismaService } from '@prisma/prisma.service.js';
 import {
-  REPORTING_AUDIT_REPOSITORY,
   type AuditHistoryFilter,
   type DashboardFilter,
   type InventoryReportFilter,
@@ -281,5 +280,3 @@ export class PrismaReportingAuditRepository
     };
   }
 }
-
-export { REPORTING_AUDIT_REPOSITORY };

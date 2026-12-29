@@ -6,7 +6,7 @@ import type {
   Page,
 } from '@stockflow/contracts';
 
-export type InventoryLedgerEntryDto = InferSchema<
+type InventoryLedgerEntryDto = InferSchema<
   typeof InventoryLedgerEntrySchema
 >;
 export type InventoryMovementDto = InferSchema<typeof InventoryMovementSchema>;

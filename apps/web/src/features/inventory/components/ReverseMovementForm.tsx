@@ -1,6 +1,7 @@
 import { useForm } from '@tanstack/react-form';
 import { formatFieldError } from '@catalog/model/catalog.forms.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { formatDateTime } from '@shared/lib/format.js';
 import {
   useReverseStockMovementMutation,
   type InventoryMovement,
@@ -9,7 +10,6 @@ import {
   ReverseStockMovementFormSchema,
   buildReverseStockMovementBody,
   createIdempotencyKey,
-  formatDateTime,
   movementTypeLabel,
 } from '../model/inventory.forms.js';
 

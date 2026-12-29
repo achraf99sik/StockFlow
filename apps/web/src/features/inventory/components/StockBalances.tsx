@@ -9,6 +9,7 @@ import {
 import { useHasPermission } from '@auth/index.js';
 import { productUnitLabel } from '@catalog/model/catalog.forms.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { formatDateTime } from '@shared/lib/format.js';
 import {
   lowStockQueryOptions,
   stockBalancesQueryOptions,
@@ -21,7 +22,6 @@ import {
   type StockBalancesSearch,
 } from '../model/stock-search.js';
 import { useStockReferenceData } from '../model/useStockReferenceData.js';
-import { formatDateTime } from '../model/inventory.forms.js';
 
 const balanceTableFeatures = tableFeatures({});
 const balanceColumnHelper = createColumnHelper<

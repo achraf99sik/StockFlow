@@ -33,5 +33,3 @@ export const ResetPasswordFormSchema = z
     message: 'Passwords do not match.',
     path: ['confirmPassword'],
   });
-
-export type ResetPasswordFormValues = z.infer<typeof ResetPasswordFormSchema>;

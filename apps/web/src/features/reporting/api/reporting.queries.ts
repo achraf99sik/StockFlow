@@ -1,7 +1,6 @@
 import {
   apiContract,
   type ApiQueryOf,
-  type ApiResponseOf,
   type AuditLogSchema,
   type DashboardSummarySchema,
   type InferSchema,
@@ -23,17 +22,11 @@ export type InventoryReportQuery = ApiQueryOf<
 export type AuditHistoryQuery = ApiQueryOf<
   typeof apiContract.reporting.audit
 >;
-export type InventoryReportPage = ApiResponseOf<
-  typeof apiContract.reporting.inventory
->;
-export type AuditHistoryPage = ApiResponseOf<
-  typeof apiContract.reporting.audit
->;
-export type ExportInventoryReportQuery = ApiQueryOf<
+type ExportInventoryReportQuery = ApiQueryOf<
   typeof apiContract.reporting.exportInventory
 >;
 
-export const reportingKeys = {
+const reportingKeys = {
   all: ['reporting'] as const,
   dashboard: () => [...reportingKeys.all, 'dashboard'] as const,
   dashboardSummary: (filters: DashboardQuery) =>

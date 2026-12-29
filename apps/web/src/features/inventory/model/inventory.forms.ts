@@ -52,10 +52,6 @@ export function formatStockDelta(delta: string): string {
   return numeric > 0 ? `+${delta}` : delta;
 }
 
-export function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString();
-}
-
 export function datetimeLocalToIso(value: string): string | undefined {
   const trimmed = value.trim();
   if (!trimmed) return undefined;

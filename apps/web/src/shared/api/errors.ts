@@ -13,8 +13,6 @@ export const ApiErrorSchema = z
   })
   .strict();
 
-export type ApiErrorPayload = z.infer<typeof ApiErrorSchema>;
-
 export interface ApiClientErrorOptions {
   status: number;
   code: string;
@@ -56,6 +54,7 @@ export class ApiClientError extends Error {
     this.endpointPath = options.endpointPath;
   }
 
+  // fallow-ignore-next-line unused-class-member -- asserted by client tests
   get isNetworkError(): boolean {
     return this.status === 0;
   }
