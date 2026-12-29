@@ -11,6 +11,7 @@ describe('workspace navigation', () => {
 
   it('filters modules by permissions', () => {
     const items = visibleWorkspaceNavigation([
+      'org.read',
       'catalog.read',
       'inventory.read',
       'counting.read',
@@ -22,10 +23,11 @@ describe('workspace navigation', () => {
       'Stock',
       'Counts',
       'Sync',
+      'Organization',
     ]);
   });
 
   it('returns no modules for a membership without module permissions', () => {
-    expect(visibleWorkspaceNavigation(['org.read'])).toEqual([]);
+    expect(visibleWorkspaceNavigation(['audit.read'])).toEqual([]);
   });
 });

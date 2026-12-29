@@ -22,6 +22,7 @@ function AppLayout() {
         <OrganizationSwitcher />
         <WorkspaceNavigation />
         <nav aria-label="Account">
+          <Link to="/account">Account settings</Link>
           <Link to="/onboarding">Manage organizations</Link>
           <SignOutButton />
         </nav>

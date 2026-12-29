@@ -10,15 +10,20 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as _appRouteImport } from './routes/__app'
+import { Route as AccountRouteImport } from './routes/account'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as _appIndexRouteImport } from './routes/__app/index'
 import { Route as _appCatalogRouteImport } from './routes/__app/catalog'
 import { Route as _appCountsRouteImport } from './routes/__app/counts'
+import { Route as _appOrganizationRouteImport } from './routes/__app/organization'
 import { Route as _appReportsRouteImport } from './routes/__app/reports'
 import { Route as _appStockRouteImport } from './routes/__app/stock'
 import { Route as _appSyncRouteImport } from './routes/__app/sync'
+import { Route as InvitationsAcceptRouteImport } from './routes/invitations/accept'
 import { Route as _appCatalogIndexRouteImport } from './routes/__app/catalog/index'
 import { Route as _appCatalogCategoriesRouteImport } from './routes/__app/catalog/categories'
 import { Route as _appCatalogWarehousesRouteImport } from './routes/__app/catalog/warehouses'
@@ -33,6 +38,16 @@ import { Route as _appCatalogWarehousesWarehouseIdRouteImport } from './routes/_
 
 const _appRoute = _appRouteImport.update({
   id: '/__app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRoute = AccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -50,6 +65,11 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const _appIndexRoute = _appIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -63,6 +83,11 @@ const _appCatalogRoute = _appCatalogRouteImport.update({
 const _appCountsRoute = _appCountsRouteImport.update({
   id: '/counts',
   path: '/counts',
+  getParentRoute: () => _appRoute,
+} as any)
+const _appOrganizationRoute = _appOrganizationRouteImport.update({
+  id: '/organization',
+  path: '/organization',
   getParentRoute: () => _appRoute,
 } as any)
 const _appReportsRoute = _appReportsRouteImport.update({
@@ -79,6 +104,11 @@ const _appSyncRoute = _appSyncRouteImport.update({
   id: '/sync',
   path: '/sync',
   getParentRoute: () => _appRoute,
+} as any)
+const InvitationsAcceptRoute = InvitationsAcceptRouteImport.update({
+  id: '/invitations/accept',
+  path: '/invitations/accept',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const _appCatalogIndexRoute = _appCatalogIndexRouteImport.update({
   id: '/',
@@ -140,14 +170,19 @@ const _appCatalogWarehousesWarehouseIdRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof _appIndexRoute
+  '/account': typeof AccountRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/catalog': typeof _appCatalogRouteWithChildren
   '/counts': typeof _appCountsRoute
+  '/organization': typeof _appOrganizationRoute
   '/reports': typeof _appReportsRoute
   '/stock': typeof _appStockRouteWithChildren
   '/sync': typeof _appSyncRoute
+  '/invitations/accept': typeof InvitationsAcceptRoute
   '/catalog/categories': typeof _appCatalogCategoriesRoute
   '/catalog/warehouses': typeof _appCatalogWarehousesRouteWithChildren
   '/stock/adjustments': typeof _appStockAdjustmentsRoute
@@ -161,12 +196,17 @@ export interface FileRoutesByFullPath {
   '/catalog/warehouses/$warehouseId': typeof _appCatalogWarehousesWarehouseIdRoute
 }
 export interface FileRoutesByTo {
+  '/account': typeof AccountRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/counts': typeof _appCountsRoute
+  '/organization': typeof _appOrganizationRoute
   '/reports': typeof _appReportsRoute
   '/sync': typeof _appSyncRoute
+  '/invitations/accept': typeof InvitationsAcceptRoute
   '/': typeof _appIndexRoute
   '/catalog/categories': typeof _appCatalogCategoriesRoute
   '/catalog/warehouses': typeof _appCatalogWarehousesRouteWithChildren
@@ -183,14 +223,19 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/__app': typeof _appRouteWithChildren
+  '/account': typeof AccountRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/__app/catalog': typeof _appCatalogRouteWithChildren
   '/__app/counts': typeof _appCountsRoute
+  '/__app/organization': typeof _appOrganizationRoute
   '/__app/reports': typeof _appReportsRoute
   '/__app/stock': typeof _appStockRouteWithChildren
   '/__app/sync': typeof _appSyncRoute
+  '/invitations/accept': typeof InvitationsAcceptRoute
   '/__app/': typeof _appIndexRoute
   '/__app/catalog/categories': typeof _appCatalogCategoriesRoute
   '/__app/catalog/warehouses': typeof _appCatalogWarehousesRouteWithChildren
@@ -208,14 +253,19 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/account'
+    | '/forgot-password'
     | '/login'
     | '/onboarding'
     | '/register'
+    | '/reset-password'
     | '/catalog'
     | '/counts'
+    | '/organization'
     | '/reports'
     | '/stock'
     | '/sync'
+    | '/invitations/accept'
     | '/catalog/categories'
     | '/catalog/warehouses'
     | '/stock/adjustments'
@@ -229,12 +279,17 @@ export interface FileRouteTypes {
     | '/catalog/warehouses/$warehouseId'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/account'
+    | '/forgot-password'
     | '/login'
     | '/onboarding'
     | '/register'
+    | '/reset-password'
     | '/counts'
+    | '/organization'
     | '/reports'
     | '/sync'
+    | '/invitations/accept'
     | '/'
     | '/catalog/categories'
     | '/catalog/warehouses'
@@ -250,14 +305,19 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/__app'
+    | '/account'
+    | '/forgot-password'
     | '/login'
     | '/onboarding'
     | '/register'
+    | '/reset-password'
     | '/__app/catalog'
     | '/__app/counts'
+    | '/__app/organization'
     | '/__app/reports'
     | '/__app/stock'
     | '/__app/sync'
+    | '/invitations/accept'
     | '/__app/'
     | '/__app/catalog/categories'
     | '/__app/catalog/warehouses'
@@ -274,9 +334,13 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   _appRoute: typeof _appRouteWithChildren
+  AccountRoute: typeof AccountRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   OnboardingRoute: typeof OnboardingRoute
   RegisterRoute: typeof RegisterRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  InvitationsAcceptRoute: typeof InvitationsAcceptRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -286,6 +350,20 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof _appRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -309,6 +387,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/__app/': {
       id: '/__app/'
       path: '/'
@@ -328,6 +413,13 @@ declare module '@tanstack/react-router' {
       path: '/counts'
       fullPath: '/counts'
       preLoaderRoute: typeof _appCountsRouteImport
+      parentRoute: typeof _appRoute
+    }
+    '/__app/organization': {
+      id: '/__app/organization'
+      path: '/organization'
+      fullPath: '/organization'
+      preLoaderRoute: typeof _appOrganizationRouteImport
       parentRoute: typeof _appRoute
     }
     '/__app/reports': {
@@ -350,6 +442,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/sync'
       preLoaderRoute: typeof _appSyncRouteImport
       parentRoute: typeof _appRoute
+    }
+    '/invitations/accept': {
+      id: '/invitations/accept'
+      path: '/invitations/accept'
+      fullPath: '/invitations/accept'
+      preLoaderRoute: typeof InvitationsAcceptRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/__app/catalog/': {
       id: '/__app/catalog/'
@@ -487,6 +586,7 @@ const _appStockRouteWithChildren = _appStockRoute._addFileChildren(
 interface _appRouteChildren {
   _appCatalogRoute: typeof _appCatalogRouteWithChildren
   _appCountsRoute: typeof _appCountsRoute
+  _appOrganizationRoute: typeof _appOrganizationRoute
   _appReportsRoute: typeof _appReportsRoute
   _appStockRoute: typeof _appStockRouteWithChildren
   _appSyncRoute: typeof _appSyncRoute
@@ -496,6 +596,7 @@ interface _appRouteChildren {
 const _appRouteChildren: _appRouteChildren = {
   _appCatalogRoute: _appCatalogRouteWithChildren,
   _appCountsRoute: _appCountsRoute,
+  _appOrganizationRoute: _appOrganizationRoute,
   _appReportsRoute: _appReportsRoute,
   _appStockRoute: _appStockRouteWithChildren,
   _appSyncRoute: _appSyncRoute,
@@ -506,9 +607,13 @@ const _appRouteWithChildren = _appRoute._addFileChildren(_appRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   _appRoute: _appRouteWithChildren,
+  AccountRoute: AccountRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   OnboardingRoute: OnboardingRoute,
   RegisterRoute: RegisterRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  InvitationsAcceptRoute: InvitationsAcceptRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

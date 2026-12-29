@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { z } from 'zod';
 import {
   LoginForm,
@@ -49,6 +49,9 @@ function LoginPage() {
     <main>
       <h1>Sign in to StockFlow</h1>
       <LoginForm onSuccess={handleSuccess} />
+      <p>
+        <Link to="/forgot-password">Forgot password?</Link>
+      </p>
     </main>
   );
 }

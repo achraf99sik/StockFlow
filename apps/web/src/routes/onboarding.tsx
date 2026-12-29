@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { z } from 'zod';
 import { requireAuthenticated } from '@auth/index.js';
 import {
@@ -37,6 +37,10 @@ function OnboardingPage() {
     <main>
       <h1>Organization onboarding</h1>
       <OrganizationOnboarding onSelected={handleSelected} />
+      <nav aria-label="Onboarding links">
+        <Link to="/invitations/accept">Accept an invitation</Link>
+        <Link to="/account">Account settings</Link>
+      </nav>
     </main>
   );
 }

@@ -3,9 +3,11 @@ export type WorkspaceRoute =
   | '/stock'
   | '/counts'
   | '/sync'
-  | '/reports';
+  | '/reports'
+  | '/organization';
 
 export type WorkspacePermission =
+  | 'org.read'
   | 'catalog.read'
   | 'inventory.read'
   | 'counting.read'
@@ -49,6 +51,12 @@ export const workspaceNavigation: readonly WorkspaceNavigationItem[] = [
     description: 'View dashboards, inventory reports, and audit history.',
     to: '/reports',
     permission: 'reports.read',
+  },
+  {
+    label: 'Organization',
+    description: 'Configure organization settings, roles, and member access.',
+    to: '/organization',
+    permission: 'org.read',
   },
 ];
 
