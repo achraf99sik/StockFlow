@@ -48,3 +48,5 @@ export {
   requireAuthenticated,
   requirePermission,
 } from './model/guards.js';
+
+export { useHasPermission } from './model/usePermission.js';

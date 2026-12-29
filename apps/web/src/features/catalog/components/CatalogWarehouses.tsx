@@ -1,0 +1,182 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { useHasPermission } from '@auth/index.js';
+import { formatApiError } from '@shared/api/errors.js';
+import {
+  useArchiveWarehouseMutation,
+  useCreateWarehouseMutation,
+  useUpdateWarehouseMutation,
+  warehousesQueryOptions,
+} from '../api/catalog.queries.js';
+import {
+  buildCreateWarehouseBody,
+  buildUpdateWarehouseBody,
+} from '../model/catalog.forms.js';
+import { WarehouseForm } from './WarehouseForm.js';
+
+export function CatalogWarehouses() {
+  const hasWrite = useHasPermission('catalog.write');
+  const warehousesQuery = useQuery(warehousesQueryOptions());
+  const createMutation = useCreateWarehouseMutation();
+  const updateMutation = useUpdateWarehouseMutation();
+  const archiveMutation = useArchiveWarehouseMutation();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [createFormVersion, setCreateFormVersion] = useState(0);
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const archiveError = formatApiError(
+    archiveMutation.error,
+    'Failed to archive warehouse.',
+  );
+
+  return (
+    <>
+      {hasWrite && (
+        <section>
+          <h2>New warehouse</h2>
+          <WarehouseForm
+            key={createFormVersion}
+            idPrefix="create-warehouse"
+            submitLabel="Create warehouse"
+            pendingLabel="Creating..."
+            isPending={createMutation.isPending}
+            serverError={formatApiError(
+              createMutation.error,
+              'Failed to create warehouse.',
+            )}
+            onSubmit={(values) => {
+              setFeedback(null);
+              createMutation.mutate(buildCreateWarehouseBody(values), {
+                onSuccess: (warehouse) => {
+                  setFeedback(`Warehouse "${warehouse.name}" created.`);
+                  setCreateFormVersion((version) => version + 1);
+                },
+              });
+            }}
+          />
+        </section>
+      )}
+
+      <section>
+        <h2>Warehouses</h2>
+        {feedback && <p role="status">{feedback}</p>}
+        {warehousesQuery.isPending && <p>Loading warehouses...</p>}
+        {warehousesQuery.isError && (
+          <p role="alert">
+            {formatApiError(
+              warehousesQuery.error,
+              'Failed to load warehouses.',
+            )}
+          </p>
+        )}
+        {warehousesQuery.data && warehousesQuery.data.length === 0 && (
+          <p>No warehouses yet.</p>
+        )}
+        {warehousesQuery.data && warehousesQuery.data.length > 0 && (
+          <ul>
+            {warehousesQuery.data.map((warehouse) => (
+              <li key={warehouse.id}>
+                <h3>
+                  <Link
+                    to="/catalog/warehouses/$warehouseId"
+                    params={{ warehouseId: warehouse.id }}
+                  >
+                    {warehouse.name}
+                  </Link>
+                </h3>
+                <p>
+                  Code: <code>{warehouse.code}</code>
+                </p>
+                <p>{warehouse.description || 'No description.'}</p>
+                <p>
+                  <Link
+                    to="/catalog/warehouses/$warehouseId"
+                    params={{ warehouseId: warehouse.id }}
+                  >
+                    View warehouse stock
+                  </Link>
+                </p>
+                {hasWrite && (
+                  <div>
+                    <button
+                      type="button"
+                      aria-label={`Edit ${warehouse.name}`}
+                      onClick={() => {
+                        updateMutation.reset();
+                        setEditingId(warehouse.id);
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Archive ${warehouse.name}`}
+                      disabled={archiveMutation.isPending}
+                      onClick={() => {
+                        setFeedback(null);
+                        archiveMutation.mutate(
+                          { warehouseId: warehouse.id },
+                          {
+                            onSuccess: () => {
+                              if (editingId === warehouse.id) {
+                                setEditingId(null);
+                              }
+                              setFeedback(
+                                `Warehouse "${warehouse.name}" archived.`,
+                              );
+                            },
+                          },
+                        );
+                      }}
+                    >
+                      Archive
+                    </button>
+                  </div>
+                )}
+                {hasWrite && editingId === warehouse.id && (
+                  <WarehouseForm
+                    idPrefix={`edit-warehouse-${warehouse.id}`}
+                    initialValues={{
+                      code: warehouse.code,
+                      name: warehouse.name,
+                      description: warehouse.description ?? '',
+                    }}
+                    submitLabel="Save changes"
+                    isPending={updateMutation.isPending}
+                    serverError={formatApiError(
+                      updateMutation.error,
+                      'Failed to update warehouse.',
+                    )}
+                    onCancel={() => {
+                      updateMutation.reset();
+                      setEditingId(null);
+                    }}
+                    onSubmit={(values) => {
+                      setFeedback(null);
+                      updateMutation.mutate(
+                        {
+                          warehouseId: warehouse.id,
+                          body: buildUpdateWarehouseBody(values),
+                        },
+                        {
+                          onSuccess: (updated) => {
+                            setEditingId(null);
+                            setFeedback(
+                              `Warehouse "${updated.name}" updated.`,
+                            );
+                          },
+                        },
+                      );
+                    }}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {archiveError && <p role="alert">{archiveError}</p>}
+      </section>
+    </>
+  );
+}

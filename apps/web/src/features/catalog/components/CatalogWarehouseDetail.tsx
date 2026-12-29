@@ -1,0 +1,210 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { useHasPermission } from '@auth/index.js';
+import { formatApiError } from '@shared/api/errors.js';
+import {
+  useArchiveWarehouseMutation,
+  useUpdateWarehouseMutation,
+  warehouseQueryOptions,
+  warehouseStockQueryOptions,
+} from '../api/catalog.queries.js';
+import {
+  buildUpdateWarehouseBody,
+  formatDateTime,
+  productUnitLabel,
+} from '../model/catalog.forms.js';
+import { WarehouseForm } from './WarehouseForm.js';
+
+export interface CatalogWarehouseDetailProps {
+  warehouseId: string;
+}
+
+export function CatalogWarehouseDetail({
+  warehouseId,
+}: CatalogWarehouseDetailProps) {
+  const navigate = useNavigate();
+  const hasWrite = useHasPermission('catalog.write');
+  const warehouseQuery = useQuery(warehouseQueryOptions(warehouseId));
+  const stockQuery = useQuery({
+    ...warehouseStockQueryOptions(warehouseId),
+    enabled: warehouseQuery.isSuccess,
+  });
+  const updateMutation = useUpdateWarehouseMutation();
+  const archiveMutation = useArchiveWarehouseMutation();
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const warehouse = warehouseQuery.data;
+
+  if (warehouseQuery.isPending) {
+    return (
+      <section>
+        <p>
+          <Link to="/catalog/warehouses">Back to warehouses</Link>
+        </p>
+        <p>Loading warehouse...</p>
+      </section>
+    );
+  }
+
+  if (warehouseQuery.isError || !warehouse) {
+    return (
+      <section>
+        <p>
+          <Link to="/catalog/warehouses">Back to warehouses</Link>
+        </p>
+        <p role="alert">
+          {formatApiError(
+            warehouseQuery.error,
+            'Failed to load warehouse.',
+          )}
+        </p>
+      </section>
+    );
+  }
+
+  const archiveError = formatApiError(
+    archiveMutation.error,
+    'Failed to archive warehouse.',
+  );
+
+  return (
+    <>
+      <section>
+        <p>
+          <Link to="/catalog/warehouses">Back to warehouses</Link>
+        </p>
+        <h2>{warehouse.name}</h2>
+        <dl>
+          <dt>Code</dt>
+          <dd>
+            <code>{warehouse.code}</code>
+          </dd>
+          <dt>Description</dt>
+          <dd>{warehouse.description || 'No description.'}</dd>
+          <dt>Status</dt>
+          <dd>
+            {warehouse.isActive && !warehouse.deletedAt
+              ? 'Active'
+              : 'Archived'}
+          </dd>
+        </dl>
+
+        {feedback && <p role="status">{feedback}</p>}
+        {archiveError && <p role="alert">{archiveError}</p>}
+
+        {hasWrite && (
+          <div>
+            <button
+              type="button"
+              disabled={archiveMutation.isPending}
+              onClick={() => {
+                setFeedback(null);
+                archiveMutation.mutate(
+                  { warehouseId },
+                  {
+                    onSuccess: () => {
+                      void navigate({ to: '/catalog/warehouses' });
+                    },
+                  },
+                );
+              }}
+            >
+              Archive warehouse
+            </button>
+          </div>
+        )}
+
+        {hasWrite && (
+          <section>
+            <h3>Edit warehouse</h3>
+            <WarehouseForm
+              key={`${warehouse.id}-${warehouse.updatedAt}`}
+              idPrefix="detail-warehouse"
+              initialValues={{
+                code: warehouse.code,
+                name: warehouse.name,
+                description: warehouse.description ?? '',
+              }}
+              submitLabel="Save changes"
+              isPending={updateMutation.isPending}
+              serverError={formatApiError(
+                updateMutation.error,
+                'Failed to update warehouse.',
+              )}
+              onSubmit={(values) => {
+                setFeedback(null);
+                updateMutation.mutate(
+                  {
+                    warehouseId,
+                    body: buildUpdateWarehouseBody(values),
+                  },
+                  {
+                    onSuccess: (updated) => {
+                      setFeedback(`Warehouse "${updated.name}" updated.`);
+                    },
+                  },
+                );
+              }}
+            />
+          </section>
+        )}
+      </section>
+
+      <section>
+        <h2>Warehouse stock</h2>
+        {stockQuery.isPending && warehouseQuery.isSuccess && (
+          <p>Loading warehouse stock...</p>
+        )}
+        {stockQuery.isError && (
+          <p role="alert">
+            {formatApiError(
+              stockQuery.error,
+              'Failed to load warehouse stock.',
+            )}
+          </p>
+        )}
+        {stockQuery.data && stockQuery.data.length === 0 && (
+          <p>No stock is currently recorded in this warehouse.</p>
+        )}
+        {stockQuery.data && stockQuery.data.length > 0 && (
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Product</th>
+                <th scope="col">SKU</th>
+                <th scope="col">Quantity</th>
+                <th scope="col">Unit</th>
+                <th scope="col">Updated</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stockQuery.data.map((stock) => (
+                <tr key={stock.id}>
+                  <td>
+                    <Link
+                      to="/catalog/products/$productId"
+                      params={{ productId: stock.productId }}
+                    >
+                      {stock.productName}
+                    </Link>
+                  </td>
+                  <td>
+                    <code>{stock.productSku}</code>
+                  </td>
+                  <td>{stock.quantity}</td>
+                  <td>{productUnitLabel(stock.productUnit)}</td>
+                  <td>
+                    <time dateTime={stock.updatedAt}>
+                      {formatDateTime(stock.updatedAt)}
+                    </time>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </>
+  );
+}
