@@ -31,7 +31,7 @@ export const PRODUCT_UNIT_OPTIONS: ReadonlyArray<{
   { value: 'DOZEN', label: 'Dozen' },
 ];
 
-export function productUnitLabel(unit: ProductFormUnit): string {
+export function productUnitLabel(unit: string): string {
   return (
     PRODUCT_UNIT_OPTIONS.find((option) => option.value === unit)?.label ??
     unit
