@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useHasPermission } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { TableHeader } from '@shared/ui/TableHeader.js';
 import { formatDateTime } from '@shared/lib/format.js';
 import {
   useArchiveWarehouseMutation,
@@ -54,10 +55,7 @@ export function CatalogWarehouseDetail({
           <Link to="/catalog/warehouses">Back to warehouses</Link>
         </p>
         <p role="alert">
-          {formatApiError(
-            warehouseQuery.error,
-            'Failed to load warehouse.',
-          )}
+          {formatApiError(warehouseQuery.error, 'Failed to load warehouse.')}
         </p>
       </section>
     );
@@ -84,9 +82,7 @@ export function CatalogWarehouseDetail({
           <dd>{warehouse.description || 'No description.'}</dd>
           <dt>Status</dt>
           <dd>
-            {warehouse.isActive && !warehouse.deletedAt
-              ? 'Active'
-              : 'Archived'}
+            {warehouse.isActive && !warehouse.deletedAt ? 'Active' : 'Archived'}
           </dd>
         </dl>
 
@@ -169,15 +165,9 @@ export function CatalogWarehouseDetail({
         )}
         {stockQuery.data && stockQuery.data.length > 0 && (
           <table>
-            <thead>
-              <tr>
-                <th scope="col">Product</th>
-                <th scope="col">SKU</th>
-                <th scope="col">Quantity</th>
-                <th scope="col">Unit</th>
-                <th scope="col">Updated</th>
-              </tr>
-            </thead>
+            <TableHeader
+              columns={['Product', 'SKU', 'Quantity', 'Unit', 'Updated']}
+            />
             <tbody>
               {stockQuery.data.map((stock) => (
                 <tr key={stock.id}>

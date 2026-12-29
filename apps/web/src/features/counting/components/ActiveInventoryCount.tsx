@@ -6,13 +6,11 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import { useHasPermission } from '@auth/index.js';
-import { productUnitLabel } from '@catalog/model/catalog.forms.js';
-import type {
-  CatalogProduct,
-  CatalogWarehouse,
-} from '@catalog/api/catalog.queries.js';
+import { productLabel, productUnit } from '@catalog/model/catalog.labels.js';
 import { useStockReferenceData } from '@inventory/model/useStockReferenceData.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { useIndexById } from '@shared/lib/useIndexById.js';
+import { DataTable } from '@shared/ui/DataTable.js';
 import {
   countDifferencesQueryOptions,
   useApproveInventoryCountMutation,
@@ -20,8 +18,6 @@ import {
   type CountingSession,
 } from '../api/counting.queries.js';
 import {
-  countingStatusLabel,
-  formatCountDateTime,
   formatSignedDecimal,
   itemCountedQuantity,
   itemDifference,
@@ -29,6 +25,7 @@ import {
   type CountingItem,
 } from '../model/counting.forms.js';
 import { CancelCountForm } from './CancelCountForm.js';
+import { CountSessionSummary } from './CountSessionSummary.js';
 import { RecordQuantityForm } from './RecordQuantityForm.js';
 
 const countItemTableFeatures = tableFeatures({});
@@ -42,32 +39,6 @@ export interface ActiveInventoryCountProps {
   onAttemptRecorded: (attempt: CountingAttempt) => void;
   onApproved: () => void;
   onCancelled: () => void;
-}
-
-function productLabel(
-  productsById: ReadonlyMap<string, CatalogProduct>,
-  productId: string,
-): string {
-  const product = productsById.get(productId);
-  return product ? `${product.name} (${product.sku})` : `Product ${productId}`;
-}
-
-function productUnit(
-  productsById: ReadonlyMap<string, CatalogProduct>,
-  productId: string,
-): string {
-  const product = productsById.get(productId);
-  return product ? productUnitLabel(product.unit) : '';
-}
-
-function warehouseLabel(
-  warehousesById: ReadonlyMap<string, CatalogWarehouse>,
-  warehouseId: string,
-): string {
-  const warehouse = warehousesById.get(warehouseId);
-  return warehouse
-    ? `${warehouse.name} (${warehouse.code})`
-    : `Warehouse ${warehouseId}`;
 }
 
 export function ActiveInventoryCount({
@@ -87,19 +58,10 @@ export function ActiveInventoryCount({
   const [showCancel, setShowCancel] = useState(false);
   const [showApproveConfirm, setShowApproveConfirm] = useState(false);
 
-  const productsById = useMemo(
-    () => new Map(products.map((product) => [product.id, product])),
-    [products],
-  );
-  const warehousesById = useMemo(
-    () => new Map(warehouses.map((warehouse) => [warehouse.id, warehouse])),
-    [warehouses],
-  );
+  const productsById = useIndexById(products);
+  const warehousesById = useIndexById(warehouses);
 
-  const summary = useMemo(
-    () => summarizeCountSession(session),
-    [session],
-  );
+  const summary = useMemo(() => summarizeCountSession(session), [session]);
   const differences = differencesQuery.data ?? [];
   const differenceVarianceCount = differences.filter(
     (difference) => Number(difference.difference) !== 0,
@@ -115,8 +77,7 @@ export function ActiveInventoryCount({
         countItemColumnHelper.display({
           id: 'product',
           header: 'Product',
-          cell: ({ row }) =>
-            productLabel(productsById, row.original.productId),
+          cell: ({ row }) => productLabel(productsById, row.original.productId),
         }),
         countItemColumnHelper.display({
           id: 'snapshot',
@@ -141,9 +102,7 @@ export function ActiveInventoryCount({
           header: 'Difference',
           cell: ({ row }) => {
             const difference = itemDifference(row.original);
-            return difference === null
-              ? '—'
-              : formatSignedDecimal(difference);
+            return difference === null ? '—' : formatSignedDecimal(difference);
           },
         }),
         countItemColumnHelper.display({
@@ -204,16 +163,10 @@ export function ActiveInventoryCount({
       <section>
         <h2>{session.name}</h2>
         <dl>
-          <dt>Warehouse</dt>
-          <dd>{warehouseLabel(warehousesById, session.warehouseId)}</dd>
-          <dt>Status</dt>
-          <dd>{countingStatusLabel(session.status)}</dd>
-          <dt>Started</dt>
-          <dd>
-            <time dateTime={session.startedAt ?? session.createdAt}>
-              {formatCountDateTime(session.startedAt ?? session.createdAt)}
-            </time>
-          </dd>
+          <CountSessionSummary
+            session={session}
+            warehousesById={warehousesById}
+          />
           <dt>Progress</dt>
           <dd>
             {summary.recordedItems} of {summary.totalItems} items counted
@@ -230,8 +183,8 @@ export function ActiveInventoryCount({
               <section>
                 <h3>Approve inventory count</h3>
                 <p>
-                  This will post stock adjustments for{' '}
-                  {summary.varianceCount} item
+                  This will post stock adjustments for {summary.varianceCount}{' '}
+                  item
                   {summary.varianceCount === 1 ? '' : 's'} with a variance and
                   close the count. This action cannot be undone.
                 </p>
@@ -304,32 +257,7 @@ export function ActiveInventoryCount({
           </p>
         ) : (
           <>
-            <table>
-              <thead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th key={header.id} scope="col">
-                        {header.isPlaceholder ? null : (
-                          <table.FlexRender header={header} />
-                        )}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody>
-                {table.getRowModel().rows.map((row) => (
-                  <tr key={row.id}>
-                    {row.getAllCells().map((cell) => (
-                      <td key={cell.id}>
-                        <table.FlexRender cell={cell} />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable table={table} />
 
             {selectedItem && canWrite && (
               <RecordQuantityForm
@@ -374,8 +302,8 @@ export function ActiveInventoryCount({
           <>
             <p>
               {differences.length} counted item
-              {differences.length === 1 ? '' : 's'},{' '}
-              {differenceVarianceCount} with a variance.
+              {differences.length === 1 ? '' : 's'}, {differenceVarianceCount}{' '}
+              with a variance.
             </p>
             <table>
               <thead>

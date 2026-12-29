@@ -8,6 +8,10 @@ import {
 } from '@tanstack/react-table';
 import { useHasPermission } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { DataTable } from '@shared/ui/DataTable.js';
+import { getPageMeta, updatePageSearch } from '@shared/lib/search.js';
+import { PageSummary } from '@shared/ui/PageSummary.js';
+import { Pagination } from '@shared/ui/Pagination.js';
 import {
   categoriesQueryOptions,
   productsQueryOptions,
@@ -164,9 +168,11 @@ export function CatalogProducts({
   const categories = categoriesQuery.data ?? EMPTY_CATEGORIES;
   const products = productsQuery.data?.items ?? EMPTY_PRODUCTS;
   const total = productsQuery.data?.total ?? 0;
-  const page = filters.page ?? 1;
-  const limit = filters.limit ?? DEFAULT_PRODUCT_PAGE_SIZE;
-  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const { page, limit, totalPages } = getPageMeta(
+    filters,
+    total,
+    DEFAULT_PRODUCT_PAGE_SIZE,
+  );
   const hasFilters = Boolean(
     search.query || search.categoryId || search.availability,
   );
@@ -273,7 +279,7 @@ export function CatalogProducts({
             ]
           : []),
       ]),
-    [archivePending, archiveProduct, categoryNames, hasWrite],
+    [archivePending, archiveProduct, categoryNames, hasWrite, setFeedback],
   );
   const table = useTable({
     features: productTableFeatures,
@@ -282,13 +288,7 @@ export function CatalogProducts({
   });
 
   const goToPage = (nextPage: number) => {
-    const nextSearch: CatalogProductSearch = { ...search };
-    if (nextPage > 1) {
-      nextSearch.page = nextPage;
-    } else {
-      delete nextSearch.page;
-    }
-    onSearchChange(nextSearch);
+    onSearchChange(updatePageSearch(search, nextPage));
   };
 
   return (
@@ -326,56 +326,20 @@ export function CatalogProducts({
         )}
         {productsQuery.isSuccess && products.length > 0 && (
           <>
-            <p>
-              Showing {(page - 1) * limit + 1}-
-              {Math.min(page * limit, total)} of {total} products.
-            </p>
-            <table>
-              <thead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th key={header.id} scope="col">
-                        {header.isPlaceholder ? null : (
-                          <table.FlexRender header={header} />
-                        )}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody>
-                {table.getRowModel().rows.map((row) => (
-                  <tr key={row.id}>
-                    {row.getAllCells().map((cell) => (
-                      <td key={cell.id}>
-                        <table.FlexRender cell={cell} />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <PageSummary
+              page={page}
+              limit={limit}
+              total={total}
+              noun="products"
+            />
+            <DataTable table={table} />
 
-            <nav aria-label="Product pages">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => goToPage(page - 1)}
-              >
-                Previous page
-              </button>
-              <p>
-                Page {page} of {totalPages}
-              </p>
-              <button
-                type="button"
-                disabled={page >= totalPages}
-                onClick={() => goToPage(page + 1)}
-              >
-                Next page
-              </button>
-            </nav>
+            <Pagination
+              ariaLabel="Product pages"
+              page={page}
+              totalPages={totalPages}
+              onPageChange={goToPage}
+            />
           </>
         )}
         {archiveError && <p role="alert">{archiveError}</p>}

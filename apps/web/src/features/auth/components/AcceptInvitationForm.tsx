@@ -2,7 +2,7 @@ import { AcceptInvitationRequestSchema } from '@stockflow/contracts';
 import { useForm } from '@tanstack/react-form';
 import { useAcceptInvitationMutation } from '@auth/api/auth.queries.js';
 import { formatApiError } from '@shared/api/errors.js';
-import { formatAuthFieldError } from '../model/auth.forms.js';
+import { TextField } from '@shared/ui/FormFields.js';
 
 export interface AcceptInvitationFormProps {
   initialToken?: string;
@@ -59,25 +59,13 @@ export function AcceptInvitationForm({
     >
       <form.Field name="token">
         {(field) => (
-          <div>
-            <label htmlFor="accept-invitation-token">Invitation token</label>
-            <input
-              id="accept-invitation-token"
-              name="token"
-              type="text"
-              autoComplete="off"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors
-                  .map(formatAuthFieldError)
-                  .join(', ')}
-              </p>
-            )}
-          </div>
+          <TextField
+            id="accept-invitation-token"
+            name="token"
+            label="Invitation token"
+            field={field}
+            autoComplete="off"
+          />
         )}
       </form.Field>
 

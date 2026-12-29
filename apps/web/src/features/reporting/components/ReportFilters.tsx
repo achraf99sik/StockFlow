@@ -7,6 +7,11 @@ import {
 } from '@inventory/model/inventory.forms.js';
 import { formatApiError } from '@shared/api/errors.js';
 import {
+  FilterActions,
+  FilterInput,
+  FilterSelect,
+} from '@shared/ui/Filters.js';
+import {
   clearReportFiltersSearch,
   hasReportFilters,
   type ReportingSearch,
@@ -61,61 +66,48 @@ function ReportFilterForm({
         });
       }}
     >
-      <div>
-        <label htmlFor="report-filter-warehouse">Warehouse</label>
-        <select
-          id="report-filter-warehouse"
-          name="warehouseId"
-          value={draftWarehouseId}
-          onChange={(event) => setDraftWarehouseId(event.target.value)}
-        >
-          <option value="">All warehouses</option>
-          {warehouses.map((warehouse) => (
-            <option key={warehouse.id} value={warehouse.id}>
-              {warehouse.name} ({warehouse.code})
-            </option>
-          ))}
-        </select>
-      </div>
+      <FilterSelect
+        id="report-filter-warehouse"
+        name="warehouseId"
+        label="Warehouse"
+        value={draftWarehouseId}
+        onChange={setDraftWarehouseId}
+        placeholder="All warehouses"
+        options={warehouses.map((warehouse) => ({
+          value: warehouse.id,
+          label: `${warehouse.name} (${warehouse.code})`,
+        }))}
+      />
 
-      <div>
-        <label htmlFor="report-filter-from">From</label>
-        <input
-          id="report-filter-from"
-          name="from"
-          type="datetime-local"
-          value={draftFrom}
-          onChange={(event) => setDraftFrom(event.target.value)}
-        />
-      </div>
+      <FilterInput
+        id="report-filter-from"
+        name="from"
+        label="From"
+        type="datetime-local"
+        value={draftFrom}
+        onChange={setDraftFrom}
+      />
 
-      <div>
-        <label htmlFor="report-filter-to">To</label>
-        <input
-          id="report-filter-to"
-          name="to"
-          type="datetime-local"
-          value={draftTo}
-          onChange={(event) => setDraftTo(event.target.value)}
-        />
-      </div>
+      <FilterInput
+        id="report-filter-to"
+        name="to"
+        label="To"
+        type="datetime-local"
+        value={draftTo}
+        onChange={setDraftTo}
+      />
 
       {filterError && <p role="alert">{filterError}</p>}
-      <button type="submit">Apply filters</button>
-      {hasFilters && (
-        <button
-          type="button"
-          onClick={() => {
-            setDraftWarehouseId('');
-            setDraftFrom('');
-            setDraftTo('');
-            setFilterError(null);
-            onSearchChange(clearReportFiltersSearch(search));
-          }}
-        >
-          Clear filters
-        </button>
-      )}
+      <FilterActions
+        hasFilters={hasFilters}
+        onClear={() => {
+          setDraftWarehouseId('');
+          setDraftFrom('');
+          setDraftTo('');
+          setFilterError(null);
+          onSearchChange(clearReportFiltersSearch(search));
+        }}
+      />
     </form>
   );
 }
@@ -125,10 +117,7 @@ export interface ReportFiltersProps {
   onSearchChange: (search: ReportingSearch) => void;
 }
 
-export function ReportFilters({
-  search,
-  onSearchChange,
-}: ReportFiltersProps) {
+export function ReportFilters({ search, onSearchChange }: ReportFiltersProps) {
   const { warehouses, warehousesQuery } = useWarehouses();
   const hasFilters = hasReportFilters(search);
 

@@ -1,10 +1,8 @@
 import { useForm } from '@tanstack/react-form';
 import { useResetPasswordMutation } from '@auth/api/auth.queries.js';
 import { formatApiError } from '@shared/api/errors.js';
-import {
-  ResetPasswordFormSchema,
-  formatAuthFieldError,
-} from '../model/auth.forms.js';
+import { AuthTextFieldList } from './AuthTextFieldList.js';
+import { ResetPasswordFormSchema } from '../model/auth.forms.js';
 
 const fields: ReadonlyArray<{
   name: 'token' | 'password' | 'confirmPassword';
@@ -78,31 +76,11 @@ export function ResetPasswordForm({
         void form.handleSubmit();
       }}
     >
-      {fields.map(({ name, label, type, autoComplete }) => (
-        <form.Field key={name} name={name}>
-          {(field) => (
-            <div>
-              <label htmlFor={`reset-password-${name}`}>{label}</label>
-              <input
-                id={`reset-password-${name}`}
-                name={name}
-                type={type}
-                autoComplete={autoComplete}
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-              {field.state.meta.errors.length > 0 && (
-                <p role="alert">
-                  {field.state.meta.errors
-                    .map(formatAuthFieldError)
-                    .join(', ')}
-                </p>
-              )}
-            </div>
-          )}
-        </form.Field>
-      ))}
+      <AuthTextFieldList
+        form={form}
+        idPrefix="reset-password"
+        fields={fields}
+      />
 
       {serverError && <p role="alert">{serverError}</p>}
 

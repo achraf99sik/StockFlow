@@ -6,6 +6,7 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import { formatApiError } from '@shared/api/errors.js';
+import { DataTable } from '@shared/ui/DataTable.js';
 import {
   activeSessionsQueryOptions,
   useRevokeSessionMutation,
@@ -38,11 +39,7 @@ export function AccountSessions() {
           id: 'device',
           header: 'Device',
           cell: ({ row }) =>
-            row.original.deviceId ? (
-              <code>{row.original.deviceId}</code>
-            ) : (
-              '—'
-            ),
+            row.original.deviceId ? <code>{row.original.deviceId}</code> : '—',
         }),
         sessionColumnHelper.display({
           id: 'createdAt',
@@ -127,32 +124,7 @@ export function AccountSessions() {
         <p>No active sessions.</p>
       )}
       {sessionsQuery.isSuccess && sessions.length > 0 && (
-        <table>
-          <thead>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <th key={header.id} scope="col">
-                    {header.isPlaceholder ? null : (
-                      <table.FlexRender header={header} />
-                    )}
-                  </th>
-                ))}
-              </tr>
-            ))}
-          </thead>
-          <tbody>
-            {table.getRowModel().rows.map((row) => (
-              <tr key={row.id}>
-                {row.getAllCells().map((cell) => (
-                  <td key={cell.id}>
-                    <table.FlexRender cell={cell} />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable table={table} />
       )}
     </section>
   );

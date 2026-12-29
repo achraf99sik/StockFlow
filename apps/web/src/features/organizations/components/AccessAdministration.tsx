@@ -8,6 +8,7 @@ import {
   useSuspendMemberMutation,
 } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { FieldError, TextField } from '@shared/ui/FormFields.js';
 import { PERMISSION_CATALOG } from '../model/access-control.js';
 
 const AssignRoleFormSchema = z.object({
@@ -17,27 +18,12 @@ const AssignRoleFormSchema = z.object({
 
 const RolePermissionsFormSchema = z.object({
   roleId: z.uuid('Role ID must be a valid UUID.'),
-  permissionKeys: z
-    .array(z.string())
-    .min(1, 'Select at least one permission.'),
+  permissionKeys: z.array(z.string()).min(1, 'Select at least one permission.'),
 });
 
 const SuspendMemberFormSchema = z.object({
   memberId: z.uuid('Member ID must be a valid UUID.'),
 });
-
-function formatFieldError(error: unknown): string {
-  if (typeof error === 'string') return error;
-  if (
-    error &&
-    typeof error === 'object' &&
-    'message' in error &&
-    typeof error.message === 'string'
-  ) {
-    return error.message;
-  }
-  return 'Invalid value';
-}
 
 function AssignRoleForm() {
   const mutation = useAssignRoleMutation();
@@ -54,10 +40,7 @@ function AssignRoleForm() {
     },
   });
 
-  const serverError = formatApiError(
-    mutation.error,
-    'Failed to assign role.',
-  );
+  const serverError = formatApiError(mutation.error, 'Failed to assign role.');
 
   return (
     <form
@@ -70,43 +53,23 @@ function AssignRoleForm() {
     >
       <form.Field name="memberId">
         {(field) => (
-          <div>
-            <label htmlFor="assign-role-member-id">Member ID to assign</label>
-            <input
-              id="assign-role-member-id"
-              name="memberId"
-              type="text"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
+          <TextField
+            id="assign-role-member-id"
+            name="memberId"
+            label="Member ID to assign"
+            field={field}
+          />
         )}
       </form.Field>
 
       <form.Field name="roleId">
         {(field) => (
-          <div>
-            <label htmlFor="assign-role-role-id">Role ID to assign</label>
-            <input
-              id="assign-role-role-id"
-              name="roleId"
-              type="text"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
+          <TextField
+            id="assign-role-role-id"
+            name="roleId"
+            label="Role ID to assign"
+            field={field}
+          />
         )}
       </form.Field>
 
@@ -151,24 +114,12 @@ function RolePermissionsForm() {
     >
       <form.Field name="roleId">
         {(field) => (
-          <div>
-            <label htmlFor="role-permissions-role-id">
-              Role ID to configure
-            </label>
-            <input
-              id="role-permissions-role-id"
-              name="roleId"
-              type="text"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
+          <TextField
+            id="role-permissions-role-id"
+            name="roleId"
+            label="Role ID to configure"
+            field={field}
+          />
         )}
       </form.Field>
 
@@ -203,11 +154,7 @@ function RolePermissionsForm() {
                 </div>
               );
             })}
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
+            <FieldError errors={field.state.meta.errors} />
           </fieldset>
         )}
       </form.Field>
@@ -253,22 +200,12 @@ function SuspendMemberForm() {
     >
       <form.Field name="memberId">
         {(field) => (
-          <div>
-            <label htmlFor="suspend-member-id">Member ID to suspend</label>
-            <input
-              id="suspend-member-id"
-              name="memberId"
-              type="text"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
+          <TextField
+            id="suspend-member-id"
+            name="memberId"
+            label="Member ID to suspend"
+            field={field}
+          />
         )}
       </form.Field>
 
@@ -290,8 +227,8 @@ export function AccessAdministration() {
     <section>
       <h2>Access administration</h2>
       <p>
-        Assign roles, adjust role permissions, and suspend organization
-        members. Use the member and role UUIDs from your organization records.
+        Assign roles, adjust role permissions, and suspend organization members.
+        Use the member and role UUIDs from your organization records.
       </p>
 
       {!canManageRoles && !canManageMembers && (

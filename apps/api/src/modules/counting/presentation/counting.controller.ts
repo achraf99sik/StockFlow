@@ -15,7 +15,6 @@ import {
   HttpCode,
   HttpStatus,
   Post,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -26,6 +25,7 @@ import {
 import { JwtAuthGuard } from '@auth-rbac/infrastructure/auth/jwt-auth.guard.js';
 import { CurrentUser } from '@shared/http/current-user.decorator.js';
 import type { JwtAuthUser } from '@shared/http/auth-request.types.js';
+import { requireOrganizationContext } from '@shared/http/organization-context.js';
 import { StartInventoryCountUseCase } from '@counting/application/use-cases/start-inventory-count.use-case.js';
 import { RecordPhysicalQuantitiesUseCase } from '@counting/application/use-cases/record-physical-quantities.use-case.js';
 import { ReviewCountDifferencesUseCase } from '@counting/application/use-cases/review-count-differences.use-case.js';
@@ -63,10 +63,13 @@ export class CountingController {
     @ContractBody(StartInventoryCountRequestSchema)
     dto: StartInventoryCountRequest,
   ): Promise<CountingSessionDto> {
-    const session = await this.startCount.execute(this.requireContext(user), {
-      warehouseId: dto.warehouseId,
-      name: dto.name,
-    });
+    const session = await this.startCount.execute(
+      requireOrganizationContext(user),
+      {
+        warehouseId: dto.warehouseId,
+        name: dto.name,
+      },
+    );
     return toCountingSessionDto(session);
   }
 
@@ -80,7 +83,7 @@ export class CountingController {
     dto: RecordPhysicalQuantitiesRequest,
   ): Promise<CountingAttemptDto> {
     const attempt = await this.recordQuantities.execute(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       {
         sessionId,
         itemId: dto.itemId,
@@ -107,7 +110,7 @@ export class CountingController {
     @ContractUuidParam('sessionId', 'Count session') sessionId: string,
   ): Promise<CountingDifferenceDto[]> {
     const differences = await this.reviewDifferences.execute(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       sessionId,
     );
     return differences.map(toCountingDifferenceDto);
@@ -121,7 +124,7 @@ export class CountingController {
     @ContractUuidParam('sessionId', 'Count session') sessionId: string,
   ): Promise<CountingSessionDto> {
     const session = await this.approveCount.execute(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       sessionId,
     );
     return toCountingSessionDto(session);
@@ -137,7 +140,7 @@ export class CountingController {
     dto: CancelInventoryCountRequest,
   ): Promise<void> {
     await this.cancelCount.execute(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       sessionId,
       dto.reason,
     );
@@ -150,26 +153,14 @@ export class CountingController {
     @ContractQuery(ViewPreviousCountsQuerySchema)
     dto: ViewPreviousCountsQuery,
   ): Promise<CountingPageDto> {
-    const page = await this.previousCounts.execute(this.requireContext(user), {
-      warehouseId: dto.warehouseId,
-      page: dto.page ?? 1,
-      limit: dto.limit ?? 20,
-    });
+    const page = await this.previousCounts.execute(
+      requireOrganizationContext(user),
+      {
+        warehouseId: dto.warehouseId,
+        page: dto.page ?? 1,
+        limit: dto.limit ?? 20,
+      },
+    );
     return toCountingPageDto(page);
-  }
-
-  private requireContext(user: JwtAuthUser): {
-    organizationId: string;
-    memberId: string;
-  } {
-    if (!user.organizationId || !user.memberId) {
-      throw new UnauthorizedException(
-        'An active organization context is required',
-      );
-    }
-    return {
-      organizationId: user.organizationId,
-      memberId: user.memberId,
-    };
   }
 }

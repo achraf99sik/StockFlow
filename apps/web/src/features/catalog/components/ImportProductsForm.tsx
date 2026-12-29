@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { ImportProductsRequestSchema } from '@stockflow/contracts';
 import { useForm } from '@tanstack/react-form';
 import { formatApiError } from '@shared/api/errors.js';
+import { TextAreaField } from '@shared/ui/FormFields.js';
 import { useImportProductsMutation } from '../api/catalog.queries.js';
-import { formatFieldError } from '../model/catalog.forms.js';
 
 export function ImportProductsForm() {
   const importMutation = useImportProductsMutation();
@@ -44,8 +44,8 @@ export function ImportProductsForm() {
     <section>
       <h2>Import products</h2>
       <p>
-        Upload a CSV file or paste CSV content. Required columns: name and
-        sku. Optional columns: description, category, unit, and reorderLevel.
+        Upload a CSV file or paste CSV content. Required columns: name and sku.
+        Optional columns: description, category, unit, and reorderLevel.
       </p>
 
       <div>
@@ -87,22 +87,13 @@ export function ImportProductsForm() {
       >
         <form.Field name="csv">
           {(field) => (
-            <div>
-              <label htmlFor="catalog-import-csv">CSV content</label>
-              <textarea
-                id="catalog-import-csv"
-                name="csv"
-                rows={6}
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-              {field.state.meta.errors.length > 0 && (
-                <p role="alert">
-                  {field.state.meta.errors.map(formatFieldError).join(', ')}
-                </p>
-              )}
-            </div>
+            <TextAreaField
+              id="catalog-import-csv"
+              name="csv"
+              label="CSV content"
+              field={field}
+              rows={6}
+            />
           )}
         </form.Field>
 

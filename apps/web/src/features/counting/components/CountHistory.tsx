@@ -5,13 +5,24 @@ import {
   tableFeatures,
   useTable,
 } from '@tanstack/react-table';
-import { productUnitLabel } from '@catalog/model/catalog.forms.js';
+import {
+  productLabel,
+  productUnit,
+  warehouseLabel,
+} from '@catalog/model/catalog.labels.js';
 import type {
   CatalogProduct,
   CatalogWarehouse,
 } from '@catalog/api/catalog.queries.js';
 import { useStockReferenceData } from '@inventory/model/useStockReferenceData.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { useIndexById } from '@shared/lib/useIndexById.js';
+import { getPageMeta, updatePageSearch } from '@shared/lib/search.js';
+import { DataTable } from '@shared/ui/DataTable.js';
+import { FilterActions, FilterSelect } from '@shared/ui/Filters.js';
+import { PageSummary } from '@shared/ui/PageSummary.js';
+import { Pagination } from '@shared/ui/Pagination.js';
+import { TableHeader } from '@shared/ui/TableHeader.js';
 import {
   previousCountsQueryOptions,
   type CountingSession,
@@ -25,6 +36,7 @@ import {
   summarizeCountSession,
   type CountingItem,
 } from '../model/counting.forms.js';
+import { CountSessionSummary } from './CountSessionSummary.js';
 import {
   DEFAULT_COUNT_PAGE_SIZE,
   clearCountsSearch,
@@ -42,32 +54,6 @@ const EMPTY_SESSIONS: CountingSession[] = [];
 export interface CountHistoryProps {
   search: CountsSearch;
   onSearchChange: (search: CountsSearch) => void;
-}
-
-function productLabel(
-  productsById: ReadonlyMap<string, CatalogProduct>,
-  productId: string,
-): string {
-  const product = productsById.get(productId);
-  return product ? `${product.name} (${product.sku})` : `Product ${productId}`;
-}
-
-function productUnit(
-  productsById: ReadonlyMap<string, CatalogProduct>,
-  productId: string,
-): string {
-  const product = productsById.get(productId);
-  return product ? productUnitLabel(product.unit) : '';
-}
-
-function warehouseLabel(
-  warehousesById: ReadonlyMap<string, CatalogWarehouse>,
-  warehouseId: string,
-): string {
-  const warehouse = warehousesById.get(warehouseId);
-  return warehouse
-    ? `${warehouse.name} (${warehouse.code})`
-    : `Warehouse ${warehouseId}`;
 }
 
 interface HistoryFiltersProps {
@@ -97,35 +83,26 @@ function HistoryFilters({
         });
       }}
     >
-      <div>
-        <label htmlFor="count-history-warehouse">Warehouse</label>
-        <select
-          id="count-history-warehouse"
-          name="warehouseId"
-          value={draftWarehouseId}
-          onChange={(event) => setDraftWarehouseId(event.target.value)}
-        >
-          <option value="">All warehouses</option>
-          {warehouses.map((warehouse) => (
-            <option key={warehouse.id} value={warehouse.id}>
-              {warehouse.name} ({warehouse.code})
-            </option>
-          ))}
-        </select>
-      </div>
+      <FilterSelect
+        id="count-history-warehouse"
+        name="warehouseId"
+        label="Warehouse"
+        value={draftWarehouseId}
+        onChange={setDraftWarehouseId}
+        placeholder="All warehouses"
+        options={warehouses.map((warehouse) => ({
+          value: warehouse.id,
+          label: `${warehouse.name} (${warehouse.code})`,
+        }))}
+      />
 
-      <button type="submit">Apply filters</button>
-      {hasFilters && (
-        <button
-          type="button"
-          onClick={() => {
-            setDraftWarehouseId('');
-            onSearchChange(clearCountsSearch());
-          }}
-        >
-          Clear filters
-        </button>
-      )}
+      <FilterActions
+        hasFilters={hasFilters}
+        onClear={() => {
+          setDraftWarehouseId('');
+          onSearchChange(clearCountsSearch());
+        }}
+      />
     </form>
   );
 }
@@ -148,16 +125,10 @@ function CountDetails({
         Close details
       </button>
       <dl>
-        <dt>Warehouse</dt>
-        <dd>{warehouseLabel(warehousesById, session.warehouseId)}</dd>
-        <dt>Status</dt>
-        <dd>{countingStatusLabel(session.status)}</dd>
-        <dt>Started</dt>
-        <dd>
-          <time dateTime={session.startedAt ?? session.createdAt}>
-            {formatCountDateTime(session.startedAt ?? session.createdAt)}
-          </time>
-        </dd>
+        <CountSessionSummary
+          session={session}
+          warehousesById={warehousesById}
+        />
         <dt>Completed</dt>
         <dd>
           {session.completedAt ? (
@@ -190,15 +161,15 @@ function CountDetails({
         <p>This count had no items.</p>
       ) : (
         <table>
-          <thead>
-            <tr>
-              <th scope="col">Product</th>
-              <th scope="col">Snapshot</th>
-              <th scope="col">Counted</th>
-              <th scope="col">Difference</th>
-              <th scope="col">Attempts</th>
-            </tr>
-          </thead>
+          <TableHeader
+            columns={[
+              'Product',
+              'Snapshot',
+              'Counted',
+              'Difference',
+              'Attempts',
+            ]}
+          />
           <tbody>
             {session.items.map((item) => (
               <CountDetailItemRow
@@ -233,11 +204,11 @@ function CountDetailItemRow({
         {unit ? ` ${unit}` : ''}
       </td>
       <td>
-        {counted === null ? 'Not counted' : `${counted}${unit ? ` ${unit}` : ''}`}
+        {counted === null
+          ? 'Not counted'
+          : `${counted}${unit ? ` ${unit}` : ''}`}
       </td>
-      <td>
-        {difference === null ? '—' : formatSignedDecimal(difference)}
-      </td>
+      <td>{difference === null ? '—' : formatSignedDecimal(difference)}</td>
       <td>
         {item.attempts.length === 0 ? (
           'No count recorded'
@@ -273,19 +244,15 @@ export function CountHistory({ search, onSearchChange }: CountHistoryProps) {
 
   const sessions = previousQuery.data?.items ?? EMPTY_SESSIONS;
   const total = previousQuery.data?.total ?? 0;
-  const page = filters.page ?? 1;
-  const limit = filters.limit ?? DEFAULT_COUNT_PAGE_SIZE;
-  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const { page, limit, totalPages } = getPageMeta(
+    filters,
+    total,
+    DEFAULT_COUNT_PAGE_SIZE,
+  );
   const hasFilters = Boolean(search.warehouseId);
 
-  const productsById = useMemo(
-    () => new Map(products.map((product) => [product.id, product])),
-    [products],
-  );
-  const warehousesById = useMemo(
-    () => new Map(warehouses.map((warehouse) => [warehouse.id, warehouse])),
-    [warehouses],
-  );
+  const productsById = useIndexById(products);
+  const warehousesById = useIndexById(warehouses);
 
   const columns = useMemo(
     () =>
@@ -317,8 +284,7 @@ export function CountHistory({ search, onSearchChange }: CountHistoryProps) {
         countHistoryColumnHelper.display({
           id: 'variances',
           header: 'Variances',
-          cell: ({ row }) =>
-            summarizeCountSession(row.original).varianceCount,
+          cell: ({ row }) => summarizeCountSession(row.original).varianceCount,
         }),
         countHistoryColumnHelper.display({
           id: 'completed',
@@ -339,7 +305,7 @@ export function CountHistory({ search, onSearchChange }: CountHistoryProps) {
           ),
         }),
       ]),
-    [warehousesById],
+    [setSelectedSessionId, warehousesById],
   );
   const table = useTable({
     features: countHistoryTableFeatures,
@@ -352,14 +318,8 @@ export function CountHistory({ search, onSearchChange }: CountHistoryProps) {
   );
 
   const goToPage = (nextPage: number) => {
-    const nextSearch: CountsSearch = { ...search };
-    if (nextPage > 1) {
-      nextSearch.page = nextPage;
-    } else {
-      delete nextSearch.page;
-    }
     setSelectedSessionId(null);
-    onSearchChange(nextSearch);
+    onSearchChange(updatePageSearch(search, nextPage));
   };
 
   return (
@@ -398,56 +358,15 @@ export function CountHistory({ search, onSearchChange }: CountHistoryProps) {
       )}
       {previousQuery.isSuccess && sessions.length > 0 && (
         <>
-          <p>
-            Showing {(page - 1) * limit + 1}-{Math.min(page * limit, total)} of{' '}
-            {total} counts.
-          </p>
-          <table>
-            <thead>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <tr key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => (
-                    <th key={header.id} scope="col">
-                      {header.isPlaceholder ? null : (
-                        <table.FlexRender header={header} />
-                      )}
-                    </th>
-                  ))}
-                </tr>
-              ))}
-            </thead>
-            <tbody>
-              {table.getRowModel().rows.map((row) => (
-                <tr key={row.id}>
-                  {row.getAllCells().map((cell) => (
-                    <td key={cell.id}>
-                      <table.FlexRender cell={cell} />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <PageSummary page={page} limit={limit} total={total} noun="counts" />
+          <DataTable table={table} />
 
-          <nav aria-label="Previous count pages">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => goToPage(page - 1)}
-            >
-              Previous page
-            </button>
-            <p>
-              Page {page} of {totalPages}
-            </p>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => goToPage(page + 1)}
-            >
-              Next page
-            </button>
-          </nav>
+          <Pagination
+            ariaLabel="Previous count pages"
+            page={page}
+            totalPages={totalPages}
+            onPageChange={goToPage}
+          />
         </>
       )}
 

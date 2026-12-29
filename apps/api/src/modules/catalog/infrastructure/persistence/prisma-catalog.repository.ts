@@ -16,6 +16,7 @@ import {
   CatalogConflictError,
   CatalogNotFoundError,
 } from '@catalog/domain/errors/catalog-domain.errors.js';
+import { trimOptionalText } from '@shared/text/normalize.js';
 import { PrismaCatalogMapper } from './prisma-catalog.mapper.js';
 
 @Injectable()
@@ -28,12 +29,7 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
         data: {
           organizationId: input.organizationId,
           name: input.name.trim(),
-          description:
-            input.description === undefined
-              ? undefined
-              : input.description === null
-                ? null
-                : input.description.trim(),
+          description: trimOptionalText(input.description),
         },
       });
       return PrismaCatalogMapper.toCategory(row);
@@ -68,12 +64,7 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
         },
         data: {
           name: input.name?.trim(),
-          description:
-            input.description === undefined
-              ? undefined
-              : input.description === null
-                ? null
-                : input.description.trim(),
+          description: trimOptionalText(input.description),
         },
       });
       return PrismaCatalogMapper.toCategory(row);
@@ -186,12 +177,7 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
           categoryId: input.categoryId,
           sku: input.sku?.trim(),
           name: input.name?.trim(),
-          description:
-            input.description === undefined
-              ? undefined
-              : input.description === null
-                ? null
-                : input.description.trim(),
+          description: trimOptionalText(input.description),
           unit: input.unit,
           reorderLevel: input.reorderLevel,
           unitCost: input.unitCost,
@@ -343,10 +329,7 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
     return row ? PrismaCatalogMapper.toWarehouse(row) : null;
   }
 
-  async findActiveWarehouseById(
-    organizationId: string,
-    warehouseId: string,
-  ) {
+  async findActiveWarehouseById(organizationId: string, warehouseId: string) {
     const row = await this.prisma.warehouse.findFirst({
       where: {
         id: warehouseId,
@@ -382,12 +365,7 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
         data: {
           code: input.code?.trim(),
           name: input.name?.trim(),
-          description:
-            input.description === undefined
-              ? undefined
-              : input.description === null
-                ? null
-                : input.description.trim(),
+          description: trimOptionalText(input.description),
         },
       });
       return PrismaCatalogMapper.toWarehouse(row);

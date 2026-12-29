@@ -2,44 +2,35 @@ import type {
   CatalogProduct,
   CatalogWarehouse,
 } from '@catalog/api/catalog.queries.js';
+import { SelectField, type FormFieldState } from '@shared/ui/FormFields.js';
 
 export interface ProductSelectProps {
   id: string;
   name: string;
   label?: string;
-  value: string;
+  field: FormFieldState<string>;
   products: readonly CatalogProduct[];
-  onChange: (value: string) => void;
-  onBlur?: () => void;
 }
 
 export function ProductSelect({
   id,
   name,
   label = 'Product',
-  value,
+  field,
   products,
-  onChange,
-  onBlur,
 }: ProductSelectProps) {
   return (
-    <div>
-      <label htmlFor={id}>{label}</label>
-      <select
-        id={id}
-        name={name}
-        value={value}
-        onBlur={onBlur}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        <option value="">Select product</option>
-        {products.map((product) => (
-          <option key={product.id} value={product.id}>
-            {product.name} ({product.sku})
-          </option>
-        ))}
-      </select>
-    </div>
+    <SelectField
+      id={id}
+      name={name}
+      label={label}
+      field={field}
+      placeholder="Select product"
+      options={products.map((product) => ({
+        value: product.id,
+        label: `${product.name} (${product.sku})`,
+      }))}
+    />
   );
 }
 
@@ -47,38 +38,28 @@ export interface WarehouseSelectProps {
   id: string;
   name: string;
   label?: string;
-  value: string;
+  field: FormFieldState<string>;
   warehouses: readonly CatalogWarehouse[];
-  onChange: (value: string) => void;
-  onBlur?: () => void;
 }
 
 export function WarehouseSelect({
   id,
   name,
   label = 'Warehouse',
-  value,
+  field,
   warehouses,
-  onChange,
-  onBlur,
 }: WarehouseSelectProps) {
   return (
-    <div>
-      <label htmlFor={id}>{label}</label>
-      <select
-        id={id}
-        name={name}
-        value={value}
-        onBlur={onBlur}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        <option value="">Select warehouse</option>
-        {warehouses.map((warehouse) => (
-          <option key={warehouse.id} value={warehouse.id}>
-            {warehouse.name} ({warehouse.code})
-          </option>
-        ))}
-      </select>
-    </div>
+    <SelectField
+      id={id}
+      name={name}
+      label={label}
+      field={field}
+      placeholder="Select warehouse"
+      options={warehouses.map((warehouse) => ({
+        value: warehouse.id,
+        label: `${warehouse.name} (${warehouse.code})`,
+      }))}
+    />
   );
 }

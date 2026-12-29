@@ -8,9 +8,10 @@ import type {
   RefreshTokenPayload,
 } from '@auth-rbac/domain/ports/auth-token-service.port.js';
 import type { AccessTokenClaims } from '@auth-rbac/application/contracts/token-claims.js';
-
-const DEFAULT_ACCESS_TTL_SECONDS = 15 * 60;
-const DEFAULT_REFRESH_TTL_SECONDS = 30 * 24 * 60 * 60;
+import {
+  accessTtlSeconds,
+  refreshTtlSeconds,
+} from '@auth-rbac/application/token-ttl.js';
 
 function requiredSecret(name: string): string {
   const secret = process.env[name];
@@ -20,17 +21,6 @@ function requiredSecret(name: string): string {
   return secret;
 }
 
-function ttlSeconds(name: string, fallback: number): number {
-  const raw = process.env[name];
-  if (!raw) return fallback;
-
-  const parsed = Number(raw);
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    throw new Error(`${name} must be a positive integer`);
-  }
-  return parsed;
-}
-
 @Injectable()
 export class AuthTokenService implements AuthTokenServicePort {
   constructor(private readonly jwtService: JwtService) {}
@@ -38,10 +28,7 @@ export class AuthTokenService implements AuthTokenServicePort {
   issueAccessToken(input: AccessTokenInput): string {
     const iss = process.env.JWT_ISSUER ?? 'stockflow';
     const aud = process.env.JWT_AUDIENCE ?? 'stockflow-api';
-    const expiresIn = ttlSeconds(
-      'JWT_ACCESS_TTL_SECONDS',
-      DEFAULT_ACCESS_TTL_SECONDS,
-    );
+    const expiresIn = accessTtlSeconds();
 
     const payload: AccessTokenClaims = {
       sub: input.userId,
@@ -62,10 +49,7 @@ export class AuthTokenService implements AuthTokenServicePort {
   issueRefreshToken(input: RefreshTokenInput): string {
     const iss = process.env.JWT_ISSUER ?? 'stockflow';
     const aud = process.env.JWT_AUDIENCE ?? 'stockflow-api';
-    const expiresIn = ttlSeconds(
-      'JWT_REFRESH_TTL_SECONDS',
-      DEFAULT_REFRESH_TTL_SECONDS,
-    );
+    const expiresIn = refreshTtlSeconds();
 
     const payload: RefreshTokenPayload = {
       sub: input.userId,

@@ -18,6 +18,16 @@ import {
 } from '@counting/domain/errors/counting-domain.errors.js';
 import { PrismaCountingMapper } from './prisma-counting.mapper.js';
 
+const sessionItemsInclude = {
+  items: {
+    include: {
+      attempts: {
+        orderBy: { attemptNumber: 'asc' as const },
+      },
+    },
+  },
+} satisfies Prisma.InventorySessionInclude;
+
 @Injectable()
 export class PrismaCountingRepository implements CountingRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
@@ -82,13 +92,7 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
           },
         },
         include: {
-          items: {
-            include: {
-              attempts: {
-                orderBy: { attemptNumber: 'asc' },
-              },
-            },
-          },
+          ...sessionItemsInclude,
         },
       });
       if (!fullSession) {
@@ -108,13 +112,7 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
         organizationId,
       },
       include: {
-        items: {
-          include: {
-            attempts: {
-              orderBy: { attemptNumber: 'asc' },
-            },
-          },
-        },
+        ...sessionItemsInclude,
       },
     });
     return row ? PrismaCountingMapper.toSession(row) : null;
@@ -318,13 +316,7 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
           },
         },
         include: {
-          items: {
-            include: {
-              attempts: {
-                orderBy: { attemptNumber: 'asc' },
-              },
-            },
-          },
+          ...sessionItemsInclude,
         },
       });
       if (!fullSession) {
@@ -374,13 +366,7 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
       this.prisma.inventorySession.findMany({
         where,
         include: {
-          items: {
-            include: {
-              attempts: {
-                orderBy: { attemptNumber: 'asc' },
-              },
-            },
-          },
+          ...sessionItemsInclude,
         },
         orderBy: { createdAt: 'desc' },
         skip: (filter.page - 1) * filter.limit,

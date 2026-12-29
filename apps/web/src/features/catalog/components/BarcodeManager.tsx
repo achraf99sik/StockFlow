@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useHasPermission } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { formatDateTime } from '@shared/lib/format.js';
+import { TextField } from '@shared/ui/FormFields.js';
 import {
   barcodesQueryOptions,
   useCreateBarcodeMutation,
@@ -12,7 +13,6 @@ import {
 import {
   BarcodeFormSchema,
   buildCreateBarcodeBody,
-  formatFieldError,
 } from '../model/catalog.forms.js';
 
 export interface BarcodeManagerProps {
@@ -87,9 +87,7 @@ export function BarcodeManager({ productId }: BarcodeManagerProps) {
                       { productId, barcodeId: barcode.id },
                       {
                         onSuccess: () => {
-                          setFeedback(
-                            `Barcode "${barcode.barcode}" deleted.`,
-                          );
+                          setFeedback(`Barcode "${barcode.barcode}" deleted.`);
                         },
                       },
                     );
@@ -116,22 +114,12 @@ export function BarcodeManager({ productId }: BarcodeManagerProps) {
           <h3>Add barcode</h3>
           <form.Field name="barcode">
             {(field) => (
-              <div>
-                <label htmlFor="catalog-barcode">Barcode</label>
-                <input
-                  id="catalog-barcode"
-                  name="barcode"
-                  type="text"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                />
-                {field.state.meta.errors.length > 0 && (
-                  <p role="alert">
-                    {field.state.meta.errors.map(formatFieldError).join(', ')}
-                  </p>
-                )}
-              </div>
+              <TextField
+                id="catalog-barcode"
+                name="barcode"
+                label="Barcode"
+                field={field}
+              />
             )}
           </form.Field>
 

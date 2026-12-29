@@ -14,6 +14,10 @@ import {
   InventoryNotFoundError,
   InventoryValidationError,
 } from '@inventory/domain/errors/inventory-domain.errors.js';
+import {
+  findStockBalancePage,
+  stockBalanceWarehouseSelect,
+} from '@shared/prisma/inventory-query.js';
 import { PrismaInventoryMapper } from './prisma-inventory.mapper.js';
 
 interface InventoryEntryPayload {
@@ -155,41 +159,25 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
     if (filter.productId) where.productId = filter.productId;
     if (filter.warehouseId) where.warehouseId = filter.warehouseId;
 
-    const [rows, total] = await Promise.all([
-      this.prisma.stockBalance.findMany({
-        where,
-        include: {
-          product: {
-            select: {
-              sku: true,
-              name: true,
-              unit: true,
-              reorderLevel: true,
-            },
-          },
-          warehouse: {
-            select: {
-              code: true,
-              name: true,
-            },
+    return findStockBalancePage(this.prisma, {
+      where,
+      include: {
+        product: {
+          select: {
+            sku: true,
+            name: true,
+            unit: true,
+            reorderLevel: true,
           },
         },
-        orderBy: [
-          { warehouse: { name: 'asc' } },
-          { product: { name: 'asc' } },
-        ],
-        skip: (filter.page - 1) * filter.limit,
-        take: filter.limit,
-      }),
-      this.prisma.stockBalance.count({ where }),
-    ]);
-
-    return {
-      items: rows.map(PrismaInventoryMapper.toBalance),
-      total,
+        warehouse: {
+          select: stockBalanceWarehouseSelect,
+        },
+      },
       page: filter.page,
       limit: filter.limit,
-    };
+      map: PrismaInventoryMapper.toBalance,
+    });
   }
 
   async listMovementHistory(filter: ListMovementHistoryFilter) {
@@ -259,10 +247,7 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
           },
         },
       },
-      orderBy: [
-        { warehouse: { name: 'asc' } },
-        { product: { name: 'asc' } },
-      ],
+      orderBy: [{ warehouse: { name: 'asc' } }, { product: { name: 'asc' } }],
     });
 
     return rows
@@ -387,7 +372,9 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
   ): Promise<Prisma.Decimal> {
     const change = new Prisma.Decimal(delta);
     if (change.isZero()) {
-      throw new InventoryValidationError('Stock movement quantity cannot be zero.');
+      throw new InventoryValidationError(
+        'Stock movement quantity cannot be zero.',
+      );
     }
 
     if (change.isPositive()) {

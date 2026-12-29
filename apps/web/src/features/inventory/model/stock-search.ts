@@ -1,7 +1,4 @@
-import {
-  StockMovementTypeSchema,
-  UUIDSchema,
-} from '@stockflow/contracts';
+import { StockMovementTypeSchema, UUIDSchema } from '@stockflow/contracts';
 import { z } from 'zod';
 import type {
   MovementHistoryQuery,
@@ -10,26 +7,23 @@ import type {
 
 export const DEFAULT_STOCK_PAGE_SIZE = 20;
 
+const optionalUuid = UUIDSchema.optional().catch(undefined);
+const optionalPage = z.coerce.number().int().min(1).optional().catch(undefined);
+
 export const stockBalancesSearchSchema = z.object({
-  productId: UUIDSchema.optional().catch(undefined),
-  warehouseId: UUIDSchema.optional().catch(undefined),
-  page: z.coerce.number().int().min(1).optional().catch(undefined),
+  productId: optionalUuid,
+  warehouseId: optionalUuid,
+  page: optionalPage,
 });
 export type StockBalancesSearch = z.infer<typeof stockBalancesSearchSchema>;
 
 export const stockMovementsSearchSchema = z.object({
-  from: z.iso
-    .datetime({ offset: true })
-    .optional()
-    .catch(undefined),
-  to: z.iso
-    .datetime({ offset: true })
-    .optional()
-    .catch(undefined),
+  from: z.iso.datetime({ offset: true }).optional().catch(undefined),
+  to: z.iso.datetime({ offset: true }).optional().catch(undefined),
   type: StockMovementTypeSchema.optional().catch(undefined),
-  productId: UUIDSchema.optional().catch(undefined),
-  warehouseId: UUIDSchema.optional().catch(undefined),
-  page: z.coerce.number().int().min(1).optional().catch(undefined),
+  productId: optionalUuid,
+  warehouseId: optionalUuid,
+  page: optionalPage,
 });
 export type StockMovementsSearch = z.infer<typeof stockMovementsSearchSchema>;
 

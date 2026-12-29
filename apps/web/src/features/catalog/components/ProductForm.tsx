@@ -1,11 +1,18 @@
 import { useForm } from '@tanstack/react-form';
-import type { CatalogCategory, CatalogProduct } from '../api/catalog.queries.js';
+import {
+  NumberField,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from '@shared/ui/FormFields.js';
+import type {
+  CatalogCategory,
+  CatalogProduct,
+} from '../api/catalog.queries.js';
 import {
   PRODUCT_UNIT_OPTIONS,
   ProductFormSchema,
-  formatFieldError,
   generateSku,
-  type ProductFormUnit,
   type ProductFormValues,
 } from '../model/catalog.forms.js';
 
@@ -76,16 +83,12 @@ export function ProductForm({
     >
       <form.Field name="sku">
         {(field) => (
-          <div>
-            <label htmlFor={`${idPrefix}-sku`}>SKU</label>
-            <input
-              id={`${idPrefix}-sku`}
-              name="sku"
-              type="text"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
+          <TextField
+            id={`${idPrefix}-sku`}
+            name="sku"
+            label="SKU"
+            field={field}
+          >
             <button
               type="button"
               onClick={() => {
@@ -96,54 +99,29 @@ export function ProductForm({
             >
               Generate SKU
             </button>
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
+          </TextField>
         )}
       </form.Field>
 
       <form.Field name="name">
         {(field) => (
-          <div>
-            <label htmlFor={`${idPrefix}-name`}>Product name</label>
-            <input
-              id={`${idPrefix}-name`}
-              name="name"
-              type="text"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
+          <TextField
+            id={`${idPrefix}-name`}
+            name="name"
+            label="Product name"
+            field={field}
+          />
         )}
       </form.Field>
 
       <form.Field name="description">
         {(field) => (
-          <div>
-            <label htmlFor={`${idPrefix}-description`}>Description</label>
-            <textarea
-              id={`${idPrefix}-description`}
-              name="description"
-              rows={3}
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
+          <TextAreaField
+            id={`${idPrefix}-description`}
+            name="description"
+            label="Description"
+            field={field}
+          />
         )}
       </form.Field>
 
@@ -154,110 +132,58 @@ export function ProductForm({
             !categories.some((category) => category.id === field.state.value);
 
           return (
-            <div>
-              <label htmlFor={`${idPrefix}-category`}>Category</label>
-              <select
-                id={`${idPrefix}-category`}
-                name="categoryId"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              >
-                <option value="">No category</option>
-                {hasUnknownCategory && (
-                  <option value={field.state.value}>
-                    Current category
-                  </option>
-                )}
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-              {field.state.meta.errors.length > 0 && (
-                <p role="alert">
-                  {field.state.meta.errors.map(formatFieldError).join(', ')}
-                </p>
+            <SelectField
+              id={`${idPrefix}-category`}
+              name="categoryId"
+              label="Category"
+              field={field}
+              placeholder="No category"
+              options={categories.map((category) => ({
+                value: category.id,
+                label: category.name,
+              }))}
+            >
+              {hasUnknownCategory && (
+                <option value={field.state.value}>Current category</option>
               )}
-            </div>
+            </SelectField>
           );
         }}
       </form.Field>
 
       <form.Field name="unit">
         {(field) => (
-          <div>
-            <label htmlFor={`${idPrefix}-unit`}>Unit of measure</label>
-            <select
-              id={`${idPrefix}-unit`}
-              name="unit"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) =>
-                field.handleChange(event.target.value as ProductFormUnit)
-              }
-            >
-              {PRODUCT_UNIT_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
+          <SelectField
+            id={`${idPrefix}-unit`}
+            name="unit"
+            label="Unit of measure"
+            field={field}
+            options={PRODUCT_UNIT_OPTIONS}
+          />
         )}
       </form.Field>
 
       <form.Field name="reorderLevel">
         {(field) => (
-          <div>
-            <label htmlFor={`${idPrefix}-reorder-level`}>Reorder level</label>
-            <input
-              id={`${idPrefix}-reorder-level`}
-              name="reorderLevel"
-              type="number"
-              min="0"
-              step="0.001"
-              inputMode="decimal"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
+          <NumberField
+            id={`${idPrefix}-reorder-level`}
+            name="reorderLevel"
+            label="Reorder level"
+            field={field}
+            min="0"
+          />
         )}
       </form.Field>
 
       <form.Field name="unitCost">
         {(field) => (
-          <div>
-            <label htmlFor={`${idPrefix}-unit-cost`}>Unit cost</label>
-            <input
-              id={`${idPrefix}-unit-cost`}
-              name="unitCost"
-              type="number"
-              min="0"
-              step="0.001"
-              inputMode="decimal"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
+          <NumberField
+            id={`${idPrefix}-unit-cost`}
+            name="unitCost"
+            label="Unit cost"
+            field={field}
+            min="0"
+          />
         )}
       </form.Field>
 

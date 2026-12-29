@@ -80,20 +80,32 @@ function nullableOptionalNumber(label: string, options: NumberOptions = {}) {
   return numberSchema(label, options).nullable().optional();
 }
 
+function applyMin<
+  TSchema extends { min: (min: number, message?: string) => TSchema },
+>(
+  schema: TSchema,
+  label: string,
+  options: Pick<NumberOptions, 'min' | 'minMessage'>,
+): TSchema {
+  if (options.min === undefined) return schema;
+  return schema.min(
+    options.min,
+    options.minMessage ??
+      `${label} must be at least ${options.min.toLocaleString('en-US')}.`,
+  );
+}
+
 function optionalInt(
   label: string,
   options: Pick<NumberOptions, 'min' | 'minMessage'> = {},
 ) {
-  let schema = z
-    .number(`${label} must be a number.`)
-    .int(`${label} must be a whole number.`);
-  if (options.min !== undefined) {
-    schema = schema.min(
-      options.min,
-      options.minMessage ??
-        `${label} must be at least ${options.min.toLocaleString('en-US')}.`,
-    );
-  }
+  const schema = applyMin(
+    z
+      .number(`${label} must be a number.`)
+      .int(`${label} must be a whole number.`),
+    label,
+    options,
+  );
   return schema.optional();
 }
 
@@ -104,16 +116,13 @@ function optionalQueryInt(
     maxMessage?: string;
   } = {},
 ) {
-  let schema = z.coerce
-    .number(`${label} must be a number.`)
-    .int(`${label} must be a whole number.`);
-  if (options.min !== undefined) {
-    schema = schema.min(
-      options.min,
-      options.minMessage ??
-        `${label} must be at least ${options.min.toLocaleString('en-US')}.`,
-    );
-  }
+  let schema = applyMin(
+    z.coerce
+      .number(`${label} must be a number.`)
+      .int(`${label} must be a whole number.`),
+    label,
+    options,
+  );
   if (options.max !== undefined) {
     schema = schema.max(
       options.max,

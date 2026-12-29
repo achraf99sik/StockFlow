@@ -1,18 +1,5 @@
 import { z } from 'zod';
 
-export function formatAuthFieldError(error: unknown): string {
-  if (typeof error === 'string') return error;
-  if (
-    error &&
-    typeof error === 'object' &&
-    'message' in error &&
-    typeof error.message === 'string'
-  ) {
-    return error.message;
-  }
-  return 'Invalid value';
-}
-
 export function formatAuthDateTime(value: string | null | undefined): string {
   if (!value) return '—';
   const date = new Date(value);

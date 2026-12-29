@@ -8,7 +8,18 @@ import {
 import { useHasPermission } from '@auth/index.js';
 import { productUnitLabel } from '@catalog/model/catalog.forms.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { downloadCsv } from '@shared/lib/download.js';
 import { formatDateTime } from '@shared/lib/format.js';
+import { getPageMeta, updatePageSearch } from '@shared/lib/search.js';
+import { useIndexById } from '@shared/lib/useIndexById.js';
+import { DataTable } from '@shared/ui/DataTable.js';
+import {
+  FilterActions,
+  FilterInput,
+  FilterSelect,
+} from '@shared/ui/Filters.js';
+import { PageSummary } from '@shared/ui/PageSummary.js';
+import { Pagination } from '@shared/ui/Pagination.js';
 import {
   movementHistoryQueryOptions,
   useExportMovementsMutation,
@@ -50,18 +61,6 @@ function movementStatusLabel(movement: InventoryMovement): string {
   return 'Posted';
 }
 
-function downloadCsv(filename: string, content: string): void {
-  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
-
 interface MovementFiltersProps {
   search: StockMovementsSearch;
   products: ReturnType<typeof useStockReferenceData>['products'];
@@ -77,9 +76,7 @@ function MovementFilters({
   hasFilters,
   onSearchChange,
 }: MovementFiltersProps) {
-  const [draftFrom, setDraftFrom] = useState(
-    isoToDatetimeLocal(search.from),
-  );
+  const [draftFrom, setDraftFrom] = useState(isoToDatetimeLocal(search.from));
   const [draftTo, setDraftTo] = useState(isoToDatetimeLocal(search.to));
   const [draftType, setDraftType] = useState<StockMovementType | ''>(
     search.type ?? '',
@@ -105,97 +102,71 @@ function MovementFilters({
         });
       }}
     >
-      <div>
-        <label htmlFor="movement-filter-from">From</label>
-        <input
-          id="movement-filter-from"
-          name="from"
-          type="datetime-local"
-          value={draftFrom}
-          onChange={(event) => setDraftFrom(event.target.value)}
-        />
-      </div>
+      <FilterInput
+        id="movement-filter-from"
+        name="from"
+        label="From"
+        type="datetime-local"
+        value={draftFrom}
+        onChange={setDraftFrom}
+      />
 
-      <div>
-        <label htmlFor="movement-filter-to">To</label>
-        <input
-          id="movement-filter-to"
-          name="to"
-          type="datetime-local"
-          value={draftTo}
-          onChange={(event) => setDraftTo(event.target.value)}
-        />
-      </div>
+      <FilterInput
+        id="movement-filter-to"
+        name="to"
+        label="To"
+        type="datetime-local"
+        value={draftTo}
+        onChange={setDraftTo}
+      />
 
-      <div>
-        <label htmlFor="movement-filter-type">Movement type</label>
-        <select
-          id="movement-filter-type"
-          name="type"
-          value={draftType}
-          onChange={(event) =>
-            setDraftType(event.target.value as StockMovementType | '')
-          }
-        >
-          <option value="">All types</option>
-          {MOVEMENT_TYPE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      <FilterSelect
+        id="movement-filter-type"
+        name="type"
+        label="Movement type"
+        value={draftType}
+        onChange={(value) => setDraftType(value as StockMovementType | '')}
+        placeholder="All types"
+        options={MOVEMENT_TYPE_OPTIONS}
+      />
 
-      <div>
-        <label htmlFor="movement-filter-product">Product</label>
-        <select
-          id="movement-filter-product"
-          name="productId"
-          value={draftProductId}
-          onChange={(event) => setDraftProductId(event.target.value)}
-        >
-          <option value="">All products</option>
-          {products.map((product) => (
-            <option key={product.id} value={product.id}>
-              {product.name} ({product.sku})
-            </option>
-          ))}
-        </select>
-      </div>
+      <FilterSelect
+        id="movement-filter-product"
+        name="productId"
+        label="Product"
+        value={draftProductId}
+        onChange={setDraftProductId}
+        placeholder="All products"
+        options={products.map((product) => ({
+          value: product.id,
+          label: `${product.name} (${product.sku})`,
+        }))}
+      />
 
-      <div>
-        <label htmlFor="movement-filter-warehouse">Warehouse</label>
-        <select
-          id="movement-filter-warehouse"
-          name="warehouseId"
-          value={draftWarehouseId}
-          onChange={(event) => setDraftWarehouseId(event.target.value)}
-        >
-          <option value="">All warehouses</option>
-          {warehouses.map((warehouse) => (
-            <option key={warehouse.id} value={warehouse.id}>
-              {warehouse.name} ({warehouse.code})
-            </option>
-          ))}
-        </select>
-      </div>
+      <FilterSelect
+        id="movement-filter-warehouse"
+        name="warehouseId"
+        label="Warehouse"
+        value={draftWarehouseId}
+        onChange={setDraftWarehouseId}
+        placeholder="All warehouses"
+        options={warehouses.map((warehouse) => ({
+          value: warehouse.id,
+          label: `${warehouse.name} (${warehouse.code})`,
+        }))}
+      />
 
-      <button type="submit">Apply filters</button>
-      {hasFilters && (
-        <button
-          type="button"
-          onClick={() => {
-            setDraftFrom('');
-            setDraftTo('');
-            setDraftType('');
-            setDraftProductId('');
-            setDraftWarehouseId('');
-            onSearchChange(clearStockMovementsSearch());
-          }}
-        >
-          Clear filters
-        </button>
-      )}
+      <FilterActions
+        hasFilters={hasFilters}
+        onClear={() => {
+          setDraftFrom('');
+          setDraftTo('');
+          setDraftType('');
+          setDraftProductId('');
+          setDraftWarehouseId('');
+          onSearchChange(clearStockMovementsSearch());
+        }}
+      />
     </form>
   );
 }
@@ -217,25 +188,21 @@ export function StockMovements({
 
   const movements = movementsQuery.data?.items ?? EMPTY_MOVEMENTS;
   const total = movementsQuery.data?.total ?? 0;
-  const page = filters.page ?? 1;
-  const limit = filters.limit ?? DEFAULT_STOCK_PAGE_SIZE;
-  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const { page, limit, totalPages } = getPageMeta(
+    filters,
+    total,
+    DEFAULT_STOCK_PAGE_SIZE,
+  );
   const hasFilters = Boolean(
     search.from ||
-      search.to ||
-      search.type ||
-      search.productId ||
-      search.warehouseId,
+    search.to ||
+    search.type ||
+    search.productId ||
+    search.warehouseId,
   );
 
-  const productsById = useMemo(
-    () => new Map(products.map((product) => [product.id, product])),
-    [products],
-  );
-  const warehousesById = useMemo(
-    () => new Map(warehouses.map((warehouse) => [warehouse.id, warehouse])),
-    [warehouses],
-  );
+  const productsById = useIndexById(products);
+  const warehousesById = useIndexById(warehouses);
 
   const columns = useMemo(
     () =>
@@ -348,7 +315,13 @@ export function StockMovements({
             ]
           : []),
       ]),
-    [canReverse, productsById, warehousesById],
+    [
+      canReverse,
+      productsById,
+      setFeedback,
+      setSelectedMovementId,
+      warehousesById,
+    ],
   );
   const table = useTable({
     features: movementTableFeatures,
@@ -365,14 +338,8 @@ export function StockMovements({
   );
 
   const goToPage = (nextPage: number) => {
-    const nextSearch: StockMovementsSearch = { ...search };
-    if (nextPage > 1) {
-      nextSearch.page = nextPage;
-    } else {
-      delete nextSearch.page;
-    }
     setSelectedMovementId(null);
-    onSearchChange(nextSearch);
+    onSearchChange(updatePageSearch(search, nextPage));
   };
 
   return (
@@ -435,56 +402,20 @@ export function StockMovements({
         )}
         {movementsQuery.isSuccess && movements.length > 0 && (
           <>
-            <p>
-              Showing {(page - 1) * limit + 1}-
-              {Math.min(page * limit, total)} of {total} stock movements.
-            </p>
-            <table>
-              <thead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th key={header.id} scope="col">
-                        {header.isPlaceholder ? null : (
-                          <table.FlexRender header={header} />
-                        )}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody>
-                {table.getRowModel().rows.map((row) => (
-                  <tr key={row.id}>
-                    {row.getAllCells().map((cell) => (
-                      <td key={cell.id}>
-                        <table.FlexRender cell={cell} />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <PageSummary
+              page={page}
+              limit={limit}
+              total={total}
+              noun="stock movements"
+            />
+            <DataTable table={table} />
 
-            <nav aria-label="Movement history pages">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => goToPage(page - 1)}
-              >
-                Previous page
-              </button>
-              <p>
-                Page {page} of {totalPages}
-              </p>
-              <button
-                type="button"
-                disabled={page >= totalPages}
-                onClick={() => goToPage(page + 1)}
-              >
-                Next page
-              </button>
-            </nav>
+            <Pagination
+              ariaLabel="Movement history pages"
+              page={page}
+              totalPages={totalPages}
+              onPageChange={goToPage}
+            />
           </>
         )}
 

@@ -10,6 +10,11 @@ import { useHasPermission } from '@auth/index.js';
 import { productUnitLabel } from '@catalog/model/catalog.forms.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { formatDateTime } from '@shared/lib/format.js';
+import { getPageMeta, updatePageSearch } from '@shared/lib/search.js';
+import { DataTable } from '@shared/ui/DataTable.js';
+import { FilterActions, FilterSelect } from '@shared/ui/Filters.js';
+import { PageSummary } from '@shared/ui/PageSummary.js';
+import { Pagination } from '@shared/ui/Pagination.js';
 import {
   lowStockQueryOptions,
   stockBalancesQueryOptions,
@@ -66,61 +71,45 @@ function BalanceFilters({
         });
       }}
     >
-      <div>
-        <label htmlFor="stock-balance-product">Product</label>
-        <select
-          id="stock-balance-product"
-          name="productId"
-          value={draftProductId}
-          onChange={(event) => setDraftProductId(event.target.value)}
-        >
-          <option value="">All products</option>
-          {products.map((product) => (
-            <option key={product.id} value={product.id}>
-              {product.name} ({product.sku})
-            </option>
-          ))}
-        </select>
-      </div>
+      <FilterSelect
+        id="stock-balance-product"
+        name="productId"
+        label="Product"
+        value={draftProductId}
+        onChange={setDraftProductId}
+        placeholder="All products"
+        options={products.map((product) => ({
+          value: product.id,
+          label: `${product.name} (${product.sku})`,
+        }))}
+      />
 
-      <div>
-        <label htmlFor="stock-balance-warehouse">Warehouse</label>
-        <select
-          id="stock-balance-warehouse"
-          name="warehouseId"
-          value={draftWarehouseId}
-          onChange={(event) => setDraftWarehouseId(event.target.value)}
-        >
-          <option value="">All warehouses</option>
-          {warehouses.map((warehouse) => (
-            <option key={warehouse.id} value={warehouse.id}>
-              {warehouse.name} ({warehouse.code})
-            </option>
-          ))}
-        </select>
-      </div>
+      <FilterSelect
+        id="stock-balance-warehouse"
+        name="warehouseId"
+        label="Warehouse"
+        value={draftWarehouseId}
+        onChange={setDraftWarehouseId}
+        placeholder="All warehouses"
+        options={warehouses.map((warehouse) => ({
+          value: warehouse.id,
+          label: `${warehouse.name} (${warehouse.code})`,
+        }))}
+      />
 
-      <button type="submit">Apply filters</button>
-      {hasFilters && (
-        <button
-          type="button"
-          onClick={() => {
-            setDraftProductId('');
-            setDraftWarehouseId('');
-            onSearchChange(clearStockBalancesSearch());
-          }}
-        >
-          Clear filters
-        </button>
-      )}
+      <FilterActions
+        hasFilters={hasFilters}
+        onClear={() => {
+          setDraftProductId('');
+          setDraftWarehouseId('');
+          onSearchChange(clearStockBalancesSearch());
+        }}
+      />
     </form>
   );
 }
 
-export function StockBalances({
-  search,
-  onSearchChange,
-}: StockBalancesProps) {
+export function StockBalances({ search, onSearchChange }: StockBalancesProps) {
   const canReadCatalog = useHasPermission('catalog.read');
   const filters = stockBalancesSearchToQuery(search);
   const { products, warehouses, productsQuery, warehousesQuery } =
@@ -130,9 +119,11 @@ export function StockBalances({
 
   const balances = balancesQuery.data?.items ?? EMPTY_BALANCES;
   const total = balancesQuery.data?.total ?? 0;
-  const page = filters.page ?? 1;
-  const limit = filters.limit ?? DEFAULT_STOCK_PAGE_SIZE;
-  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const { page, limit, totalPages } = getPageMeta(
+    filters,
+    total,
+    DEFAULT_STOCK_PAGE_SIZE,
+  );
   const hasFilters = Boolean(search.productId || search.warehouseId);
 
   const columns = useMemo(
@@ -202,13 +193,7 @@ export function StockBalances({
   });
 
   const goToPage = (nextPage: number) => {
-    const nextSearch: StockBalancesSearch = { ...search };
-    if (nextPage > 1) {
-      nextSearch.page = nextPage;
-    } else {
-      delete nextSearch.page;
-    }
-    onSearchChange(nextSearch);
+    onSearchChange(updatePageSearch(search, nextPage));
   };
 
   return (
@@ -246,56 +231,20 @@ export function StockBalances({
         )}
         {balancesQuery.isSuccess && balances.length > 0 && (
           <>
-            <p>
-              Showing {(page - 1) * limit + 1}-
-              {Math.min(page * limit, total)} of {total} stock balances.
-            </p>
-            <table>
-              <thead>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th key={header.id} scope="col">
-                        {header.isPlaceholder ? null : (
-                          <table.FlexRender header={header} />
-                        )}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody>
-                {table.getRowModel().rows.map((row) => (
-                  <tr key={row.id}>
-                    {row.getAllCells().map((cell) => (
-                      <td key={cell.id}>
-                        <table.FlexRender cell={cell} />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <PageSummary
+              page={page}
+              limit={limit}
+              total={total}
+              noun="stock balances"
+            />
+            <DataTable table={table} />
 
-            <nav aria-label="Stock balance pages">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => goToPage(page - 1)}
-              >
-                Previous page
-              </button>
-              <p>
-                Page {page} of {totalPages}
-              </p>
-              <button
-                type="button"
-                disabled={page >= totalPages}
-                onClick={() => goToPage(page + 1)}
-              >
-                Next page
-              </button>
-            </nav>
+            <Pagination
+              ariaLabel="Stock balance pages"
+              page={page}
+              totalPages={totalPages}
+              onPageChange={goToPage}
+            />
           </>
         )}
       </section>

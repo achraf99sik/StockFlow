@@ -10,6 +10,7 @@ import {
   type CatalogActorContext,
 } from '@catalog/application/services/catalog-authorizer.js';
 import { CatalogNotFoundError } from '@catalog/domain/errors/catalog-domain.errors.js';
+import { trimOptionalText } from '@shared/text/normalize.js';
 
 interface CreateProductInput {
   categoryId?: string | null;
@@ -61,12 +62,7 @@ export class ManageProductsUseCase {
       categoryId: input.categoryId,
       sku: input.sku.trim(),
       name: input.name.trim(),
-      description:
-        input.description === undefined
-          ? undefined
-          : input.description === null
-            ? null
-            : input.description.trim(),
+      description: trimOptionalText(input.description),
       unit: input.unit,
       reorderLevel: input.reorderLevel,
       unitCost: input.unitCost,
@@ -109,12 +105,7 @@ export class ManageProductsUseCase {
       categoryId: input.categoryId,
       sku: input.sku?.trim(),
       name: input.name?.trim(),
-      description:
-        input.description === undefined
-          ? undefined
-          : input.description === null
-            ? null
-            : input.description.trim(),
+      description: trimOptionalText(input.description),
       unit: input.unit,
       reorderLevel: input.reorderLevel,
       unitCost: input.unitCost,

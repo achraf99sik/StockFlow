@@ -1,7 +1,7 @@
 import { useForm } from '@tanstack/react-form';
-import { formatFieldError } from '@catalog/model/catalog.forms.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { formatDateTime } from '@shared/lib/format.js';
+import { TextAreaField } from '@shared/ui/FormFields.js';
 import {
   useReverseStockMovementMutation,
   type InventoryMovement,
@@ -38,10 +38,7 @@ export function ReverseMovementForm({
       reverseMutation.mutate(
         {
           movementId: movement.id,
-          body: buildReverseStockMovementBody(
-            values,
-            createIdempotencyKey(),
-          ),
+          body: buildReverseStockMovementBody(values, createIdempotencyKey()),
         },
         { onSuccess },
       );
@@ -67,31 +64,19 @@ export function ReverseMovementForm({
       >
         <form.Field name="reason">
           {(field) => (
-            <div>
-              <label htmlFor="stock-reversal-reason">Reversal reason</label>
-              <textarea
-                id="stock-reversal-reason"
-                name="reason"
-                rows={3}
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-              {field.state.meta.errors.length > 0 && (
-                <p role="alert">
-                  {field.state.meta.errors.map(formatFieldError).join(', ')}
-                </p>
-              )}
-            </div>
+            <TextAreaField
+              id="stock-reversal-reason"
+              name="reason"
+              label="Reversal reason"
+              field={field}
+            />
           )}
         </form.Field>
 
         {serverError && <p role="alert">{serverError}</p>}
 
         <button type="submit" disabled={reverseMutation.isPending}>
-          {reverseMutation.isPending
-            ? 'Reversing...'
-            : 'Confirm reversal'}
+          {reverseMutation.isPending ? 'Reversing...' : 'Confirm reversal'}
         </button>
         <button
           type="button"

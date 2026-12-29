@@ -1,10 +1,18 @@
 import { useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
-import { formatFieldError } from '@catalog/model/catalog.forms.js';
 import { ADJUSTMENT_REASON_OPTIONS } from '@inventory/model/inventory.forms.js';
-import { ProductSelect, WarehouseSelect } from '@inventory/components/StockReferenceSelects.js';
+import {
+  ProductSelect,
+  WarehouseSelect,
+} from '@inventory/components/StockReferenceSelects.js';
 import { formatApiError } from '@shared/api/errors.js';
+import {
+  NumberField,
+  SelectField,
+  TextAreaField,
+  TextField,
+} from '@shared/ui/FormFields.js';
 import {
   localCachedDataQueryOptions,
   syncMetaQueryOptions,
@@ -26,9 +34,7 @@ export function OfflineMovementForm({
   organizationId,
 }: OfflineMovementFormProps) {
   const metaQuery = useQuery(syncMetaQueryOptions(organizationId));
-  const cachedDataQuery = useQuery(
-    localCachedDataQueryOptions(organizationId),
-  );
+  const cachedDataQuery = useQuery(localCachedDataQueryOptions(organizationId));
   const queueMutation = useQueueOfflineOperationMutation(organizationId);
   const [movementType, setMovementType] =
     useState<OfflineMovementType>('RECEIPT');
@@ -89,8 +95,8 @@ export function OfflineMovementForm({
       <h3>Record stock movement offline</h3>
       <p>
         Queue a stock movement in local IndexedDB storage. It combines with
-        previously cached products and warehouses and syncs when connectivity
-        is available.
+        previously cached products and warehouses and syncs when connectivity is
+        available.
       </p>
 
       {metaQuery.isPending && <p>Preparing local device...</p>}
@@ -120,52 +126,25 @@ export function OfflineMovementForm({
       >
         <form.Field name="type">
           {(field) => (
-            <div>
-              <label htmlFor="offline-movement-type">Movement type</label>
-              <select
-                id="offline-movement-type"
-                name="type"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => {
-                  const nextType = event.target
-                    .value as OfflineMovementType;
-                  field.handleChange(nextType);
-                  setMovementType(nextType);
-                }}
-              >
-                {OFFLINE_MOVEMENT_TYPE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              {field.state.meta.errors.length > 0 && (
-                <p role="alert">
-                  {field.state.meta.errors.map(formatFieldError).join(', ')}
-                </p>
-              )}
-            </div>
+            <SelectField
+              id="offline-movement-type"
+              name="type"
+              label="Movement type"
+              field={field}
+              options={OFFLINE_MOVEMENT_TYPE_OPTIONS}
+              onChange={setMovementType}
+            />
           )}
         </form.Field>
 
         <form.Field name="productId">
           {(field) => (
-            <div>
-              <ProductSelect
-                id="offline-movement-product"
-                name="productId"
-                value={field.state.value}
-                products={products}
-                onBlur={field.handleBlur}
-                onChange={(value) => field.handleChange(value)}
-              />
-              {field.state.meta.errors.length > 0 && (
-                <p role="alert">
-                  {field.state.meta.errors.map(formatFieldError).join(', ')}
-                </p>
-              )}
-            </div>
+            <ProductSelect
+              id="offline-movement-product"
+              name="productId"
+              field={field}
+              products={products}
+            />
           )}
         </form.Field>
 
@@ -173,192 +152,100 @@ export function OfflineMovementForm({
           <>
             <form.Field name="sourceWarehouseId">
               {(field) => (
-                <div>
-                  <WarehouseSelect
-                    id="offline-movement-source"
-                    name="sourceWarehouseId"
-                    label="Source warehouse"
-                    value={field.state.value}
-                    warehouses={warehouses}
-                    onBlur={field.handleBlur}
-                    onChange={(value) => field.handleChange(value)}
-                  />
-                  {field.state.meta.errors.length > 0 && (
-                    <p role="alert">
-                      {field.state.meta.errors
-                        .map(formatFieldError)
-                        .join(', ')}
-                    </p>
-                  )}
-                </div>
+                <WarehouseSelect
+                  id="offline-movement-source"
+                  name="sourceWarehouseId"
+                  label="Source warehouse"
+                  field={field}
+                  warehouses={warehouses}
+                />
               )}
             </form.Field>
 
             <form.Field name="destinationWarehouseId">
               {(field) => (
-                <div>
-                  <WarehouseSelect
-                    id="offline-movement-destination"
-                    name="destinationWarehouseId"
-                    label="Destination warehouse"
-                    value={field.state.value}
-                    warehouses={warehouses}
-                    onBlur={field.handleBlur}
-                    onChange={(value) => field.handleChange(value)}
-                  />
-                  {field.state.meta.errors.length > 0 && (
-                    <p role="alert">
-                      {field.state.meta.errors
-                        .map(formatFieldError)
-                        .join(', ')}
-                    </p>
-                  )}
-                </div>
+                <WarehouseSelect
+                  id="offline-movement-destination"
+                  name="destinationWarehouseId"
+                  label="Destination warehouse"
+                  field={field}
+                  warehouses={warehouses}
+                />
               )}
             </form.Field>
           </>
         ) : (
           <form.Field name="warehouseId">
             {(field) => (
-              <div>
-                <WarehouseSelect
-                  id="offline-movement-warehouse"
-                  name="warehouseId"
-                  value={field.state.value}
-                  warehouses={warehouses}
-                  onBlur={field.handleBlur}
-                  onChange={(value) => field.handleChange(value)}
-                />
-                {field.state.meta.errors.length > 0 && (
-                  <p role="alert">
-                    {field.state.meta.errors
-                      .map(formatFieldError)
-                      .join(', ')}
-                  </p>
-                )}
-              </div>
+              <WarehouseSelect
+                id="offline-movement-warehouse"
+                name="warehouseId"
+                field={field}
+                warehouses={warehouses}
+              />
             )}
           </form.Field>
         )}
 
         <form.Field name="quantity">
           {(field) => (
-            <div>
-              <label htmlFor="offline-movement-quantity">
-                {movementType === 'ADJUSTMENT'
-                  ? 'Quantity change'
-                  : 'Quantity'}
-              </label>
-              <input
-                id="offline-movement-quantity"
-                name="quantity"
-                type="number"
-                min={movementType === 'ADJUSTMENT' ? undefined : '0.001'}
-                step="0.001"
-                inputMode="decimal"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-              {field.state.meta.errors.length > 0 && (
-                <p role="alert">
-                  {field.state.meta.errors.map(formatFieldError).join(', ')}
-                </p>
-              )}
-            </div>
+            <NumberField
+              id="offline-movement-quantity"
+              name="quantity"
+              label={
+                movementType === 'ADJUSTMENT' ? 'Quantity change' : 'Quantity'
+              }
+              field={field}
+              min={movementType === 'ADJUSTMENT' ? undefined : '0.001'}
+            />
           )}
         </form.Field>
 
         {movementType === 'ADJUSTMENT' && (
           <form.Field name="reasonCode">
             {(field) => (
-              <div>
-                <label htmlFor="offline-movement-reason">Reason</label>
-                <select
-                  id="offline-movement-reason"
-                  name="reasonCode"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(event) => field.handleChange(event.target.value)}
-                >
-                  {ADJUSTMENT_REASON_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-                {field.state.meta.errors.length > 0 && (
-                  <p role="alert">
-                    {field.state.meta.errors
-                      .map(formatFieldError)
-                      .join(', ')}
-                  </p>
-                )}
-              </div>
+              <SelectField
+                id="offline-movement-reason"
+                name="reasonCode"
+                label="Reason"
+                field={field}
+                options={ADJUSTMENT_REASON_OPTIONS}
+              />
             )}
           </form.Field>
         )}
 
         <form.Field name="reference">
           {(field) => (
-            <div>
-              <label htmlFor="offline-movement-reference">Reference</label>
-              <input
-                id="offline-movement-reference"
-                name="reference"
-                type="text"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-              {field.state.meta.errors.length > 0 && (
-                <p role="alert">
-                  {field.state.meta.errors.map(formatFieldError).join(', ')}
-                </p>
-              )}
-            </div>
+            <TextField
+              id="offline-movement-reference"
+              name="reference"
+              label="Reference"
+              field={field}
+            />
           )}
         </form.Field>
 
         <form.Field name="notes">
           {(field) => (
-            <div>
-              <label htmlFor="offline-movement-notes">Notes</label>
-              <textarea
-                id="offline-movement-notes"
-                name="notes"
-                rows={3}
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-              {field.state.meta.errors.length > 0 && (
-                <p role="alert">
-                  {field.state.meta.errors.map(formatFieldError).join(', ')}
-                </p>
-              )}
-            </div>
+            <TextAreaField
+              id="offline-movement-notes"
+              name="notes"
+              label="Notes"
+              field={field}
+            />
           )}
         </form.Field>
 
         <form.Field name="occurredAt">
           {(field) => (
-            <div>
-              <label htmlFor="offline-movement-occurred-at">Occurred at</label>
-              <input
-                id="offline-movement-occurred-at"
-                name="occurredAt"
-                type="datetime-local"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-              {field.state.meta.errors.length > 0 && (
-                <p role="alert">
-                  {field.state.meta.errors.map(formatFieldError).join(', ')}
-                </p>
-              )}
-            </div>
+            <TextField
+              id="offline-movement-occurred-at"
+              name="occurredAt"
+              label="Occurred at"
+              field={field}
+              type="datetime-local"
+            />
           )}
         </form.Field>
 
@@ -366,9 +253,7 @@ export function OfflineMovementForm({
 
         <button
           type="submit"
-          disabled={
-            queueMutation.isPending || !meta || !referenceReady
-          }
+          disabled={queueMutation.isPending || !meta || !referenceReady}
         >
           {queueMutation.isPending
             ? 'Saving locally...'

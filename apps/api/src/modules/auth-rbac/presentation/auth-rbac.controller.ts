@@ -24,7 +24,6 @@ import {
   HttpStatus,
   Post,
   Put,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -50,6 +49,7 @@ import { LogOutUseCase } from '@auth-rbac/application/use-cases/log-out.use-case
 import { JwtAuthGuard } from '@auth-rbac/infrastructure/auth/jwt-auth.guard.js';
 import { CurrentUser } from '@shared/http/current-user.decorator.js';
 import type { JwtAuthUser } from '@shared/http/auth-request.types.js';
+import { requireOrganizationContext } from '@shared/http/organization-context.js';
 import { ManageActiveSessionsUseCase } from '@auth-rbac/application/use-cases/manage-active-sessions.use-case.js';
 import { AcceptInvitationUseCase } from '@auth-rbac/application/use-cases/accept-invitation.use-case.js';
 import { ManageRolesAndPermissionsUseCase } from '@auth-rbac/application/use-cases/manage-roles-and-permissions.use-case.js';
@@ -165,7 +165,7 @@ export class AuthRbacController {
     @ContractUuidParam('memberId', 'Member') memberId: string,
     @ContractBody(AssignRoleRequestSchema) dto: AssignRoleRequest,
   ): Promise<void> {
-    const context = this.requireOrganizationContext(user);
+    const context = requireOrganizationContext(user);
     await this.manageRolesUseCase.assignRole({
       organizationId: context.organizationId,
       actorMemberId: context.memberId,
@@ -183,7 +183,7 @@ export class AuthRbacController {
     @ContractBody(SetRolePermissionsRequestSchema)
     dto: SetRolePermissionsRequest,
   ): Promise<void> {
-    const context = this.requireOrganizationContext(user);
+    const context = requireOrganizationContext(user);
     await this.manageRolesUseCase.setRolePermissions({
       organizationId: context.organizationId,
       actorMemberId: context.memberId,
@@ -199,7 +199,7 @@ export class AuthRbacController {
     @CurrentUser() user: JwtAuthUser,
     @ContractUuidParam('memberId', 'Member') memberId: string,
   ): Promise<void> {
-    const context = this.requireOrganizationContext(user);
+    const context = requireOrganizationContext(user);
     await this.manageRolesUseCase.suspendMember({
       organizationId: context.organizationId,
       actorMemberId: context.memberId,
@@ -225,20 +225,5 @@ export class AuthRbacController {
       token: dto.token,
       password: dto.password,
     });
-  }
-
-  private requireOrganizationContext(user: JwtAuthUser): {
-    organizationId: string;
-    memberId: string;
-  } {
-    if (!user.organizationId || !user.memberId) {
-      throw new UnauthorizedException(
-        'An active organization context is required',
-      );
-    }
-    return {
-      organizationId: user.organizationId,
-      memberId: user.memberId,
-    };
   }
 }

@@ -1,7 +1,4 @@
-import {
-  ProductUnitSchema,
-  type InferSchema,
-} from '@stockflow/contracts';
+import { ProductUnitSchema, type InferSchema } from '@stockflow/contracts';
 import { z } from 'zod';
 import type {
   CreateCategoryBody,
@@ -33,22 +30,8 @@ export const PRODUCT_UNIT_OPTIONS: ReadonlyArray<{
 
 export function productUnitLabel(unit: string): string {
   return (
-    PRODUCT_UNIT_OPTIONS.find((option) => option.value === unit)?.label ??
-    unit
+    PRODUCT_UNIT_OPTIONS.find((option) => option.value === unit)?.label ?? unit
   );
-}
-
-export function formatFieldError(error: unknown): string {
-  if (typeof error === 'string') return error;
-  if (
-    error &&
-    typeof error === 'object' &&
-    'message' in error &&
-    typeof error.message === 'string'
-  ) {
-    return error.message;
-  }
-  return 'Invalid value';
 }
 
 const nonNegativeNumberOrEmpty = (label: string) =>
@@ -172,9 +155,9 @@ export function buildUpdateWarehouseBody(
   };
 }
 
-export function buildCreateBarcodeBody(
-  values: BarcodeFormValues,
-): { barcode: string } {
+export function buildCreateBarcodeBody(values: BarcodeFormValues): {
+  barcode: string;
+} {
   return { barcode: values.barcode.trim() };
 }
 

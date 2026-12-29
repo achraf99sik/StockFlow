@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
-import { formatFieldError } from '@catalog/model/catalog.forms.js';
 import { warehousesQueryOptions } from '@catalog/api/catalog.queries.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { SelectField, TextField } from '@shared/ui/FormFields.js';
 import {
   useStartInventoryCountMutation,
   type CountingSession,
@@ -78,50 +78,29 @@ export function StartCountForm({ onStarted }: StartCountFormProps) {
 
         <form.Field name="warehouseId">
           {(field) => (
-            <div>
-              <label htmlFor="count-start-warehouse">Warehouse</label>
-              <select
-                id="count-start-warehouse"
-                name="warehouseId"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              >
-                <option value="">Select warehouse</option>
-                {warehouses.map((warehouse) => (
-                  <option key={warehouse.id} value={warehouse.id}>
-                    {warehouse.name} ({warehouse.code})
-                  </option>
-                ))}
-              </select>
-              {field.state.meta.errors.length > 0 && (
-                <p role="alert">
-                  {field.state.meta.errors.map(formatFieldError).join(', ')}
-                </p>
-              )}
-            </div>
+            <SelectField
+              id="count-start-warehouse"
+              name="warehouseId"
+              label="Warehouse"
+              field={field}
+              placeholder="Select warehouse"
+              options={warehouses.map((warehouse) => ({
+                value: warehouse.id,
+                label: `${warehouse.name} (${warehouse.code})`,
+              }))}
+            />
           )}
         </form.Field>
 
         <form.Field name="name">
           {(field) => (
-            <div>
-              <label htmlFor="count-start-name">Count name</label>
-              <input
-                id="count-start-name"
-                name="name"
-                type="text"
-                maxLength={200}
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-              {field.state.meta.errors.length > 0 && (
-                <p role="alert">
-                  {field.state.meta.errors.map(formatFieldError).join(', ')}
-                </p>
-              )}
-            </div>
+            <TextField
+              id="count-start-name"
+              name="name"
+              label="Count name"
+              field={field}
+              maxLength={200}
+            />
           )}
         </form.Field>
 

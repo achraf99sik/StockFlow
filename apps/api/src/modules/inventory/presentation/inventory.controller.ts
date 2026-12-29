@@ -21,7 +21,6 @@ import {
   HttpCode,
   HttpStatus,
   Post,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -32,6 +31,7 @@ import {
 import { JwtAuthGuard } from '@auth-rbac/infrastructure/auth/jwt-auth.guard.js';
 import { CurrentUser } from '@shared/http/current-user.decorator.js';
 import type { JwtAuthUser } from '@shared/http/auth-request.types.js';
+import { requireOrganizationContext } from '@shared/http/organization-context.js';
 import { parseOptionalIsoDate } from '@shared/http/iso-date.js';
 import { RecordStockReceiptUseCase } from '@inventory/application/use-cases/record-stock-receipt.use-case.js';
 import { RecordStockIssueUseCase } from '@inventory/application/use-cases/record-stock-issue.use-case.js';
@@ -74,10 +74,13 @@ export class InventoryController {
     @ContractBody(RecordStockReceiptRequestSchema)
     dto: RecordStockReceiptRequest,
   ): Promise<InventoryMovementDto> {
-    const movement = await this.receipt.execute(this.requireContext(user), {
-      ...dto,
-      occurredAt: parseOptionalIsoDate(dto.occurredAt),
-    });
+    const movement = await this.receipt.execute(
+      requireOrganizationContext(user),
+      {
+        ...dto,
+        occurredAt: parseOptionalIsoDate(dto.occurredAt),
+      },
+    );
     return toInventoryMovementDto(movement);
   }
 
@@ -89,10 +92,13 @@ export class InventoryController {
     @ContractBody(RecordStockIssueRequestSchema)
     dto: RecordStockIssueRequest,
   ): Promise<InventoryMovementDto> {
-    const movement = await this.issue.execute(this.requireContext(user), {
-      ...dto,
-      occurredAt: parseOptionalIsoDate(dto.occurredAt),
-    });
+    const movement = await this.issue.execute(
+      requireOrganizationContext(user),
+      {
+        ...dto,
+        occurredAt: parseOptionalIsoDate(dto.occurredAt),
+      },
+    );
     return toInventoryMovementDto(movement);
   }
 
@@ -103,10 +109,13 @@ export class InventoryController {
     @CurrentUser() user: JwtAuthUser,
     @ContractBody(TransferStockRequestSchema) dto: TransferStockRequest,
   ): Promise<InventoryMovementDto> {
-    const movement = await this.transfer.execute(this.requireContext(user), {
-      ...dto,
-      occurredAt: parseOptionalIsoDate(dto.occurredAt),
-    });
+    const movement = await this.transfer.execute(
+      requireOrganizationContext(user),
+      {
+        ...dto,
+        occurredAt: parseOptionalIsoDate(dto.occurredAt),
+      },
+    );
     return toInventoryMovementDto(movement);
   }
 
@@ -117,10 +126,13 @@ export class InventoryController {
     @CurrentUser() user: JwtAuthUser,
     @ContractBody(AdjustStockRequestSchema) dto: AdjustStockRequest,
   ): Promise<InventoryMovementDto> {
-    const movement = await this.adjustment.execute(this.requireContext(user), {
-      ...dto,
-      occurredAt: parseOptionalIsoDate(dto.occurredAt),
-    });
+    const movement = await this.adjustment.execute(
+      requireOrganizationContext(user),
+      {
+        ...dto,
+        occurredAt: parseOptionalIsoDate(dto.occurredAt),
+      },
+    );
     return toInventoryMovementDto(movement);
   }
 
@@ -133,10 +145,13 @@ export class InventoryController {
     @ContractBody(ReverseStockMovementRequestSchema)
     dto: ReverseStockMovementRequest,
   ): Promise<InventoryMovementDto> {
-    const movement = await this.reversal.execute(this.requireContext(user), {
-      movementId,
-      ...dto,
-    });
+    const movement = await this.reversal.execute(
+      requireOrganizationContext(user),
+      {
+        movementId,
+        ...dto,
+      },
+    );
     return toInventoryMovementDto(movement);
   }
 
@@ -147,7 +162,7 @@ export class InventoryController {
     @ContractQuery(ViewStockBalancesQuerySchema)
     dto: ViewStockBalancesQuery,
   ): Promise<InventoryPageDto<InventoryStockBalanceDto>> {
-    const page = await this.balances.execute(this.requireContext(user), {
+    const page = await this.balances.execute(requireOrganizationContext(user), {
       productId: dto.productId,
       warehouseId: dto.warehouseId,
       page: dto.page ?? 1,
@@ -161,7 +176,9 @@ export class InventoryController {
   async listLowStock(
     @CurrentUser() user: JwtAuthUser,
   ): Promise<InventoryStockBalanceDto[]> {
-    const balances = await this.balances.lowStock(this.requireContext(user));
+    const balances = await this.balances.lowStock(
+      requireOrganizationContext(user),
+    );
     return balances.map(toInventoryStockBalanceDto);
   }
 
@@ -172,7 +189,7 @@ export class InventoryController {
     @ContractQuery(ViewMovementHistoryQuerySchema)
     dto: ViewMovementHistoryQuery,
   ): Promise<InventoryPageDto<InventoryMovementDto>> {
-    const page = await this.history.execute(this.requireContext(user), {
+    const page = await this.history.execute(requireOrganizationContext(user), {
       from: parseOptionalIsoDate(dto.from),
       to: parseOptionalIsoDate(dto.to),
       type: dto.type,
@@ -192,7 +209,7 @@ export class InventoryController {
     @ContractQuery(ViewMovementHistoryQuerySchema)
     dto: ViewMovementHistoryQuery,
   ): Promise<string> {
-    return this.exportHistory.execute(this.requireContext(user), {
+    return this.exportHistory.execute(requireOrganizationContext(user), {
       from: parseOptionalIsoDate(dto.from),
       to: parseOptionalIsoDate(dto.to),
       type: dto.type,
@@ -201,20 +218,5 @@ export class InventoryController {
       page: dto.page ?? 1,
       limit: dto.limit ?? 1000,
     });
-  }
-
-  private requireContext(user: JwtAuthUser): {
-    organizationId: string;
-    memberId: string;
-  } {
-    if (!user.organizationId || !user.memberId) {
-      throw new UnauthorizedException(
-        'An active organization context is required',
-      );
-    }
-    return {
-      organizationId: user.organizationId,
-      memberId: user.memberId,
-    };
   }
 }

@@ -1,10 +1,8 @@
 import { LoginRequestSchema } from '@stockflow/contracts';
 import { useForm } from '@tanstack/react-form';
-import {
-  useLoginMutation,
-  type LoginResult,
-} from '@auth/api/auth.queries.js';
+import { useLoginMutation, type LoginResult } from '@auth/api/auth.queries.js';
 import { formatApiError } from '@shared/api/errors';
+import { TextField } from '@shared/ui/FormFields.js';
 
 export interface LoginFormProps {
   onSuccess: (session: LoginResult) => void;
@@ -32,23 +30,14 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
       {(['email', 'password'] as const).map((name) => (
         <form.Field key={name} name={name}>
           {(field) => (
-            <div>
-              <label htmlFor={name}>{name === 'email' ? 'Email' : 'Password'}</label>
-              <input
-                id={name}
-                name={name}
-                type={name}
-                autoComplete={name === 'email' ? 'email' : 'current-password'}
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(e) => field.handleChange(e.target.value)}
-              />
-              {field.state.meta.errors.length > 0 && (
-                <p role="alert">
-                  {field.state.meta.errors.map((error) => error?.message).join(', ')}
-                </p>
-              )}
-            </div>
+            <TextField
+              id={name}
+              name={name}
+              label={name === 'email' ? 'Email' : 'Password'}
+              field={field}
+              type={name}
+              autoComplete={name === 'email' ? 'email' : 'current-password'}
+            />
           )}
         </form.Field>
       ))}

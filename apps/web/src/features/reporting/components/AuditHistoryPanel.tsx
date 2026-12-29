@@ -11,6 +11,11 @@ import {
   isoToDatetimeLocal,
 } from '@inventory/model/inventory.forms.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { getPageMeta } from '@shared/lib/search.js';
+import { DataTable } from '@shared/ui/DataTable.js';
+import { FilterActions, FilterInput } from '@shared/ui/Filters.js';
+import { PageSummary } from '@shared/ui/PageSummary.js';
+import { Pagination } from '@shared/ui/Pagination.js';
 import {
   auditHistoryQueryOptions,
   type AuditLog,
@@ -89,79 +94,63 @@ function AuditFilterForm({
         });
       }}
     >
-      <div>
-        <label htmlFor="audit-filter-member">Member ID</label>
-        <input
-          id="audit-filter-member"
-          name="memberId"
-          type="text"
-          value={draftMemberId}
-          onChange={(event) => setDraftMemberId(event.target.value)}
-        />
-      </div>
+      <FilterInput
+        id="audit-filter-member"
+        name="memberId"
+        label="Member ID"
+        value={draftMemberId}
+        onChange={setDraftMemberId}
+      />
 
-      <div>
-        <label htmlFor="audit-filter-action">Action</label>
-        <input
-          id="audit-filter-action"
-          name="action"
-          type="text"
-          value={draftAction}
-          onChange={(event) => setDraftAction(event.target.value)}
-        />
-      </div>
+      <FilterInput
+        id="audit-filter-action"
+        name="action"
+        label="Action"
+        value={draftAction}
+        onChange={setDraftAction}
+      />
 
-      <div>
-        <label htmlFor="audit-filter-entity-type">Entity type</label>
-        <input
-          id="audit-filter-entity-type"
-          name="entityType"
-          type="text"
-          value={draftEntityType}
-          onChange={(event) => setDraftEntityType(event.target.value)}
-        />
-      </div>
+      <FilterInput
+        id="audit-filter-entity-type"
+        name="entityType"
+        label="Entity type"
+        value={draftEntityType}
+        onChange={setDraftEntityType}
+      />
 
-      <div>
-        <label htmlFor="audit-filter-from">From</label>
-        <input
-          id="audit-filter-from"
-          name="from"
-          type="datetime-local"
-          value={draftFrom}
-          onChange={(event) => setDraftFrom(event.target.value)}
-        />
-      </div>
+      <FilterInput
+        id="audit-filter-from"
+        name="from"
+        label="From"
+        type="datetime-local"
+        value={draftFrom}
+        onChange={setDraftFrom}
+      />
 
-      <div>
-        <label htmlFor="audit-filter-to">To</label>
-        <input
-          id="audit-filter-to"
-          name="to"
-          type="datetime-local"
-          value={draftTo}
-          onChange={(event) => setDraftTo(event.target.value)}
-        />
-      </div>
+      <FilterInput
+        id="audit-filter-to"
+        name="to"
+        label="To"
+        type="datetime-local"
+        value={draftTo}
+        onChange={setDraftTo}
+      />
 
       {filterError && <p role="alert">{filterError}</p>}
-      <button type="submit">Apply audit filters</button>
-      {hasFilters && (
-        <button
-          type="button"
-          onClick={() => {
-            setDraftMemberId('');
-            setDraftAction('');
-            setDraftEntityType('');
-            setDraftFrom('');
-            setDraftTo('');
-            setFilterError(null);
-            onSearchChange(clearAuditFiltersSearch(search));
-          }}
-        >
-          Clear audit filters
-        </button>
-      )}
+      <FilterActions
+        submitLabel="Apply audit filters"
+        clearLabel="Clear audit filters"
+        hasFilters={hasFilters}
+        onClear={() => {
+          setDraftMemberId('');
+          setDraftAction('');
+          setDraftEntityType('');
+          setDraftFrom('');
+          setDraftTo('');
+          setFilterError(null);
+          onSearchChange(clearAuditFiltersSearch(search));
+        }}
+      />
     </form>
   );
 }
@@ -180,9 +169,11 @@ export function AuditHistoryPanel({
 
   const logs = auditQuery.data?.items ?? EMPTY_AUDIT_LOGS;
   const total = auditQuery.data?.total ?? 0;
-  const page = filters.page ?? 1;
-  const limit = filters.limit ?? DEFAULT_REPORT_PAGE_SIZE;
-  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const { page, limit, totalPages } = getPageMeta(
+    filters,
+    total,
+    DEFAULT_REPORT_PAGE_SIZE,
+  );
   const hasFilters = hasAuditFilters(search);
 
   const columns = useMemo(
@@ -286,10 +277,7 @@ export function AuditHistoryPanel({
       {auditQuery.isPending && <p>Loading audit history...</p>}
       {auditQuery.isError && (
         <p role="alert">
-          {formatApiError(
-            auditQuery.error,
-            'Failed to load audit history.',
-          )}
+          {formatApiError(auditQuery.error, 'Failed to load audit history.')}
         </p>
       )}
       {auditQuery.isSuccess && logs.length === 0 && (
@@ -297,56 +285,20 @@ export function AuditHistoryPanel({
       )}
       {auditQuery.isSuccess && logs.length > 0 && (
         <>
-          <p>
-            Showing {(page - 1) * limit + 1}-{Math.min(page * limit, total)} of{' '}
-            {total} audit entries.
-          </p>
-          <table>
-            <thead>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <tr key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => (
-                    <th key={header.id} scope="col">
-                      {header.isPlaceholder ? null : (
-                        <table.FlexRender header={header} />
-                      )}
-                    </th>
-                  ))}
-                </tr>
-              ))}
-            </thead>
-            <tbody>
-              {table.getRowModel().rows.map((row) => (
-                <tr key={row.id}>
-                  {row.getAllCells().map((cell) => (
-                    <td key={cell.id}>
-                      <table.FlexRender cell={cell} />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <PageSummary
+            page={page}
+            limit={limit}
+            total={total}
+            noun="audit entries"
+          />
+          <DataTable table={table} />
 
-          <nav aria-label="Audit history pages">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => goToPage(page - 1)}
-            >
-              Previous page
-            </button>
-            <p>
-              Page {page} of {totalPages}
-            </p>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => goToPage(page + 1)}
-            >
-              Next page
-            </button>
-          </nav>
+          <Pagination
+            ariaLabel="Audit history pages"
+            page={page}
+            totalPages={totalPages}
+            onPageChange={goToPage}
+          />
         </>
       )}
     </section>

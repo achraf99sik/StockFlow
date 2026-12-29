@@ -10,6 +10,8 @@ import type {
   CatalogWarehouse,
 } from '@catalog/api/catalog.queries.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { useIndexById } from '@shared/lib/useIndexById.js';
+import { DataTable } from '@shared/ui/DataTable.js';
 import {
   localCachedDataQueryOptions,
   localOperationsQueryOptions,
@@ -44,12 +46,8 @@ export function OfflineOperationsQueue({
   canWrite,
   online,
 }: OfflineOperationsQueueProps) {
-  const operationsQuery = useQuery(
-    localOperationsQueryOptions(organizationId),
-  );
-  const cachedDataQuery = useQuery(
-    localCachedDataQueryOptions(organizationId),
-  );
+  const operationsQuery = useQuery(localOperationsQueryOptions(organizationId));
+  const cachedDataQuery = useQuery(localCachedDataQueryOptions(organizationId));
   const {
     mutate: resolveMutation,
     isPending: isResolving,
@@ -61,18 +59,8 @@ export function OfflineOperationsQueue({
   const products = cachedDataQuery.data?.products ?? EMPTY_PRODUCTS;
   const warehouses = cachedDataQuery.data?.warehouses ?? EMPTY_WAREHOUSES;
 
-  const productsById = useMemo(
-    () => new Map<string, CatalogProduct>(
-      products.map((product) => [product.id, product]),
-    ),
-    [products],
-  );
-  const warehousesById = useMemo(
-    () => new Map<string, CatalogWarehouse>(
-      warehouses.map((warehouse) => [warehouse.id, warehouse]),
-    ),
-    [warehouses],
-  );
+  const productsById = useIndexById(products);
+  const warehousesById = useIndexById(warehouses);
 
   const resolveConflict = useCallback(
     (operationId: string, resolution: 'REJECTED' | 'RETRY') => {
@@ -225,9 +213,11 @@ export function OfflineOperationsQueue({
           conflicts requires synchronization write permission.
         </p>
       )}
-      {canWrite && !online && operations.some((op) => op.status === 'CONFLICT') && (
-        <p>Connect to the network before resolving conflicts.</p>
-      )}
+      {canWrite &&
+        !online &&
+        operations.some((op) => op.status === 'CONFLICT') && (
+          <p>Connect to the network before resolving conflicts.</p>
+        )}
       {feedback && <p role="status">{feedback}</p>}
       {resolveError && <p role="alert">{resolveError}</p>}
 
@@ -244,32 +234,7 @@ export function OfflineOperationsQueue({
         <p>No offline operations recorded yet.</p>
       )}
       {operationsQuery.isSuccess && operations.length > 0 && (
-        <table>
-          <thead>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <tr key={headerGroup.id}>
-                {headerGroup.headers.map((header) => (
-                  <th key={header.id} scope="col">
-                    {header.isPlaceholder ? null : (
-                      <table.FlexRender header={header} />
-                    )}
-                  </th>
-                ))}
-              </tr>
-            ))}
-          </thead>
-          <tbody>
-            {table.getRowModel().rows.map((row) => (
-              <tr key={row.id}>
-                {row.getAllCells().map((cell) => (
-                  <td key={cell.id}>
-                    <table.FlexRender cell={cell} />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable table={table} />
       )}
     </section>
   );

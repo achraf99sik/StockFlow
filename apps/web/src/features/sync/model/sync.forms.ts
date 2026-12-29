@@ -18,6 +18,7 @@ import { formatDateTime } from '@shared/lib/format.js';
 import {
   ADJUSTMENT_REASON_OPTIONS,
   datetimeLocalToIso,
+  movementMetadataShape,
 } from '@inventory/model/inventory.forms.js';
 
 export type SyncOperationStatus = InferSchema<typeof SyncStatusSchema>;
@@ -36,10 +37,7 @@ export type SyncOperationRequest = InferSchema<
 >;
 
 export type OfflineMovementType =
-  | 'RECEIPT'
-  | 'ISSUE'
-  | 'TRANSFER'
-  | 'ADJUSTMENT';
+  'RECEIPT' | 'ISSUE' | 'TRANSFER' | 'ADJUSTMENT';
 
 export interface LocalSyncOperation {
   operationId: string;
@@ -163,7 +161,10 @@ export function formatSyncDateTime(value: string | null | undefined): string {
 }
 
 export function createSyncUuid(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+  if (
+    typeof crypto !== 'undefined' &&
+    typeof crypto.randomUUID === 'function'
+  ) {
     return crypto.randomUUID();
   }
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
@@ -185,25 +186,6 @@ export function syncMetaKey(organizationId: string): string {
   return `device:${organizationId}`;
 }
 
-
-const offlineMovementMetadataShape = {
-  reference: z
-    .string()
-    .trim()
-    .max(255, 'Reference must be 255 characters or fewer.'),
-  notes: z
-    .string()
-    .trim()
-    .max(2000, 'Notes must be 2,000 characters or fewer.'),
-  occurredAt: z
-    .string()
-    .trim()
-    .refine(
-      (value) => value === '' || !Number.isNaN(Date.parse(value)),
-      'Occurred at must be a valid date and time.',
-    ),
-};
-
 export const OfflineStockMovementFormSchema = z
   .object({
     type: z.enum(
@@ -216,7 +198,7 @@ export const OfflineStockMovementFormSchema = z
     destinationWarehouseId: z.string(),
     quantity: z.string().trim().min(1, 'Quantity is required.'),
     reasonCode: z.string(),
-    ...offlineMovementMetadataShape,
+    ...movementMetadataShape,
   })
   .superRefine((values, ctx) => {
     const quantity = Number(values.quantity);
@@ -349,10 +331,7 @@ export function buildLocalSyncOperation(input: {
   createdAt?: string;
 }): LocalSyncOperation {
   const createdAt = input.createdAt ?? new Date().toISOString();
-  const payload = buildOfflineMovementPayload(
-    input.operationId,
-    input.values,
-  );
+  const payload = buildOfflineMovementPayload(input.operationId, input.values);
 
   return {
     operationId: input.operationId,
@@ -395,9 +374,7 @@ export function toSyncOperationRequest(
 }
 
 export function isPushableOperation(operation: LocalSyncOperation): boolean {
-  return (
-    operation.status === 'PENDING' || operation.status === 'RETRY'
-  );
+  return operation.status === 'PENDING' || operation.status === 'RETRY';
 }
 
 export function isFailedOperation(operation: LocalSyncOperation): boolean {
@@ -473,16 +450,14 @@ export function describeOfflineMovementPayload(
       stringField(payload, 'sourceWarehouseId'),
     )} → ${warehouseLabel(stringField(payload, 'destinationWarehouseId'))}`;
   } else {
-    locationLabel = warehouseLabel(
-      stringField(payload, 'warehouseId'),
-    );
+    locationLabel = warehouseLabel(stringField(payload, 'warehouseId'));
   }
 
   const reasonCode =
     type === 'ADJUSTMENT' ? stringField(payload, 'reasonCode') : null;
   const reasonLabel = reasonCode
-    ? ADJUSTMENT_REASON_OPTIONS.find((option) => option.value === reasonCode)
-        ?.label ?? reasonCode
+    ? (ADJUSTMENT_REASON_OPTIONS.find((option) => option.value === reasonCode)
+        ?.label ?? reasonCode)
     : null;
 
   return [
@@ -518,9 +493,7 @@ export function describeSyncChange(change: SyncChange): string {
   }
 
   const serialized = JSON.stringify(payload);
-  return serialized.length > 80
-    ? `${serialized.slice(0, 77)}...`
-    : serialized;
+  return serialized.length > 80 ? `${serialized.slice(0, 77)}...` : serialized;
 }
 
 export function formatChangePayload(

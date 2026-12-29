@@ -11,6 +11,7 @@ import {
   queryOptions,
   useMutation,
   useQueryClient,
+  type QueryClient,
 } from '@tanstack/react-query';
 import { api } from '@shared/api/index.js';
 
@@ -39,12 +40,8 @@ export type CreateProductBody = ApiBodyOf<
 export type UpdateProductBody = ApiBodyOf<
   typeof apiContract.catalog.updateProduct
 >;
-type CreateBarcodeBody = ApiBodyOf<
-  typeof apiContract.catalog.createBarcode
->;
-type ImportProductsBody = ApiBodyOf<
-  typeof apiContract.catalog.importProducts
->;
+type CreateBarcodeBody = ApiBodyOf<typeof apiContract.catalog.createBarcode>;
+type ImportProductsBody = ApiBodyOf<typeof apiContract.catalog.importProducts>;
 
 export const catalogKeys = {
   all: ['catalog'] as const,
@@ -181,9 +178,7 @@ export function useUpdateCategoryMutation() {
       queryClient.setQueryData(
         catalogKeys.categories(),
         (current: CatalogCategory[] | undefined) =>
-          current?.map((item) =>
-            item.id === category.id ? category : item,
-          ),
+          current?.map((item) => (item.id === category.id ? category : item)),
       );
     },
   });
@@ -235,10 +230,7 @@ export function useUpdateWarehouseMutation() {
         body,
       }),
     onSuccess: async (warehouse) => {
-      queryClient.setQueryData(
-        catalogKeys.warehouse(warehouse.id),
-        warehouse,
-      );
+      queryClient.setQueryData(catalogKeys.warehouse(warehouse.id), warehouse);
       await queryClient.invalidateQueries({
         queryKey: catalogKeys.warehouses(),
       });
@@ -326,6 +318,21 @@ export function useArchiveProductMutation() {
   });
 }
 
+async function invalidateBarcodeQueries(
+  queryClient: QueryClient,
+  productId: string,
+) {
+  await Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: catalogKeys.barcodes(productId),
+    }),
+    queryClient.invalidateQueries({
+      queryKey: catalogKeys.product(productId),
+    }),
+    invalidateProductLists(queryClient),
+  ]);
+}
+
 export function useCreateBarcodeMutation() {
   const queryClient = useQueryClient();
 
@@ -342,15 +349,7 @@ export function useCreateBarcodeMutation() {
         body,
       }),
     onSuccess: async (_barcode, { productId }) => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: catalogKeys.barcodes(productId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: catalogKeys.product(productId),
-        }),
-        invalidateProductLists(queryClient),
-      ]);
+      await invalidateBarcodeQueries(queryClient, productId);
     },
   });
 }
@@ -370,15 +369,7 @@ export function useDeleteBarcodeMutation() {
         params: { productId, barcodeId },
       }),
     onSuccess: async (_result, { productId }) => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: catalogKeys.barcodes(productId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: catalogKeys.product(productId),
-        }),
-        invalidateProductLists(queryClient),
-      ]);
+      await invalidateBarcodeQueries(queryClient, productId);
     },
   });
 }

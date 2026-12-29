@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { useForm } from '@tanstack/react-form';
-import { formatFieldError } from '@catalog/model/catalog.forms.js';
 import { formatApiError } from '@shared/api/errors.js';
+import {
+  NumberField,
+  TextAreaField,
+  TextField,
+} from '@shared/ui/FormFields.js';
 import {
   useRecordIssueMutation,
   useRecordReceiptMutation,
@@ -69,128 +73,69 @@ function SingleLocationMovementForm({
 
       <form.Field name="productId">
         {(field) => (
-          <div>
-            <ProductSelect
-              id={`${idPrefix}-product`}
-              name="productId"
-              value={field.state.value}
-              products={products}
-              onBlur={field.handleBlur}
-              onChange={(value) => field.handleChange(value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
+          <ProductSelect
+            id={`${idPrefix}-product`}
+            name="productId"
+            field={field}
+            products={products}
+          />
         )}
       </form.Field>
 
       <form.Field name="warehouseId">
         {(field) => (
-          <div>
-            <WarehouseSelect
-              id={`${idPrefix}-warehouse`}
-              name="warehouseId"
-              value={field.state.value}
-              warehouses={warehouses}
-              onBlur={field.handleBlur}
-              onChange={(value) => field.handleChange(value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
+          <WarehouseSelect
+            id={`${idPrefix}-warehouse`}
+            name="warehouseId"
+            field={field}
+            warehouses={warehouses}
+          />
         )}
       </form.Field>
 
       <form.Field name="quantity">
         {(field) => (
-          <div>
-            <label htmlFor={`${idPrefix}-quantity`}>Quantity</label>
-            <input
-              id={`${idPrefix}-quantity`}
-              name="quantity"
-              type="number"
-              min="0.001"
-              step="0.001"
-              inputMode="decimal"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
+          <NumberField
+            id={`${idPrefix}-quantity`}
+            name="quantity"
+            label="Quantity"
+            field={field}
+            min="0.001"
+          />
         )}
       </form.Field>
 
       <form.Field name="reference">
         {(field) => (
-          <div>
-            <label htmlFor={`${idPrefix}-reference`}>Reference</label>
-            <input
-              id={`${idPrefix}-reference`}
-              name="reference"
-              type="text"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
+          <TextField
+            id={`${idPrefix}-reference`}
+            name="reference"
+            label="Reference"
+            field={field}
+          />
         )}
       </form.Field>
 
       <form.Field name="notes">
         {(field) => (
-          <div>
-            <label htmlFor={`${idPrefix}-notes`}>Notes</label>
-            <textarea
-              id={`${idPrefix}-notes`}
-              name="notes"
-              rows={3}
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
+          <TextAreaField
+            id={`${idPrefix}-notes`}
+            name="notes"
+            label="Notes"
+            field={field}
+          />
         )}
       </form.Field>
 
       <form.Field name="occurredAt">
         {(field) => (
-          <div>
-            <label htmlFor={`${idPrefix}-occurred-at`}>Occurred at</label>
-            <input
-              id={`${idPrefix}-occurred-at`}
-              name="occurredAt"
-              type="datetime-local"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
+          <TextField
+            id={`${idPrefix}-occurred-at`}
+            name="occurredAt"
+            label="Occurred at"
+            field={field}
+            type="datetime-local"
+          />
         )}
       </form.Field>
 
@@ -203,102 +148,153 @@ function SingleLocationMovementForm({
   );
 }
 
-export function StockReceiptForm() {
-  const receiptMutation = useRecordReceiptMutation();
-  const { products, warehouses, productsQuery, warehousesQuery } =
-    useStockReferenceData();
-  const [formVersion, setFormVersion] = useState(0);
-  const [feedback, setFeedback] = useState<string | null>(null);
+interface SingleLocationMovementSectionProps extends Omit<
+  SingleLocationMovementFormProps,
+  'referenceLoading'
+> {
+  title: string;
+  description: string;
+  feedback: string | null;
+  formVersion: number;
+  referenceLoading: boolean;
+}
 
-  const referenceError = productsQuery.isError || warehousesQuery.isError
-    ? formatApiError(
-        productsQuery.error ?? warehousesQuery.error,
-        'Failed to load products and warehouses.',
-      )
-    : null;
-
+function SingleLocationMovementSection({
+  title,
+  description,
+  feedback,
+  formVersion,
+  ...formProps
+}: SingleLocationMovementSectionProps) {
   return (
     <section>
-      <h2>Record receipt</h2>
-      <p>Increase warehouse stock when incoming goods are received.</p>
+      <h2>{title}</h2>
+      <p>{description}</p>
       {feedback && <p role="status">{feedback}</p>}
       <SingleLocationMovementForm
-        key={`receipt-${formVersion}`}
-        idPrefix="stock-receipt"
-        submitLabel="Record receipt"
-        pendingLabel="Recording..."
-        isPending={receiptMutation.isPending}
-        serverError={formatApiError(
-          receiptMutation.error,
-          'Failed to record receipt.',
-        )}
-        referenceLoading={productsQuery.isPending || warehousesQuery.isPending}
-        referenceError={referenceError}
-        products={products}
-        warehouses={warehouses}
-        onSubmit={(values) => {
-          setFeedback(null);
-          receiptMutation.mutate(
-            buildRecordReceiptBody(values, createIdempotencyKey()),
-            {
-              onSuccess: () => {
-                setFeedback('Receipt recorded.');
-                setFormVersion((version) => version + 1);
-              },
-            },
-          );
-        }}
+        key={`${formProps.idPrefix}-${formVersion}`}
+        {...formProps}
       />
     </section>
   );
 }
 
-export function StockIssueForm() {
-  const issueMutation = useRecordIssueMutation();
+function useSingleLocationReferenceState() {
   const { products, warehouses, productsQuery, warehousesQuery } =
     useStockReferenceData();
   const [formVersion, setFormVersion] = useState(0);
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  const referenceError = productsQuery.isError || warehousesQuery.isError
-    ? formatApiError(
-        productsQuery.error ?? warehousesQuery.error,
-        'Failed to load products and warehouses.',
-      )
-    : null;
+  const referenceError =
+    productsQuery.isError || warehousesQuery.isError
+      ? formatApiError(
+          productsQuery.error ?? warehousesQuery.error,
+          'Failed to load products and warehouses.',
+        )
+      : null;
+
+  return {
+    products,
+    warehouses,
+    formVersion,
+    feedback,
+    setFeedback,
+    incrementFormVersion: () => setFormVersion((version) => version + 1),
+    referenceLoading: productsQuery.isPending || warehousesQuery.isPending,
+    referenceError,
+  };
+}
+
+export function StockReceiptForm() {
+  const receiptMutation = useRecordReceiptMutation();
+  const {
+    products,
+    warehouses,
+    formVersion,
+    feedback,
+    setFeedback,
+    incrementFormVersion,
+    referenceLoading,
+    referenceError,
+  } = useSingleLocationReferenceState();
 
   return (
-    <section>
-      <h2>Record issue</h2>
-      <p>Decrease warehouse stock when goods leave a warehouse.</p>
-      {feedback && <p role="status">{feedback}</p>}
-      <SingleLocationMovementForm
-        key={`issue-${formVersion}`}
-        idPrefix="stock-issue"
-        submitLabel="Record issue"
-        pendingLabel="Recording..."
-        isPending={issueMutation.isPending}
-        serverError={formatApiError(
-          issueMutation.error,
-          'Failed to record issue.',
-        )}
-        referenceLoading={productsQuery.isPending || warehousesQuery.isPending}
-        referenceError={referenceError}
-        products={products}
-        warehouses={warehouses}
-        onSubmit={(values) => {
-          setFeedback(null);
-          issueMutation.mutate(
-            buildRecordIssueBody(values, createIdempotencyKey()),
-            {
-              onSuccess: () => {
-                setFeedback('Issue recorded.');
-                setFormVersion((version) => version + 1);
-              },
+    <SingleLocationMovementSection
+      title="Record receipt"
+      description="Increase warehouse stock when incoming goods are received."
+      idPrefix="stock-receipt"
+      submitLabel="Record receipt"
+      pendingLabel="Recording..."
+      isPending={receiptMutation.isPending}
+      serverError={formatApiError(
+        receiptMutation.error,
+        'Failed to record receipt.',
+      )}
+      feedback={feedback}
+      formVersion={formVersion}
+      referenceLoading={referenceLoading}
+      referenceError={referenceError}
+      products={products}
+      warehouses={warehouses}
+      onSubmit={(values) => {
+        setFeedback(null);
+        receiptMutation.mutate(
+          buildRecordReceiptBody(values, createIdempotencyKey()),
+          {
+            onSuccess: () => {
+              setFeedback('Receipt recorded.');
+              incrementFormVersion();
             },
-          );
-        }}
-      />
-    </section>
+          },
+        );
+      }}
+    />
+  );
+}
+
+export function StockIssueForm() {
+  const issueMutation = useRecordIssueMutation();
+  const {
+    products,
+    warehouses,
+    formVersion,
+    feedback,
+    setFeedback,
+    incrementFormVersion,
+    referenceLoading,
+    referenceError,
+  } = useSingleLocationReferenceState();
+
+  return (
+    <SingleLocationMovementSection
+      title="Record issue"
+      description="Decrease warehouse stock when goods leave a warehouse."
+      idPrefix="stock-issue"
+      submitLabel="Record issue"
+      pendingLabel="Recording..."
+      isPending={issueMutation.isPending}
+      serverError={formatApiError(
+        issueMutation.error,
+        'Failed to record issue.',
+      )}
+      feedback={feedback}
+      formVersion={formVersion}
+      referenceLoading={referenceLoading}
+      referenceError={referenceError}
+      products={products}
+      warehouses={warehouses}
+      onSubmit={(values) => {
+        setFeedback(null);
+        issueMutation.mutate(
+          buildRecordIssueBody(values, createIdempotencyKey()),
+          {
+            onSuccess: () => {
+              setFeedback('Issue recorded.');
+              incrementFormVersion();
+            },
+          },
+        );
+      }}
+    />
   );
 }

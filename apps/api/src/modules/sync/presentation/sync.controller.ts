@@ -18,7 +18,6 @@ import {
   HttpCode,
   HttpStatus,
   Post,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -29,6 +28,7 @@ import {
 import { JwtAuthGuard } from '@auth-rbac/infrastructure/auth/jwt-auth.guard.js';
 import { CurrentUser } from '@shared/http/current-user.decorator.js';
 import type { JwtAuthUser } from '@shared/http/auth-request.types.js';
+import { requireOrganizationContext } from '@shared/http/organization-context.js';
 import { parseOptionalIsoDate } from '@shared/http/iso-date.js';
 import { AccessCachedDataUseCase } from '@sync/application/use-cases/access-cached-data.use-case.js';
 import { RecordOfflineOperationsUseCase } from '@sync/application/use-cases/record-offline-operations.use-case.js';
@@ -71,7 +71,9 @@ export class SyncController {
   async cached(
     @CurrentUser() user: JwtAuthUser,
   ): Promise<CachedDataResponseDto> {
-    const data = await this.accessCachedData.execute(this.requireContext(user));
+    const data = await this.accessCachedData.execute(
+      requireOrganizationContext(user),
+    );
     return {
       products: data.products.map(toCatalogProductDto),
       warehouses: data.warehouses.map(toCatalogWarehouseDto),
@@ -88,7 +90,7 @@ export class SyncController {
     dto: RecordOfflineOperationsRequest,
   ): Promise<SyncOperationDtoResponse[]> {
     const operations = await this.recordOfflineOperations.execute(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       {
         deviceId: dto.deviceId,
         deviceName: dto.deviceName,
@@ -115,7 +117,7 @@ export class SyncController {
     @ContractBody(SynchronizePendingOperationsRequestSchema)
     dto: SynchronizePendingOperationsRequest,
   ) {
-    return this.synchronizePending.execute(this.requireContext(user), {
+    return this.synchronizePending.execute(requireOrganizationContext(user), {
       deviceId: dto.deviceId,
     });
   }
@@ -127,9 +129,12 @@ export class SyncController {
     @ContractQuery(InspectSynchronizationStatusQuerySchema)
     dto: InspectSynchronizationStatusQuery,
   ): Promise<SyncStatusDto> {
-    const status = await this.inspectStatus.execute(this.requireContext(user), {
-      deviceId: dto.deviceId,
-    });
+    const status = await this.inspectStatus.execute(
+      requireOrganizationContext(user),
+      {
+        deviceId: dto.deviceId,
+      },
+    );
     return toSyncStatusDto(status);
   }
 
@@ -143,7 +148,7 @@ export class SyncController {
     dto: ResolveSynchronizationConflictRequest,
   ): Promise<SyncOperationDtoResponse> {
     const operation = await this.resolveConflict.execute(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       {
         operationId,
         resolution: dto.resolution,
@@ -160,9 +165,12 @@ export class SyncController {
     @ContractBody(RetryFailedOperationsRequestSchema)
     dto: RetryFailedOperationsRequest,
   ): Promise<{ retried: number }> {
-    const retried = await this.retryFailed.execute(this.requireContext(user), {
-      deviceId: dto.deviceId,
-    });
+    const retried = await this.retryFailed.execute(
+      requireOrganizationContext(user),
+      {
+        deviceId: dto.deviceId,
+      },
+    );
     return { retried };
   }
 
@@ -172,28 +180,16 @@ export class SyncController {
     @CurrentUser() user: JwtAuthUser,
     @ContractQuery(PullChangesQuerySchema) dto: PullChangesQuery,
   ): Promise<{ changes: SyncChangeDto[]; nextSequence: string }> {
-    const result = await this.pullChanges.execute(this.requireContext(user), {
-      afterSequence: dto.after ?? 0,
-      limit: dto.limit ?? 100,
-    });
+    const result = await this.pullChanges.execute(
+      requireOrganizationContext(user),
+      {
+        afterSequence: dto.after ?? 0,
+        limit: dto.limit ?? 100,
+      },
+    );
     return {
       changes: result.changes.map(toSyncChangeDto),
       nextSequence: result.nextSequence.toString(),
-    };
-  }
-
-  private requireContext(user: JwtAuthUser): {
-    organizationId: string;
-    memberId: string;
-  } {
-    if (!user.organizationId || !user.memberId) {
-      throw new UnauthorizedException(
-        'An active organization context is required',
-      );
-    }
-    return {
-      organizationId: user.organizationId,
-      memberId: user.memberId,
     };
   }
 }

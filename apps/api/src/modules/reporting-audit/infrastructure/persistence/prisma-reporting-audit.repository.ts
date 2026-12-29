@@ -7,12 +7,14 @@ import {
   type InventoryReportFilter,
   type ReportingAuditRepositoryPort,
 } from '@reporting-audit/domain/ports/reporting-audit.repository.port.js';
+import {
+  findStockBalancePage,
+  stockBalanceWarehouseSelect,
+} from '@shared/prisma/inventory-query.js';
 import { PrismaReportingAuditMapper } from './prisma-reporting-audit.mapper.js';
 
 @Injectable()
-export class PrismaReportingAuditRepository
-  implements ReportingAuditRepositoryPort
-{
+export class PrismaReportingAuditRepository implements ReportingAuditRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
 
   async getDashboard(filter: DashboardFilter) {
@@ -128,9 +130,7 @@ export class PrismaReportingAuditRepository
       }),
     ]);
 
-    const warehouseIds = stockDistributionRows.map(
-      (row) => row.warehouseId,
-    );
+    const warehouseIds = stockDistributionRows.map((row) => row.warehouseId);
     const warehouses = await this.prisma.warehouse.findMany({
       where: {
         organizationId: filter.organizationId,
@@ -195,41 +195,25 @@ export class PrismaReportingAuditRepository
       if (filter.to) where.updatedAt.lte = filter.to;
     }
 
-    const [rows, total] = await Promise.all([
-      this.prisma.stockBalance.findMany({
-        where,
-        include: {
-          product: {
-            select: {
-              sku: true,
-              name: true,
-              reorderLevel: true,
-              unitCost: true,
-            },
-          },
-          warehouse: {
-            select: {
-              code: true,
-              name: true,
-            },
+    return findStockBalancePage(this.prisma, {
+      where,
+      include: {
+        product: {
+          select: {
+            sku: true,
+            name: true,
+            reorderLevel: true,
+            unitCost: true,
           },
         },
-        orderBy: [
-          { warehouse: { name: 'asc' } },
-          { product: { name: 'asc' } },
-        ],
-        skip: (filter.page - 1) * filter.limit,
-        take: filter.limit,
-      }),
-      this.prisma.stockBalance.count({ where }),
-    ]);
-
-    return {
-      items: rows.map(PrismaReportingAuditMapper.toInventoryReport),
-      total,
+        warehouse: {
+          select: stockBalanceWarehouseSelect,
+        },
+      },
       page: filter.page,
       limit: filter.limit,
-    };
+      map: PrismaReportingAuditMapper.toInventoryReport,
+    });
   }
 
   async listAuditHistory(filter: AuditHistoryFilter) {
@@ -237,7 +221,8 @@ export class PrismaReportingAuditRepository
       organizationId: filter.organizationId,
     };
     if (filter.memberId) where.memberId = filter.memberId;
-    if (filter.action) where.action = { contains: filter.action, mode: 'insensitive' };
+    if (filter.action)
+      where.action = { contains: filter.action, mode: 'insensitive' };
     if (filter.entityType) {
       where.entityType = {
         contains: filter.entityType,

@@ -3,8 +3,13 @@ import { useSelector } from 'react-redux';
 import { useQuery } from '@tanstack/react-query';
 import { useForm } from '@tanstack/react-form';
 import { z } from 'zod';
-import { useHasPermission, selectActiveOrgId, type SessionState } from '@auth/index.js';
+import {
+  useHasPermission,
+  selectActiveOrgId,
+  type SessionState,
+} from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { FormTextField, SimpleForm } from '@shared/ui/FormLayout.js';
 import {
   organizationsQueryOptions,
   useConfigureOrganizationMutation,
@@ -33,19 +38,6 @@ const OrganizationSettingsFormSchema = z.object({
   allowNegativeStock: z.boolean(),
 });
 
-function formatFieldError(error: unknown): string {
-  if (typeof error === 'string') return error;
-  if (
-    error &&
-    typeof error === 'object' &&
-    'message' in error &&
-    typeof error.message === 'string'
-  ) {
-    return error.message;
-  }
-  return 'Invalid value';
-}
-
 interface OrganizationSettingsFormProps {
   initialValues: OrganizationSettingsFormValues;
   isPending: boolean;
@@ -68,80 +60,32 @@ function OrganizationSettingsForm({
   });
 
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        void form.handleSubmit();
-      }}
+    <SimpleForm
+      onSubmit={() => void form.handleSubmit()}
+      serverError={serverError}
+      isPending={isPending}
+      submitLabel="Save organization settings"
     >
-      <form.Field name="name">
-        {(field) => (
-          <div>
-            <label htmlFor="organization-settings-name">Organization name</label>
-            <input
-              id="organization-settings-name"
-              name="name"
-              type="text"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
-        )}
-      </form.Field>
-
-      <form.Field name="timezone">
-        {(field) => (
-          <div>
-            <label htmlFor="organization-settings-timezone">Timezone</label>
-            <input
-              id="organization-settings-timezone"
-              name="timezone"
-              type="text"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
-        )}
-      </form.Field>
-
-      <form.Field name="defaultCurrency">
-        {(field) => (
-          <div>
-            <label htmlFor="organization-settings-currency">
-              Default currency
-            </label>
-            <input
-              id="organization-settings-currency"
-              name="defaultCurrency"
-              type="text"
-              maxLength={3}
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) =>
-                field.handleChange(event.target.value.toUpperCase())
-              }
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
-        )}
-      </form.Field>
+      <FormTextField
+        form={form}
+        id="organization-settings-name"
+        name="name"
+        label="Organization name"
+      />
+      <FormTextField
+        form={form}
+        id="organization-settings-timezone"
+        name="timezone"
+        label="Timezone"
+      />
+      <FormTextField
+        form={form}
+        id="organization-settings-currency"
+        name="defaultCurrency"
+        label="Default currency"
+        maxLength={3}
+        transform={(value) => value.toUpperCase()}
+      />
 
       <form.Field name="allowNegativeStock">
         {(field) => (
@@ -160,13 +104,7 @@ function OrganizationSettingsForm({
           </div>
         )}
       </form.Field>
-
-      {serverError && <p role="alert">{serverError}</p>}
-
-      <button type="submit" disabled={isPending}>
-        {isPending ? 'Saving...' : 'Save organization settings'}
-      </button>
-    </form>
+    </SimpleForm>
   );
 }
 
@@ -200,9 +138,7 @@ export function OrganizationSettings() {
       <p>Update the active organization profile and stock preferences.</p>
 
       {feedback && <p role="status">{feedback}</p>}
-      {organizationsQuery.isPending && (
-        <p>Loading organization settings...</p>
-      )}
+      {organizationsQuery.isPending && <p>Loading organization settings...</p>}
       {organizationsQuery.isError && (
         <p role="alert">
           {formatApiError(
@@ -239,9 +175,7 @@ export function OrganizationSettings() {
                     { organizationId: organization.id, body: values },
                     {
                       onSuccess: (updated) => {
-                        setFeedback(
-                          `Organization "${updated.name}" updated.`,
-                        );
+                        setFeedback(`Organization "${updated.name}" updated.`);
                       },
                     },
                   );
@@ -267,7 +201,9 @@ export function OrganizationSettings() {
                   </button>
                 ) : (
                   <div>
-                    <p>Are you sure you want to deactivate this organization?</p>
+                    <p>
+                      Are you sure you want to deactivate this organization?
+                    </p>
                     <button
                       type="button"
                       disabled={deactivateMutation.isPending}

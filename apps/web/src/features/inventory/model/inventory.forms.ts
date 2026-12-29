@@ -34,8 +34,7 @@ export const MOVEMENT_TYPE_OPTIONS: ReadonlyArray<{
 
 export function movementTypeLabel(type: StockMovementType): string {
   return (
-    MOVEMENT_TYPE_OPTIONS.find((option) => option.value === type)?.label ??
-    type
+    MOVEMENT_TYPE_OPTIONS.find((option) => option.value === type)?.label ?? type
   );
 }
 
@@ -101,7 +100,7 @@ const signedQuantity = z
     'Quantity cannot be zero.',
   );
 
-const movementMetadataShape = {
+export const movementMetadataShape = {
   reference: z
     .string()
     .trim()
@@ -114,8 +113,7 @@ const movementMetadataShape = {
     .string()
     .trim()
     .refine(
-      (value) =>
-        value === '' || !Number.isNaN(Date.parse(value)),
+      (value) => value === '' || !Number.isNaN(Date.parse(value)),
       'Occurred at must be a valid date and time.',
     ),
 };
@@ -147,13 +145,12 @@ export const TransferStockFormSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['destinationWarehouseId'],
-        message: 'Destination warehouse must be different from source warehouse.',
+        message:
+          'Destination warehouse must be different from source warehouse.',
       });
     }
   });
-export type TransferStockFormValues = z.infer<
-  typeof TransferStockFormSchema
->;
+export type TransferStockFormValues = z.infer<typeof TransferStockFormSchema>;
 
 export const AdjustStockFormSchema = z.object({
   productId: requiredSelection('Product'),

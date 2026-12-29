@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form';
-import { formatFieldError } from '@catalog/model/catalog.forms.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { NumberField, TextAreaField } from '@shared/ui/FormFields.js';
 import {
   useRecordPhysicalQuantityMutation,
   type CountingAttempt,
@@ -68,46 +68,24 @@ export function RecordQuantityForm({
       >
         <form.Field name="countedQuantity">
           {(field) => (
-            <div>
-              <label htmlFor="count-record-quantity">Counted quantity</label>
-              <input
-                id="count-record-quantity"
-                name="countedQuantity"
-                type="number"
-                min="0"
-                step="0.001"
-                inputMode="decimal"
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-              {field.state.meta.errors.length > 0 && (
-                <p role="alert">
-                  {field.state.meta.errors.map(formatFieldError).join(', ')}
-                </p>
-              )}
-            </div>
+            <NumberField
+              id="count-record-quantity"
+              name="countedQuantity"
+              label="Counted quantity"
+              field={field}
+              min="0"
+            />
           )}
         </form.Field>
 
         <form.Field name="notes">
           {(field) => (
-            <div>
-              <label htmlFor="count-record-notes">Count notes</label>
-              <textarea
-                id="count-record-notes"
-                name="notes"
-                rows={3}
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-              {field.state.meta.errors.length > 0 && (
-                <p role="alert">
-                  {field.state.meta.errors.map(formatFieldError).join(', ')}
-                </p>
-              )}
-            </div>
+            <TextAreaField
+              id="count-record-notes"
+              name="notes"
+              label="Count notes"
+              field={field}
+            />
           )}
         </form.Field>
 

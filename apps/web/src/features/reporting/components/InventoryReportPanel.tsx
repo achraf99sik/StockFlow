@@ -6,6 +6,11 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import { formatApiError } from '@shared/api/errors.js';
+import { downloadCsv } from '@shared/lib/download.js';
+import { getPageMeta, updatePageSearch } from '@shared/lib/search.js';
+import { DataTable } from '@shared/ui/DataTable.js';
+import { PageSummary } from '@shared/ui/PageSummary.js';
+import { Pagination } from '@shared/ui/Pagination.js';
 import {
   inventoryReportsQueryOptions,
   useExportInventoryReportMutation,
@@ -29,18 +34,6 @@ const inventoryColumnHelper = createColumnHelper<
 >();
 const EMPTY_REPORTS: InventoryReport[] = [];
 
-function downloadCsv(filename: string, content: string): void {
-  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
-
 export interface InventoryReportPanelProps {
   search: ReportingSearch;
   canExport: boolean;
@@ -59,9 +52,11 @@ export function InventoryReportPanel({
 
   const reports = reportsQuery.data?.items ?? EMPTY_REPORTS;
   const total = reportsQuery.data?.total ?? 0;
-  const page = filters.page ?? 1;
-  const limit = filters.limit ?? DEFAULT_REPORT_PAGE_SIZE;
-  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const { page, limit, totalPages } = getPageMeta(
+    filters,
+    total,
+    DEFAULT_REPORT_PAGE_SIZE,
+  );
 
   const columns = useMemo(
     () =>
@@ -104,8 +99,7 @@ export function InventoryReportPanel({
         inventoryColumnHelper.display({
           id: 'status',
           header: 'Status',
-          cell: ({ row }) =>
-            reportStockStatusLabel(row.original.isLowStock),
+          cell: ({ row }) => reportStockStatusLabel(row.original.isLowStock),
         }),
         inventoryColumnHelper.display({
           id: 'updatedAt',
@@ -126,14 +120,8 @@ export function InventoryReportPanel({
   });
 
   const goToPage = (nextPage: number) => {
-    const nextSearch: ReportingSearch = { ...search };
-    if (nextPage > 1) {
-      nextSearch.page = nextPage;
-    } else {
-      delete nextSearch.page;
-    }
     setFeedback(null);
-    onSearchChange(nextSearch);
+    onSearchChange(updatePageSearch(search, nextPage));
   };
 
   const exportError = formatApiError(
@@ -190,56 +178,20 @@ export function InventoryReportPanel({
       )}
       {reportsQuery.isSuccess && reports.length > 0 && (
         <>
-          <p>
-            Showing {(page - 1) * limit + 1}-
-            {Math.min(page * limit, total)} of {total} inventory rows.
-          </p>
-          <table>
-            <thead>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <tr key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => (
-                    <th key={header.id} scope="col">
-                      {header.isPlaceholder ? null : (
-                        <table.FlexRender header={header} />
-                      )}
-                    </th>
-                  ))}
-                </tr>
-              ))}
-            </thead>
-            <tbody>
-              {table.getRowModel().rows.map((row) => (
-                <tr key={row.id}>
-                  {row.getAllCells().map((cell) => (
-                    <td key={cell.id}>
-                      <table.FlexRender cell={cell} />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <PageSummary
+            page={page}
+            limit={limit}
+            total={total}
+            noun="inventory rows"
+          />
+          <DataTable table={table} />
 
-          <nav aria-label="Inventory report pages">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => goToPage(page - 1)}
-            >
-              Previous page
-            </button>
-            <p>
-              Page {page} of {totalPages}
-            </p>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => goToPage(page + 1)}
-            >
-              Next page
-            </button>
-          </nav>
+          <Pagination
+            ariaLabel="Inventory report pages"
+            page={page}
+            totalPages={totalPages}
+            onPageChange={goToPage}
+          />
         </>
       )}
     </section>

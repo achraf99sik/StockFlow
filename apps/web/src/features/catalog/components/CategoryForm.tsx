@@ -1,7 +1,11 @@
 import { useForm } from '@tanstack/react-form';
 import {
+  FormTextAreaField,
+  FormTextField,
+  SimpleForm,
+} from '@shared/ui/FormLayout.js';
+import {
   CategoryFormSchema,
-  formatFieldError,
   type CategoryFormValues,
 } from '../model/catalog.forms.js';
 
@@ -35,65 +39,26 @@ export function CategoryForm({
   });
 
   return (
-    <form
-      noValidate
-      onSubmit={(event) => {
-        event.preventDefault();
-        void form.handleSubmit();
-      }}
+    <SimpleForm
+      onSubmit={() => void form.handleSubmit()}
+      serverError={serverError}
+      isPending={isPending}
+      submitLabel={submitLabel}
+      pendingLabel={pendingLabel}
+      onCancel={onCancel}
     >
-      <form.Field name="name">
-        {(field) => (
-          <div>
-            <label htmlFor={`${idPrefix}-name`}>Category name</label>
-            <input
-              id={`${idPrefix}-name`}
-              name="name"
-              type="text"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
-        )}
-      </form.Field>
-
-      <form.Field name="description">
-        {(field) => (
-          <div>
-            <label htmlFor={`${idPrefix}-description`}>Description</label>
-            <textarea
-              id={`${idPrefix}-description`}
-              name="description"
-              rows={3}
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors.map(formatFieldError).join(', ')}
-              </p>
-            )}
-          </div>
-        )}
-      </form.Field>
-
-      {serverError && <p role="alert">{serverError}</p>}
-
-      <button type="submit" disabled={isPending}>
-        {isPending ? pendingLabel : submitLabel}
-      </button>
-      {onCancel && (
-        <button type="button" onClick={onCancel} disabled={isPending}>
-          Cancel
-        </button>
-      )}
-    </form>
+      <FormTextField
+        form={form}
+        id={`${idPrefix}-name`}
+        name="name"
+        label="Category name"
+      />
+      <FormTextAreaField
+        form={form}
+        id={`${idPrefix}-description`}
+        name="description"
+        label="Description"
+      />
+    </SimpleForm>
   );
 }

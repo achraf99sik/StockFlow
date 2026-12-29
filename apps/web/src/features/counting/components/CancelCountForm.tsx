@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form';
-import { formatFieldError } from '@catalog/model/catalog.forms.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { TextAreaField } from '@shared/ui/FormFields.js';
 import { useCancelInventoryCountMutation } from '../api/counting.queries.js';
 import {
   CancelInventoryCountFormSchema,
@@ -46,9 +46,7 @@ export function CancelCountForm({
   return (
     <section>
       <h3>Cancel inventory count</h3>
-      <p>
-        Cancelling closes this count without posting any stock adjustments.
-      </p>
+      <p>Cancelling closes this count without posting any stock adjustments.</p>
       <form
         noValidate
         onSubmit={(event) => {
@@ -58,31 +56,19 @@ export function CancelCountForm({
       >
         <form.Field name="reason">
           {(field) => (
-            <div>
-              <label htmlFor="count-cancel-reason">Cancellation reason</label>
-              <textarea
-                id="count-cancel-reason"
-                name="reason"
-                rows={3}
-                value={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-              />
-              {field.state.meta.errors.length > 0 && (
-                <p role="alert">
-                  {field.state.meta.errors.map(formatFieldError).join(', ')}
-                </p>
-              )}
-            </div>
+            <TextAreaField
+              id="count-cancel-reason"
+              name="reason"
+              label="Cancellation reason"
+              field={field}
+            />
           )}
         </form.Field>
 
         {serverError && <p role="alert">{serverError}</p>}
 
         <button type="submit" disabled={cancelMutation.isPending}>
-          {cancelMutation.isPending
-            ? 'Cancelling...'
-            : 'Confirm cancellation'}
+          {cancelMutation.isPending ? 'Cancelling...' : 'Confirm cancellation'}
         </button>
         <button
           type="button"

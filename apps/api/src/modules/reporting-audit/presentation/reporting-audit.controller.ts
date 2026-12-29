@@ -6,17 +6,12 @@ import {
   type ViewDashboardQuery,
   type ViewInventoryReportsQuery,
 } from '@stockflow/contracts';
-import {
-  Controller,
-  Get,
-  Header,
-  UnauthorizedException,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Get, Header, UseGuards } from '@nestjs/common';
 import { ContractQuery } from '@shared/validation/contract-request.decorators.js';
 import { JwtAuthGuard } from '@auth-rbac/infrastructure/auth/jwt-auth.guard.js';
 import { CurrentUser } from '@shared/http/current-user.decorator.js';
 import type { JwtAuthUser } from '@shared/http/auth-request.types.js';
+import { requireOrganizationContext } from '@shared/http/organization-context.js';
 import { parseOptionalIsoDate } from '@shared/http/iso-date.js';
 import { ViewDashboardUseCase } from '@reporting-audit/application/use-cases/view-dashboard.use-case.js';
 import { ViewInventoryReportsUseCase } from '@reporting-audit/application/use-cases/view-inventory-reports.use-case.js';
@@ -49,11 +44,14 @@ export class ReportingAuditController {
     @CurrentUser() user: JwtAuthUser,
     @ContractQuery(ViewDashboardQuerySchema) dto: ViewDashboardQuery,
   ): Promise<DashboardSummaryDto> {
-    const result = await this.dashboard.execute(this.requireContext(user), {
-      warehouseId: dto.warehouseId,
-      from: parseOptionalIsoDate(dto.from),
-      to: parseOptionalIsoDate(dto.to),
-    });
+    const result = await this.dashboard.execute(
+      requireOrganizationContext(user),
+      {
+        warehouseId: dto.warehouseId,
+        from: parseOptionalIsoDate(dto.from),
+        to: parseOptionalIsoDate(dto.to),
+      },
+    );
     return toDashboardSummaryDto(result);
   }
 
@@ -65,7 +63,7 @@ export class ReportingAuditController {
     dto: ViewInventoryReportsQuery,
   ): Promise<ReportingPageDto<InventoryReportDto>> {
     const page = await this.inventoryReports.execute(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       {
         warehouseId: dto.warehouseId,
         from: dto.from ? new Date(dto.from) : undefined,
@@ -84,7 +82,7 @@ export class ReportingAuditController {
     @CurrentUser() user: JwtAuthUser,
     @ContractQuery(ViewDashboardQuerySchema) dto: ViewDashboardQuery,
   ): Promise<string> {
-    return this.exportReports.execute(this.requireContext(user), {
+    return this.exportReports.execute(requireOrganizationContext(user), {
       warehouseId: dto.warehouseId,
       from: parseOptionalIsoDate(dto.from),
       to: parseOptionalIsoDate(dto.to),
@@ -100,30 +98,18 @@ export class ReportingAuditController {
     @ContractQuery(ViewAuditHistoryQuerySchema)
     dto: ViewAuditHistoryQuery,
   ): Promise<ReportingPageDto<AuditLogDto>> {
-    const page = await this.auditHistory.execute(this.requireContext(user), {
-      memberId: dto.memberId,
-      action: dto.action,
-      entityType: dto.entityType,
-      from: parseOptionalIsoDate(dto.from),
-      to: parseOptionalIsoDate(dto.to),
-      page: dto.page ?? 1,
-      limit: dto.limit ?? 20,
-    });
+    const page = await this.auditHistory.execute(
+      requireOrganizationContext(user),
+      {
+        memberId: dto.memberId,
+        action: dto.action,
+        entityType: dto.entityType,
+        from: parseOptionalIsoDate(dto.from),
+        to: parseOptionalIsoDate(dto.to),
+        page: dto.page ?? 1,
+        limit: dto.limit ?? 20,
+      },
+    );
     return toAuditLogPageDto(page);
-  }
-
-  private requireContext(user: JwtAuthUser): {
-    organizationId: string;
-    memberId: string;
-  } {
-    if (!user.organizationId || !user.memberId) {
-      throw new UnauthorizedException(
-        'An active organization context is required',
-      );
-    }
-    return {
-      organizationId: user.organizationId,
-      memberId: user.memberId,
-    };
   }
 }

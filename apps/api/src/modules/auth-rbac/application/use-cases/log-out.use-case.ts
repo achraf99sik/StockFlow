@@ -12,6 +12,7 @@ import {
   type PasswordHasherPort,
 } from '@auth-rbac/domain/ports/password-hasher.port.js';
 import { InvalidCredentialsError } from '@auth-rbac/domain/errors/invalid-credentials.error.js';
+import { verifyRefreshSession } from '@auth-rbac/application/services/refresh-session-verifier.js';
 
 export interface LogOutInput {
   refreshToken: string;
@@ -32,27 +33,14 @@ export class LogOutUseCase {
   ) {}
 
   async execute(input: LogOutInput): Promise<void> {
-    let payload;
-    try {
-      payload = this.tokenService.verifyRefreshToken(input.refreshToken);
-    } catch {
-      throw new InvalidCredentialsError();
-    }
-
-    const session = await this.authRepository.findRefreshSessionById(
-      payload.sid,
+    const { payload, session } = await verifyRefreshSession(
+      input.refreshToken,
+      {
+        authRepository: this.authRepository,
+        passwordHasher: this.passwordHasher,
+        tokenService: this.tokenService,
+      },
     );
-    if (
-      !session ||
-      session.userId !== payload.sub ||
-      session.organizationId !== payload.orgId ||
-      session.revokedAt !== null ||
-      session.replacedById !== null ||
-      session.expiresAt <= new Date() ||
-      !(await this.passwordHasher.verify(input.refreshToken, session.tokenHash))
-    ) {
-      throw new InvalidCredentialsError();
-    }
 
     await this.authRepository.revokeRefreshSession(session.id, payload.sub);
   }

@@ -7,6 +7,7 @@ import {
   queryOptions,
   useMutation,
   useQueryClient,
+  type QueryClient,
 } from '@tanstack/react-query';
 import { catalogKeys } from '@catalog/api/catalog.queries.js';
 import { inventoryKeys } from '@inventory/api/inventory.queries.js';
@@ -94,8 +95,7 @@ export function useQueueOfflineOperationMutation(organizationId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (operation: LocalSyncOperation) =>
-      putLocalOperation(operation),
+    mutationFn: (operation: LocalSyncOperation) => putLocalOperation(operation),
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: syncKeys.operations(organizationId),
@@ -202,9 +202,21 @@ export function useSynchronizeOfflineOperationsMutation(
   });
 }
 
-export function useRetryFailedSyncOperationsMutation(
+async function invalidateSyncOperationQueries(
+  queryClient: QueryClient,
   organizationId: string,
 ) {
+  await Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: syncKeys.operations(organizationId),
+    }),
+    queryClient.invalidateQueries({
+      queryKey: syncKeys.statusForOrg(organizationId),
+    }),
+  ]);
+}
+
+export function useRetryFailedSyncOperationsMutation(organizationId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -217,14 +229,7 @@ export function useRetryFailedSyncOperationsMutation(
       return response;
     },
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: syncKeys.operations(organizationId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: syncKeys.statusForOrg(organizationId),
-        }),
-      ]);
+      await invalidateSyncOperationQueries(queryClient, organizationId);
     },
   });
 }
@@ -248,14 +253,7 @@ export function useResolveSyncConflictMutation(organizationId: string) {
       return { operation, resolution };
     },
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: syncKeys.operations(organizationId),
-        }),
-        queryClient.invalidateQueries({
-          queryKey: syncKeys.statusForOrg(organizationId),
-        }),
-      ]);
+      await invalidateSyncOperationQueries(queryClient, organizationId);
     },
   });
 }

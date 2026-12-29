@@ -2,7 +2,7 @@ import { RequestPasswordResetRequestSchema } from '@stockflow/contracts';
 import { useForm } from '@tanstack/react-form';
 import { useRequestPasswordResetMutation } from '@auth/api/auth.queries.js';
 import { formatApiError } from '@shared/api/errors.js';
-import { formatAuthFieldError } from '../model/auth.forms.js';
+import { TextField } from '@shared/ui/FormFields.js';
 
 export function ForgotPasswordForm() {
   const requestReset = useRequestPasswordResetMutation();
@@ -39,25 +39,14 @@ export function ForgotPasswordForm() {
     >
       <form.Field name="email">
         {(field) => (
-          <div>
-            <label htmlFor="forgot-password-email">Email</label>
-            <input
-              id="forgot-password-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-            />
-            {field.state.meta.errors.length > 0 && (
-              <p role="alert">
-                {field.state.meta.errors
-                  .map(formatAuthFieldError)
-                  .join(', ')}
-              </p>
-            )}
-          </div>
+          <TextField
+            id="forgot-password-email"
+            name="email"
+            label="Email"
+            field={field}
+            type="email"
+            autoComplete="email"
+          />
         )}
       </form.Field>
 
