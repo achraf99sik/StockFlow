@@ -115,13 +115,6 @@ export class ManageWarehousesUseCase {
     );
   }
 
-  async listProducts(
-    context: CatalogActorContext,
-    warehouseId: string,
-  ): Promise<CatalogWarehouseStockRecord[]> {
-    return this.listStock(context, warehouseId);
-  }
-
   async requireActive(
     context: CatalogActorContext,
     warehouseId: string,

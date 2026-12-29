@@ -153,19 +153,6 @@ export class CatalogController {
     return stock.map(toCatalogWarehouseStockDto);
   }
 
-  @Get('warehouses/:warehouseId/products')
-  @UseGuards(JwtAuthGuard)
-  async listWarehouseProducts(
-    @CurrentUser() user: JwtAuthUser,
-    @ContractUuidParam('warehouseId', 'Warehouse') warehouseId: string,
-  ): Promise<CatalogWarehouseStockDto[]> {
-    const products = await this.warehouses.listProducts(
-      this.requireContext(user),
-      warehouseId,
-    );
-    return products.map(toCatalogWarehouseStockDto);
-  }
-
   @Post('categories')
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(JwtAuthGuard)

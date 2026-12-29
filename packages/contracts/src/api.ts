@@ -271,11 +271,6 @@ export const stockflowApiContract = {
       z.array(schemas.CatalogWarehouseStockSchema),
       { params: warehouseIdParams },
     ),
-    listWarehouseProducts: get(
-      '/catalog/warehouses/:warehouseId/products',
-      z.array(schemas.CatalogWarehouseStockSchema),
-      { params: warehouseIdParams },
-    ),
     searchProducts: get('/catalog/products', schemas.CatalogProductPageSchema, {
       query: schemas.SearchProductsQuerySchema,
     }),
