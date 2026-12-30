@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import {
   ArrowRight,
@@ -9,10 +10,17 @@ import {
   CloudOff,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   Warehouse,
 } from 'lucide-react';
+import {
+  gsap,
+  prefersReducedMotion,
+  refreshScrollTriggersWhenFontsLoad,
+  useGSAP,
+  useScrollReveal,
+} from '@shared/lib/motion.js';
 import { BrandMark } from '@shared/ui/BrandMark.js';
+import { Magnetic } from '@shared/ui/Magnetic.js';
 
 export const Route = createFileRoute('/')({
   component: PublicHomePage,
@@ -55,8 +63,7 @@ const modules = [
   {
     icon: ClipboardCheck,
     title: 'Counts',
-    description:
-      'Physical counts, variance review, and controlled approvals.',
+    description: 'Physical counts, variance review, and controlled approvals.',
   },
   {
     icon: BarChart3,
@@ -86,16 +93,217 @@ const steps = [
   },
 ];
 
-const capabilities = [
-  'Multi-warehouse clarity',
-  'Role-based access',
+const marqueeItems = [
+  'Live stock visibility',
+  'Structured counts',
   'Offline-ready flows',
   'Complete audit trail',
 ];
 
+const stagePoints = [
+  'Live balances by product and warehouse',
+  'Counts, transfers, and adjustments in one trail',
+  'Offline-ready flows that sync when signal returns',
+];
+
 function PublicHomePage() {
+  const pageRef = useRef<HTMLDivElement>(null);
+  const marqueeRef = useRef<HTMLDivElement>(null);
+  const marqueeTweenRef = useRef<{ timeScale: (value: number) => unknown } | null>(
+    null,
+  );
+  const progressRef = useRef<HTMLDivElement>(null);
+  const stepsGridRef = useRef<HTMLDivElement>(null);
+  const stepsLineRef = useRef<HTMLDivElement>(null);
+  const previewAreaRef = useRef<HTMLDivElement>(null);
+  const previewCardRef = useRef<HTMLDivElement>(null);
+
+  useScrollReveal(pageRef);
+
+  useEffect(() => {
+    const area = previewAreaRef.current;
+    const card = previewCardRef.current;
+    if (!area || !card || prefersReducedMotion()) return;
+    if (
+      typeof window.matchMedia === 'function' &&
+      !window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    ) {
+      return;
+    }
+
+    gsap.set(card, {
+      transformPerspective: 1200,
+      transformOrigin: 'center center',
+    });
+
+    const rotateX = gsap.quickTo(card, 'rotateX', {
+      duration: 0.6,
+      ease: 'power3.out',
+    });
+    const rotateY = gsap.quickTo(card, 'rotateY', {
+      duration: 0.6,
+      ease: 'power3.out',
+    });
+
+    const handleMove = (event: PointerEvent) => {
+      const bounds = area.getBoundingClientRect();
+      const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+      const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+      rotateY(x * 9);
+      rotateX(-y * 7);
+    };
+
+    const handleLeave = () => {
+      rotateX(0);
+      rotateY(0);
+    };
+
+    area.addEventListener('pointermove', handleMove);
+    area.addEventListener('pointerleave', handleLeave);
+
+    return () => {
+      area.removeEventListener('pointermove', handleMove);
+      area.removeEventListener('pointerleave', handleLeave);
+      gsap.killTweensOf(card);
+    };
+  }, []);
+
+  useGSAP(
+    () => {
+      if (prefersReducedMotion() || !pageRef.current) return;
+
+      const timeline = gsap.timeline({ defaults: { ease: 'power4.out' } });
+      timeline
+        .from('[data-landing-nav]', {
+          y: -18,
+          autoAlpha: 0,
+          duration: 0.8,
+        })
+        .from(
+          '[data-hero-eyebrow]',
+          { y: 16, autoAlpha: 0, duration: 0.7 },
+          '-=0.45',
+        )
+        .from(
+          '[data-hero-line]',
+          { yPercent: 118, duration: 1.05, stagger: 0.11 },
+          '-=0.45',
+        )
+        .from(
+          '[data-hero-fade]',
+          { y: 22, autoAlpha: 0, duration: 0.8, stagger: 0.09 },
+          '-=0.68',
+        )
+        .from(
+          '[data-hero-stage]',
+          { y: 44, autoAlpha: 0, duration: 1.1 },
+          '-=0.72',
+        )
+        .from(
+          '[data-hero-card]',
+          { y: 20, autoAlpha: 0, duration: 0.85 },
+          '-=0.6',
+        );
+
+      gsap.from('[data-chart-bar]', {
+        scaleY: 0,
+        duration: 0.9,
+        delay: 1.8,
+        stagger: 0.06,
+        ease: 'power3.out',
+      });
+
+      gsap.utils
+        .toArray<HTMLElement>('[data-counter]', pageRef.current)
+        .forEach((element) => {
+          const target = Number(element.dataset.counter ?? 0);
+          if (!Number.isFinite(target)) return;
+          const state = { value: 0 };
+          element.textContent = '0';
+          gsap.to(state, {
+            value: target,
+            duration: 1.5,
+            delay: 1.9,
+            ease: 'power2.out',
+            onUpdate: () => {
+              element.textContent = Math.round(state.value).toLocaleString(
+                'en-US',
+              );
+            },
+            onComplete: () => {
+              element.textContent = target.toLocaleString('en-US');
+            },
+          });
+        });
+
+      if (marqueeRef.current) {
+        marqueeTweenRef.current = gsap.fromTo(
+          marqueeRef.current,
+          { xPercent: 0 },
+          { xPercent: -50, duration: 34, ease: 'none', repeat: -1 },
+        );
+      }
+
+      if (progressRef.current) {
+        gsap.to(progressRef.current, {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: pageRef.current,
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.3,
+          },
+        });
+      }
+
+      const parallaxElements = gsap.utils.toArray<HTMLElement>(
+        '[data-parallax]',
+        pageRef.current,
+      );
+      parallaxElements.forEach((element) => {
+        const distance = Number(element.dataset.parallax ?? 24);
+        gsap.to(element, {
+          y: -distance,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: element,
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: true,
+          },
+        });
+      });
+
+      if (stepsGridRef.current && stepsLineRef.current) {
+        gsap.to(stepsLineRef.current, {
+          scaleX: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: stepsGridRef.current,
+            start: 'top 78%',
+            end: 'bottom 58%',
+            scrub: true,
+          },
+        });
+      }
+
+      refreshScrollTriggersWhenFontsLoad();
+    },
+    { scope: pageRef },
+  );
+
   return (
-    <div className="min-h-screen overflow-hidden bg-canvas">
+    <div
+      ref={pageRef}
+      className="relative min-h-screen overflow-x-clip bg-canvas"
+    >
+      <div
+        ref={progressRef}
+        aria-hidden="true"
+        className="fixed inset-x-0 top-0 z-50 h-[2px] origin-left scale-x-0 bg-[linear-gradient(90deg,#111111_0%,#8a8a8a_100%)]"
+      />
+
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-brand-700 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white"
@@ -103,7 +311,10 @@ function PublicHomePage() {
         Skip to main content
       </a>
 
-      <header className="sticky top-0 z-30 border-b border-brand-100/70 bg-canvas/85 backdrop-blur-xl">
+      <header
+        data-landing-nav
+        className="sticky top-0 z-40 border-b border-brand-100/70 bg-canvas/85 backdrop-blur-xl"
+      >
         <nav
           aria-label="Main navigation"
           className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-10"
@@ -124,40 +335,41 @@ function PublicHomePage() {
           </Link>
 
           <div className="hidden items-center gap-8 text-sm font-semibold text-ink-600 md:flex">
-            <a
-              href="#features"
-              className="text-ink-600 no-underline hover:text-brand-700 hover:no-underline"
-            >
-              Features
-            </a>
-            <a
-              href="#modules"
-              className="text-ink-600 no-underline hover:text-brand-700 hover:no-underline"
-            >
-              Modules
-            </a>
-            <a
-              href="#how-it-works"
-              className="text-ink-600 no-underline hover:text-brand-700 hover:no-underline"
-            >
-              How it works
-            </a>
+            {[
+              ['Features', '#features'],
+              ['Modules', '#modules'],
+              ['How it works', '#how-it-works'],
+            ].map(([label, href]) => (
+              <a
+                key={href}
+                href={href}
+                className="group relative text-ink-600 no-underline transition hover:text-brand-700 hover:no-underline"
+              >
+                {label}
+                <span
+                  aria-hidden="true"
+                  className="absolute -bottom-1.5 left-0 h-px w-0 bg-brand-500 transition-all duration-300 group-hover:w-full"
+                />
+              </a>
+            ))}
           </div>
 
           <div className="flex items-center gap-2">
             <Link
               to="/login"
-              className="rounded-xl px-3.5 py-2 text-sm font-semibold text-ink-700 no-underline transition hover:bg-brand-50 hover:text-brand-800 hover:no-underline"
+              className="rounded-full px-3.5 py-2 text-sm font-semibold text-ink-700 no-underline transition hover:bg-brand-50 hover:text-brand-800 hover:no-underline"
             >
               Sign in
             </Link>
-            <Link
-              to="/register"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-3.5 py-2 text-sm font-semibold text-white no-underline shadow-[0_14px_28px_-16px_rgb(136_48_78/0.9)] transition hover:bg-brand-800 hover:no-underline"
-            >
-              Get started
-              <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </Link>
+            <Magnetic strength={0.12}>
+              <Link
+                to="/register"
+                className="inline-flex items-center gap-1.5 rounded-full bg-brand-700 px-4 py-2 text-sm font-semibold text-white no-underline shadow-[0_14px_28px_-16px_rgb(0_0_0/0.35)] transition hover:bg-brand-800 hover:no-underline"
+              >
+                Get started
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+            </Magnetic>
           </div>
         </nav>
       </header>
@@ -166,166 +378,244 @@ function PublicHomePage() {
         id="main-content"
         className="mx-auto flex w-full max-w-none flex-col gap-0 px-0 py-0 sm:px-0 lg:px-0 lg:py-0"
       >
-        <section className="hero-surface relative space-y-0 overflow-hidden rounded-none border-0 p-0 shadow-none sm:p-0">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -left-28 top-1/2 h-[26rem] w-[26rem] -translate-y-1/2 rounded-full border border-white/10"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -left-12 top-1/2 h-72 w-72 -translate-y-1/2 rounded-full border border-brand-400/20"
-          />
-
-          <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:px-10 lg:py-24">
-            <div className="space-y-8">
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-brand-200">
-                <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
-                Inventory operations, simplified
-              </span>
-              <div className="space-y-5">
-                <h1 className="max-w-2xl text-[2.65rem] font-semibold leading-[1.03] tracking-tight text-white sm:text-6xl lg:text-[4.25rem]">
-                  Stock clarity from receiving to{' '}
-                  <span className="italic text-brand-300">reporting.</span>
+        <section className="relative space-y-0 rounded-none border-0 bg-transparent p-0 shadow-none sm:p-0">
+          <div className="mx-auto w-full max-w-7xl px-4 pb-12 pt-12 sm:px-6 sm:pb-16 sm:pt-16 lg:px-10 lg:pb-20 lg:pt-20">
+            <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
+              <div className="lg:col-span-8">
+                <span data-hero-eyebrow className="eyebrow">
+                  Inventory, composed
+                </span>
+                <h1 className="mt-6 font-display text-[3.1rem] font-semibold leading-[0.97] tracking-[-0.035em] text-ink-950 sm:text-[4.4rem] lg:text-[5.5rem] xl:text-[6.1rem]">
+                  <span className="block overflow-hidden pb-[0.08em]">
+                    <span data-hero-line className="block">
+                      Clarity for every
+                    </span>
+                  </span>
+                  <span className="block overflow-hidden pb-[0.08em]">
+                    <span data-hero-line className="block">
+                      <span className="italic text-brand-700">shelf,</span>{' '}
+                      every
+                    </span>
+                  </span>
+                  <span className="block overflow-hidden pb-[0.08em]">
+                    <span data-hero-line className="block">
+                      movement.
+                    </span>
+                  </span>
                 </h1>
-                <p className="max-w-xl text-base leading-7 text-rose-50/70 sm:text-lg">
+              </div>
+
+              <div className="space-y-6 lg:col-span-4 lg:pb-2">
+                <p
+                  data-hero-fade
+                  className="text-base leading-7 text-ink-600 sm:text-lg"
+                >
                   StockFlow brings products, warehouses, movements, counts, and
                   reports into one calm workspace your whole team can trust.
                 </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-brand-800 no-underline shadow-[0_20px_42px_-22px_rgb(0_0_0/0.85)] transition hover:bg-brand-50 hover:no-underline"
+                <div
+                  data-hero-fade
+                  className="flex flex-wrap items-center gap-4"
                 >
-                  Create your account
-                  <ArrowRight
-                    aria-hidden="true"
-                    className="h-4 w-4 text-brand-500"
-                  />
-                </Link>
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-rose-50 no-underline transition hover:bg-white/10 hover:no-underline"
-                >
-                  Sign in to your workspace
-                </Link>
-              </div>
-              <ul className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-semibold text-rose-50/65">
-                {capabilities.map((capability) => (
-                  <li key={capability} className="flex items-center gap-2">
-                    <Check
+                  <Magnetic>
+                    <Link
+                      to="/register"
+                      className="inline-flex items-center gap-2 rounded-full bg-brand-700 px-5 py-3 text-sm font-semibold text-white no-underline shadow-[0_18px_36px_-18px_rgb(0_0_0/0.35)] transition hover:bg-brand-800 hover:no-underline"
+                    >
+                      Create your account
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="h-4 w-4"
+                      />
+                    </Link>
+                  </Magnetic>
+                  <Link
+                    to="/login"
+                    className="group inline-flex items-center gap-1.5 rounded-full px-2 py-2 text-sm font-semibold text-ink-800 no-underline transition hover:text-brand-700 hover:no-underline"
+                  >
+                    Sign in
+                    <ArrowUpRight
                       aria-hidden="true"
-                      className="h-4 w-4 text-brand-400"
+                      className="h-4 w-4 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                     />
-                    {capability}
-                  </li>
-                ))}
-              </ul>
+                  </Link>
+                </div>
+                <p
+                  data-hero-fade
+                  className="flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-ink-400"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
+                  Free to set up · Ready in minutes
+                </p>
+              </div>
             </div>
+          </div>
 
-            <div className="relative">
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10">
+            <div
+              data-hero-stage
+              className="hero-surface relative overflow-hidden rounded-[2rem] border border-white/10 px-4 py-10 sm:px-8 sm:py-12 lg:px-12 lg:py-16"
+            >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -right-6 -top-8 h-28 w-28 rounded-2xl bg-brand-500/20 blur-2xl"
+                className="pointer-events-none absolute -left-24 top-1/2 h-[24rem] w-[24rem] -translate-y-1/2 rounded-full border border-white/10"
               />
-              <div className="relative rounded-[1.85rem] border border-white/15 bg-white/[0.07] p-2 shadow-[0_40px_90px_-42px_rgb(0_0_0/0.85)] backdrop-blur">
-                <div className="rounded-[1.45rem] bg-[#fff8f7] p-5 text-ink-900 sm:p-6">
-                  <div className="flex items-start justify-between gap-3 border-b border-brand-100 pb-4">
-                    <div>
-                      <p className="text-[0.625rem] font-bold uppercase tracking-[0.18em] text-brand-700">
-                        Today&apos;s overview
-                      </p>
-                      <p className="font-display mt-1 text-xl font-semibold text-ink-950">
-                        Main warehouse
-                      </p>
-                    </div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800">
-                      <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
-                      In sync
-                    </span>
-                  </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-8 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full border border-brand-400/20"
+              />
 
-                  <div className="mt-4 grid grid-cols-2 gap-3">
-                    {[
-                      ['Active products', '1,248'],
-                      ['Open counts', '3'],
-                      ['Movements today', '86'],
-                      ['Low stock alerts', '7'],
-                    ].map(([label, value], index) => (
-                      <div
-                        key={label}
-                        className="rounded-2xl border border-brand-100/80 bg-white p-4 shadow-[0_1px_2px_rgb(44_44_44/0.03)]"
-                      >
-                        <p className="text-xs font-semibold text-ink-500">
-                          {label}
-                        </p>
-                        <p
-                          className={`font-display mt-1 text-2xl font-semibold ${
-                            index === 3 ? 'text-brand-500' : 'text-ink-950'
-                          }`}
-                        >
-                          {value}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="mt-4 rounded-2xl border border-brand-100/80 bg-white p-4">
-                    <div className="flex items-end justify-between gap-2">
-                      <p className="text-xs font-semibold text-ink-500">
-                        Stock movement this week
-                      </p>
-                      <span className="text-[0.625rem] font-bold uppercase tracking-[0.14em] text-brand-700">
-                        +18%
-                      </span>
-                    </div>
-                    <div
-                      aria-hidden="true"
-                      className="mt-3 flex h-16 items-end gap-1.5"
-                    >
-                      {[38, 54, 44, 70, 58, 86, 64].map((height, index) => (
-                        <span
-                          key={index}
-                          style={{ height: `${height}%` }}
-                          className={`flex-1 rounded-t-md ${
-                            index === 5
-                              ? 'bg-brand-500'
-                              : index % 2 === 0
-                                ? 'bg-brand-700/80'
-                                : 'bg-brand-800/50'
-                          }`}
+              <div className="relative grid items-center gap-12 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:gap-14">
+                <div className="space-y-6">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[0.625rem] font-bold uppercase tracking-[0.18em] text-brand-200">
+                    <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
+                    One quiet source of truth
+                  </span>
+                  <h2 className="text-3xl font-semibold leading-[1.06] text-white sm:text-4xl lg:text-[2.85rem]">
+                    See the whole floor{' '}
+                    <span className="italic text-brand-300">at a glance.</span>
+                  </h2>
+                  <p className="max-w-md text-sm leading-7 text-white/65 sm:text-base">
+                    Live balances, careful counts, and a record of every
+                    movement — gathered into one calm view your team can act on.
+                  </p>
+                  <ul className="space-y-3 text-sm text-white/80">
+                    {stagePoints.map((point) => (
+                      <li key={point} className="flex items-start gap-3">
+                        <Check
+                          aria-hidden="true"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-brand-400"
                         />
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-4 space-y-2.5">
-                    {[
-                      ['Receipt', 'Paper stock · 240 units'],
-                      ['Transfer', 'Main → East · 36 units'],
-                      ['Adjustment', 'Cycle count · 2 items'],
-                    ].map(([type, detail], index) => (
-                      <div
-                        key={type}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-brand-100/70 bg-white px-3.5 py-2.5 text-sm"
-                      >
-                        <span className="flex items-center gap-2.5 font-semibold text-ink-900">
-                          <span
-                            className={`h-2 w-2 rounded-full ${
-                              index === 0
-                                ? 'bg-brand-500'
-                                : index === 1
-                                  ? 'bg-brand-700'
-                                  : 'bg-brand-800'
-                            }`}
-                          />
-                          {type}
-                        </span>
-                        <span className="text-right text-xs text-ink-500">
-                          {detail}
-                        </span>
-                      </div>
+                        {point}
+                      </li>
                     ))}
+                  </ul>
+                  <a
+                    href="#modules"
+                    className="group inline-flex items-center gap-2 text-sm font-semibold text-brand-200 no-underline transition hover:text-white hover:no-underline"
+                  >
+                    Explore the modules
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="h-4 w-4 transition group-hover:translate-x-1"
+                    />
+                  </a>
+                </div>
+
+                <div
+                  ref={previewAreaRef}
+                  className="relative"
+                  style={{ perspective: '1200px' }}
+                >
+                  <div data-parallax="26">
+                    <div
+                      ref={previewCardRef}
+                      data-hero-card
+                      className="relative rounded-[1.7rem] border border-white/15 bg-white/[0.08] p-2 shadow-[0_40px_90px_-42px_rgb(0_0_0/0.85)] backdrop-blur will-change-transform"
+                    >
+                      <div className="rounded-[1.35rem] bg-[#fafafa] p-5 text-ink-900 sm:p-6">
+                        <div className="flex items-start justify-between gap-3 border-b border-brand-100 pb-4">
+                          <div>
+                            <p className="text-[0.625rem] font-bold uppercase tracking-[0.18em] text-brand-700">
+                              Today&apos;s overview
+                            </p>
+                            <p className="font-display mt-1 text-xl font-semibold text-ink-950">
+                              Main warehouse
+                            </p>
+                          </div>
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-100 bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800">
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500" />
+                            In sync
+                          </span>
+                        </div>
+
+                        <div className="mt-4 grid grid-cols-2 gap-3">
+                          {[
+                            ['Active products', 1248],
+                            ['Open counts', 3],
+                            ['Movements today', 86],
+                            ['Low stock alerts', 7],
+                          ].map(([label, value], index) => (
+                            <div
+                              key={label}
+                              className="rounded-2xl border border-brand-100/80 bg-white p-4"
+                            >
+                              <p className="text-xs font-semibold text-ink-500">
+                                {label}
+                              </p>
+                              <p
+                                data-counter={value}
+                                className={`font-display mt-1 text-2xl font-semibold tabular-nums ${
+                                  index === 3
+                                    ? 'text-brand-500'
+                                    : 'text-ink-950'
+                                }`}
+                              >
+                                {Number(value).toLocaleString('en-US')}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="mt-4 rounded-2xl border border-brand-100/80 bg-white p-4">
+                          <div className="flex items-end justify-between gap-2">
+                            <p className="text-xs font-semibold text-ink-500">
+                              Stock movement this week
+                            </p>
+                            <span className="text-[0.625rem] font-bold uppercase tracking-[0.14em] text-brand-700">
+                              +18%
+                            </span>
+                          </div>
+                          <div
+                            aria-hidden="true"
+                            className="mt-3 flex h-16 items-end gap-1.5"
+                          >
+                            {[38, 54, 44, 70, 58, 86, 64].map(
+                              (height, index) => (
+                                <span
+                                  key={index}
+                                  data-chart-bar
+                                  style={{ height: `${height}%` }}
+                                  className={`flex-1 origin-bottom rounded-t-md ${
+                                    index === 5
+                                      ? 'bg-brand-500'
+                                      : index % 2 === 0
+                                        ? 'bg-brand-700/80'
+                                        : 'bg-brand-800/50'
+                                  }`}
+                                />
+                              ),
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mt-4 space-y-2">
+                          {[
+                            ['Receipt', 'Paper stock · 240 units'],
+                            ['Transfer', 'Main → East · 36 units'],
+                          ].map(([type, detail], index) => (
+                            <div
+                              key={type}
+                              className="flex items-center justify-between gap-3 rounded-xl border border-brand-100/70 bg-white px-3.5 py-2.5 text-sm"
+                            >
+                              <span className="flex items-center gap-2.5 font-semibold text-ink-900">
+                                <span
+                                  className={`h-2 w-2 rounded-full ${
+                                    index === 0
+                                      ? 'bg-brand-500'
+                                      : 'bg-brand-700'
+                                  }`}
+                                />
+                                {type}
+                              </span>
+                              <span className="text-right text-xs text-ink-500">
+                                {detail}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -333,193 +623,218 @@ function PublicHomePage() {
           </div>
         </section>
 
-        <section className="space-y-0 rounded-none border-0 border-b border-brand-100/70 bg-white p-0 shadow-none sm:p-0">
-          <div className="mx-auto grid max-w-7xl grid-cols-1 gap-4 px-4 py-6 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-10">
-            {capabilities.map((capability, index) => (
+        <div
+          className="relative mt-12 overflow-hidden border-y border-brand-100/80 bg-white py-4 sm:mt-16"
+          onMouseEnter={() => marqueeTweenRef.current?.timeScale(0)}
+          onMouseLeave={() => marqueeTweenRef.current?.timeScale(1)}
+        >
+          <div ref={marqueeRef} aria-hidden="true" className="flex w-max">
+            {[0, 1].map((group) => (
               <div
-                key={capability}
-                className="flex items-center gap-3 rounded-xl border border-brand-100/70 bg-canvas/60 px-4 py-3"
+                key={group}
+                className="flex shrink-0 items-center gap-10 pr-10"
               >
-                <span className="font-display text-lg font-semibold text-brand-500">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <span className="text-sm font-semibold text-ink-800">
-                  {capability}
-                </span>
+                {marqueeItems.map((item) => (
+                  <span
+                    key={item}
+                    className="flex items-center gap-10 whitespace-nowrap font-display text-lg italic text-ink-800 sm:text-xl"
+                  >
+                    {item}
+                    <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
+                  </span>
+                ))}
               </div>
             ))}
           </div>
-        </section>
+        </div>
 
         <section
           id="features"
-          className="relative space-y-12 overflow-hidden rounded-none border-0 bg-transparent p-0 py-16 shadow-none sm:p-0 sm:py-24"
+          className="relative space-y-0 rounded-none border-0 bg-transparent p-0 py-20 shadow-none sm:p-0 sm:py-28"
         >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-32 top-10 h-96 w-96 rounded-full bg-brand-500/10 blur-3xl"
-          />
-          <div className="relative mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 lg:px-10">
-            <header className="max-w-2xl space-y-4">
-              <span className="eyebrow">What you get</span>
-              <h2 className="text-3xl leading-tight sm:text-5xl">
-                Everything you need to keep stock honest.
-              </h2>
-              <p className="text-base leading-7">
-                Replace scattered spreadsheets and guesswork with a single,
-                dependable view of what you have and where it lives.
-              </p>
-            </header>
-
-            <div className="grid gap-5 md:grid-cols-3">
-              {features.map(({ icon: Icon, title, description }, index) => {
-                const featured = index === 1;
-                return (
-                  <article
-                    key={title}
-                    className={
-                      featured
-                        ? 'hero-surface relative overflow-hidden rounded-3xl border border-white/10 p-7 text-rose-50 shadow-[0_30px_60px_-38px_rgb(44_44_44/0.8)]'
-                        : 'relative overflow-hidden rounded-3xl border border-brand-100/80 bg-white p-7 shadow-card transition duration-200 hover:-translate-y-1 hover:border-brand-300'
-                    }
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10">
+            <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
+              <div className="lg:col-span-5">
+                <div className="space-y-5 lg:sticky lg:top-28">
+                  <span data-reveal className="eyebrow">
+                    What you get
+                  </span>
+                  <h2
+                    data-reveal
+                    className="text-4xl leading-[1.05] tracking-[-0.025em] sm:text-5xl lg:text-[3.5rem]"
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,#F7374F_0%,#88304E_60%,#522546_100%)] ${
-                        featured ? 'opacity-100' : 'opacity-70'
-                      }`}
-                    />
-                    <div className="flex items-start justify-between gap-3">
-                      <span
-                        className={
-                          featured
-                            ? 'grid h-11 w-11 place-items-center rounded-2xl border border-white/15 bg-white/10 text-brand-200'
-                            : 'grid h-11 w-11 place-items-center rounded-2xl bg-[linear-gradient(140deg,#88304E_0%,#522546_100%)] text-white shadow-[0_14px_28px_-16px_rgb(82_37_70/0.85)]'
-                        }
+                    Everything you need to keep stock honest.
+                  </h2>
+                  <p
+                    data-reveal
+                    className="max-w-md text-base leading-7 text-ink-600"
+                  >
+                    Replace scattered spreadsheets and guesswork with a single,
+                    dependable view of what you have and where it lives.
+                  </p>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7">
+                <div className="border-t border-brand-100">
+                  {features.map(
+                    ({ icon: Icon, title, description }, index) => (
+                      <article
+                        key={title}
+                        data-reveal
+                        className="group grid gap-5 border-b border-brand-100 py-8 sm:grid-cols-[6rem_1fr] sm:gap-8"
                       >
-                        <Icon aria-hidden="true" className="h-5 w-5" />
-                      </span>
-                      <span
-                        className={`font-display text-3xl font-medium ${
-                          featured ? 'text-white/20' : 'text-brand-200'
-                        }`}
-                      >
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
-                    </div>
-                    <h3
-                      className={`font-display mt-6 text-2xl font-semibold ${
-                        featured ? 'text-white' : 'text-ink-950'
-                      }`}
-                    >
-                      {title}
-                    </h3>
-                    <p
-                      className={`mt-2.5 text-sm leading-6 ${
-                        featured ? 'text-rose-50/70' : 'text-ink-600'
-                      }`}
-                    >
-                      {description}
-                    </p>
-                  </article>
-                );
-              })}
+                        <div className="flex items-center gap-4 sm:flex-col sm:items-start sm:gap-4">
+                          <span className="font-display text-2xl font-medium leading-none text-brand-500">
+                            {String(index + 1).padStart(2, '0')}
+                          </span>
+                          <span className="grid h-10 w-10 place-items-center rounded-full border border-brand-100 bg-white text-brand-700 transition duration-300 group-hover:border-brand-700 group-hover:bg-brand-700 group-hover:text-white">
+                            <Icon aria-hidden="true" className="h-4 w-4" />
+                          </span>
+                        </div>
+                        <div className="space-y-2">
+                          <h3 className="font-display text-2xl font-semibold tracking-tight text-ink-950 sm:text-3xl">
+                            {title}
+                          </h3>
+                          <p className="max-w-xl text-sm leading-7 text-ink-600 sm:text-base">
+                            {description}
+                          </p>
+                        </div>
+                      </article>
+                    ),
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </section>
 
         <section
           id="modules"
-          className="relative space-y-0 overflow-hidden rounded-none border-0 bg-ink-900 p-0 py-16 shadow-none sm:p-0 sm:py-24"
+          className="relative space-y-0 overflow-hidden rounded-none border-0 bg-ink-900 p-0 py-20 shadow-none sm:p-0 sm:py-28"
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -left-24 top-0 h-96 w-96 rounded-full bg-brand-700/30 blur-3xl"
+            data-parallax="70"
+            className="pointer-events-none absolute -right-32 top-0 h-[28rem] w-[28rem] rounded-full bg-brand-700/25 blur-3xl"
           />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-32 right-0 h-96 w-96 rounded-full bg-brand-500/15 blur-3xl"
-          />
-          <div className="relative mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 lg:px-10">
-            <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="max-w-2xl space-y-4">
-                <span className="eyebrow text-brand-300 before:bg-brand-500">
+          <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10">
+            <header className="grid gap-6 lg:grid-cols-12 lg:items-end">
+              <div className="space-y-4 lg:col-span-8">
+                <span className="eyebrow text-brand-300">
                   Inside the workspace
                 </span>
-                <h2 className="text-3xl leading-tight text-white sm:text-5xl">
+                <h2 className="text-4xl leading-[1.05] tracking-[-0.025em] text-white sm:text-5xl lg:text-[3.5rem]">
                   Focused modules that work together.
                 </h2>
               </div>
-              <p className="max-w-md text-sm leading-6 text-rose-50/60">
+              <p className="max-w-sm text-sm leading-7 text-white/60 lg:col-span-4">
                 Each part of StockFlow is shaped around a single job, so your
                 team always knows where to go next.
               </p>
             </header>
 
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {modules.map(({ icon: Icon, title, description }, index) => (
-                <article
-                  key={title}
-                  className="group relative flex flex-col gap-5 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.05] p-6 transition duration-200 hover:-translate-y-1 hover:border-brand-500/50 hover:bg-white/[0.08]"
-                >
-                  <span className="flex items-start justify-between gap-3">
-                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[linear-gradient(140deg,#F7374F_0%,#88304E_100%)] text-white shadow-[0_14px_28px_-16px_rgb(247_55_79/0.8)]">
-                      <Icon aria-hidden="true" className="h-5 w-5" />
+            <div className="mt-14 grid gap-px overflow-hidden rounded-3xl border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
+              {modules.map(
+                ({ icon: Icon, title, description }, index) => (
+                  <article
+                    key={title}
+                    data-reveal
+                    onPointerMove={(event) => {
+                      const card = event.currentTarget;
+                      const bounds = card.getBoundingClientRect();
+                      card.style.setProperty(
+                        '--spot-x',
+                        `${event.clientX - bounds.left}px`,
+                      );
+                      card.style.setProperty(
+                        '--spot-y',
+                        `${event.clientY - bounds.top}px`,
+                      );
+                    }}
+                    className="group relative flex flex-col gap-8 overflow-hidden bg-ink-900 p-6 transition duration-300 hover:bg-white/[0.03] sm:p-8"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                      style={{
+                        background:
+                          'radial-gradient(320px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgb(255 255 255 / 0.14), transparent 68%)',
+                      }}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-brand-500 transition-transform duration-500 group-hover:scale-x-100"
+                    />
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="grid h-11 w-11 place-items-center rounded-full border border-white/15 text-brand-300 transition duration-300 group-hover:border-brand-500 group-hover:bg-brand-500 group-hover:text-white">
+                        <Icon aria-hidden="true" className="h-5 w-5" />
+                      </span>
+                      <span className="font-display text-2xl font-medium text-white/20 transition group-hover:text-brand-300/70">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="font-display text-2xl font-semibold text-white">
+                        {title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-7 text-white/60">
+                        {description}
+                      </p>
+                    </div>
+                    <span className="mt-auto inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-brand-200">
+                      Explore
+                      <ArrowUpRight
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                      />
                     </span>
-                    <span className="font-display text-3xl font-medium text-white/15 transition group-hover:text-brand-300/60">
-                      {String(index + 1).padStart(2, '0')}
-                    </span>
-                  </span>
-                  <span>
-                    <strong className="font-display block text-xl font-semibold text-white">
-                      {title}
-                    </strong>
-                    <span className="mt-1.5 block text-sm leading-6 text-rose-50/60">
-                      {description}
-                    </span>
-                  </span>
-                  <span className="mt-auto h-px w-full bg-gradient-to-r from-brand-500/60 to-transparent" />
-                </article>
-              ))}
+                  </article>
+                ),
+              )}
             </div>
           </div>
         </section>
 
         <section
           id="how-it-works"
-          className="relative space-y-12 rounded-none border-0 bg-transparent p-0 py-16 shadow-none sm:p-0 sm:py-24"
+          className="relative space-y-0 rounded-none border-0 bg-transparent p-0 py-20 shadow-none sm:p-0 sm:py-28"
         >
-          <div className="mx-auto w-full max-w-7xl space-y-12 px-4 sm:px-6 lg:px-10">
-            <header className="max-w-2xl space-y-4">
-              <span className="eyebrow">How it works</span>
-              <h2 className="text-3xl leading-tight sm:text-5xl">
+          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10">
+            <header className="max-w-3xl space-y-4">
+              <span data-reveal className="eyebrow">
+                How it works
+              </span>
+              <h2
+                data-reveal
+                className="text-4xl leading-[1.05] tracking-[-0.025em] sm:text-5xl lg:text-[3.5rem]"
+              >
                 From first sign-in to a confident daily rhythm.
               </h2>
             </header>
 
-            <div className="grid gap-5 md:grid-cols-3">
+            <div
+              ref={stepsGridRef}
+              className="relative mt-16 grid gap-10 md:grid-cols-3 md:gap-8"
+            >
+              <div
+                aria-hidden="true"
+                className="absolute left-7 right-7 top-7 hidden h-px bg-brand-100 md:block"
+              >
+                <div
+                  ref={stepsLineRef}
+                  className="h-full origin-left scale-x-0 bg-[linear-gradient(90deg,#111111_0%,#5c5c5c_60%,#bdbdbd_100%)]"
+                />
+              </div>
               {steps.map((step) => (
-                <article
-                  key={step.number}
-                  className="group relative overflow-hidden rounded-3xl border border-brand-100/80 bg-white p-7 shadow-card transition duration-200 hover:-translate-y-1 hover:border-brand-300"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-display text-5xl font-semibold leading-none text-brand-500">
-                      {step.number}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="h-px flex-1 bg-gradient-to-r from-brand-200 to-transparent"
-                    />
-                    <ArrowUpRight
-                      aria-hidden="true"
-                      className="h-4 w-4 text-brand-700 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                    />
-                  </div>
-                  <h3 className="font-display mt-6 text-xl font-semibold text-ink-950">
+                <article key={step.number} data-reveal className="relative">
+                  <span className="relative z-10 inline-grid h-14 w-14 place-items-center rounded-full border border-brand-200 bg-white font-display text-lg font-semibold text-brand-700 shadow-[0_14px_28px_-20px_rgb(0_0_0/0.35)]">
+                    {step.number}
+                  </span>
+                  <h3 className="font-display mt-6 text-2xl font-semibold tracking-tight text-ink-950">
                     {step.title}
                   </h3>
-                  <p className="mt-2.5 text-sm leading-6 text-ink-600">
+                  <p className="mt-3 max-w-sm text-sm leading-7 text-ink-600">
                     {step.description}
                   </p>
                 </article>
@@ -528,45 +843,48 @@ function PublicHomePage() {
           </div>
         </section>
 
-        <section className="space-y-0 rounded-none border-0 bg-transparent p-0 pb-16 pt-0 shadow-none sm:p-0 sm:pb-20 sm:pt-0">
+        <section className="space-y-0 rounded-none border-0 bg-transparent p-0 pb-20 pt-0 shadow-none sm:p-0 sm:pb-28 sm:pt-0">
           <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-10">
-            <div className="hero-surface relative overflow-hidden rounded-[2rem] border border-white/10 p-8 text-rose-50 shadow-[0_40px_80px_-44px_rgb(44_44_44/0.85)] sm:p-12">
+            <div
+              data-reveal
+              className="hero-surface relative overflow-hidden rounded-[2rem] border border-white/10 px-6 py-14 text-center text-white shadow-[0_40px_80px_-44px_rgb(44_44_44/0.85)] sm:px-12 sm:py-20"
+            >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -right-10 -top-16 h-64 w-64 rounded-full border border-white/10"
+                className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border border-white/10"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -bottom-24 right-20 h-56 w-56 rounded-full bg-brand-500/20 blur-3xl"
+                className="pointer-events-none absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-brand-500/20 blur-3xl"
               />
-              <div className="relative flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-center">
-                <div className="max-w-2xl space-y-3">
-                  <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[0.625rem] font-bold uppercase tracking-[0.18em] text-brand-200">
-                    <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
-                    Start in minutes
-                  </span>
-                  <h2 className="text-3xl leading-tight text-white sm:text-4xl">
-                    Ready to bring order to your inventory?
-                  </h2>
-                  <p className="text-base leading-7 text-rose-50/70">
-                    Create an account, set up your organization, and start
-                    tracking stock with confidence.
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <Link
-                    to="/register"
-                    className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-brand-800 no-underline shadow-[0_18px_38px_-20px_rgb(0_0_0/0.8)] transition hover:bg-brand-50 hover:no-underline"
-                  >
-                    Get started
-                    <ArrowRight
-                      aria-hidden="true"
-                      className="h-4 w-4 text-brand-500"
-                    />
-                  </Link>
+              <div className="relative">
+                <span className="eyebrow justify-center text-brand-200">
+                  Start in minutes
+                </span>
+                <h2 className="mx-auto mt-5 max-w-3xl text-4xl font-semibold leading-[1.04] tracking-[-0.03em] text-white sm:text-5xl lg:text-6xl">
+                  Ready to bring order to your{' '}
+                  <span className="italic text-brand-300">inventory?</span>
+                </h2>
+                <p className="mx-auto mt-4 max-w-xl text-base leading-7 text-white/70">
+                  Create an account, set up your organization, and start
+                  tracking stock with confidence.
+                </p>
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+                  <Magnetic>
+                    <Link
+                      to="/register"
+                      className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-brand-800 no-underline shadow-[0_18px_38px_-20px_rgb(0_0_0/0.8)] transition hover:bg-brand-50 hover:no-underline"
+                    >
+                      Get started
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="h-4 w-4 text-brand-500"
+                      />
+                    </Link>
+                  </Magnetic>
                   <Link
                     to="/login"
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-rose-50 no-underline transition hover:bg-white/10 hover:no-underline"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-3 text-sm font-semibold text-white no-underline transition hover:bg-white/10 hover:no-underline"
                   >
                     Sign in
                   </Link>
@@ -577,19 +895,19 @@ function PublicHomePage() {
         </section>
       </main>
 
-      <footer className="bg-ink-900 text-rose-50">
+      <footer className="bg-ink-900 text-white">
         <div
           aria-hidden="true"
-          className="h-1 w-full bg-[linear-gradient(90deg,#F7374F_0%,#88304E_50%,#522546_100%)]"
+          className="h-1 w-full bg-[linear-gradient(90deg,#111111_0%,#6b6b6b_50%,#bdbdbd_100%)]"
         />
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-5 px-4 py-10 sm:flex-row sm:items-center sm:px-6 lg:px-10">
           <div className="flex items-center gap-3">
-            <BrandMark size="sm" />
+            <BrandMark size="sm" tone="light" />
             <div>
               <p className="font-display text-lg font-semibold leading-none text-white">
                 StockFlow
               </p>
-              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-rose-50/55">
+              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-white/55">
                 <ShieldCheck
                   aria-hidden="true"
                   className="h-3.5 w-3.5 text-brand-400"
@@ -601,7 +919,7 @@ function PublicHomePage() {
           <div className="flex items-center gap-5 text-sm font-semibold">
             <Link
               to="/login"
-              className="text-rose-50/70 no-underline hover:text-white hover:no-underline"
+              className="text-white/70 no-underline hover:text-white hover:no-underline"
             >
               Sign in
             </Link>

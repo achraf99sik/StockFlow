@@ -43,7 +43,7 @@ export function OrganizationSwitcher() {
 
   return (
     <section aria-label="Active organization" className="space-y-2.5">
-      <p className="flex items-start gap-2.5 text-[0.625rem] font-bold uppercase tracking-[0.16em] text-rose-100/55">
+      <p className="flex items-start gap-2.5 text-[0.625rem] font-bold uppercase tracking-[0.16em] text-white/55">
         <Building2
           aria-hidden="true"
           className="mt-0.5 h-4 w-4 shrink-0 text-brand-300"

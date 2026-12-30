@@ -119,8 +119,8 @@ export function CatalogProductDetail({
         {archiveError && <p role="alert">{archiveError}</p>}
 
         {hasWrite && product.deletedAt === null && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-4">
-            <p className="mb-3 text-sm text-rose-800">
+          <div className="rounded-xl border border-ink-300 bg-ink-100/60 p-4">
+            <p className="mb-3 text-sm text-ink-900">
               Archiving hides this product from active catalog and stock
               workflows.
             </p>

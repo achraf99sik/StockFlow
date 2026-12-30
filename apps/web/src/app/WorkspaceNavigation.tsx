@@ -9,10 +9,10 @@ import { visibleWorkspaceNavigation } from './navigation.js';
 import { WorkspaceIcon } from './WorkspaceIcon.js';
 
 const linkClass =
-  'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-rose-50/75 no-underline transition duration-150 hover:bg-white/10 hover:text-white hover:no-underline data-[status=active]:bg-white data-[status=active]:text-brand-800 data-[status=active]:shadow-[0_16px_32px_-20px_rgb(0_0_0/0.7)]';
+  'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/75 no-underline transition duration-150 hover:bg-white/10 hover:text-white hover:no-underline data-[status=active]:bg-white data-[status=active]:text-brand-800 data-[status=active]:shadow-[0_16px_32px_-20px_rgb(0_0_0/0.7)]';
 
 const iconWrapClass =
-  'grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/10 text-rose-100/80 transition group-data-[status=active]:bg-brand-700 group-data-[status=active]:text-white';
+  'grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/10 text-white/80 transition group-data-[status=active]:bg-brand-700 group-data-[status=active]:text-white';
 
 export function WorkspaceNavigation() {
   const permissions = useSelector(
@@ -41,7 +41,7 @@ export function WorkspaceNavigation() {
 
       {items.length > 0 && (
         <>
-          <p className="hidden px-3 pb-2 text-[0.625rem] font-bold uppercase tracking-[0.2em] text-rose-100/45 lg:block">
+          <p className="hidden px-3 pb-2 text-[0.625rem] font-bold uppercase tracking-[0.2em] text-white/45 lg:block">
             Workspace
           </p>
           <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
@@ -69,7 +69,7 @@ export function WorkspaceNavigation() {
           activeProps={{ 'aria-current': 'page' }}
           className={linkClass}
         >
-          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-brand-500 text-white shadow-[0_8px_18px_-10px_rgb(247_55_79/0.9)]">
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-brand-500 text-white shadow-[0_8px_18px_-10px_rgb(0_0_0/0.5)]">
             <Building2 aria-hidden="true" className="h-4 w-4" />
           </span>
           Create organization

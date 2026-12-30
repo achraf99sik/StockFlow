@@ -120,8 +120,8 @@ export function CatalogWarehouseDetail({
         {archiveError && <p role="alert">{archiveError}</p>}
 
         {hasWrite && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-4">
-            <p className="mb-3 text-sm text-rose-800">
+          <div className="rounded-xl border border-ink-300 bg-ink-100/60 p-4">
+            <p className="mb-3 text-sm text-ink-900">
               Archiving prevents new stock movements from targeting this
               warehouse.
             </p>

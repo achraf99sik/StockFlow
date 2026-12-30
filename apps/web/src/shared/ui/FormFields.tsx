@@ -24,7 +24,7 @@ export function FieldError({ errors, id }: FieldErrorProps) {
     <p
       id={id}
       role="alert"
-      className="mt-1.5 border-0 bg-transparent p-0 text-sm font-medium text-rose-600"
+      className="mt-1.5 border-0 bg-transparent p-0 text-sm font-medium text-ink-800"
     >
       {errors.map(formatFieldError).join(', ')}
     </p>

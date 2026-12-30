@@ -10,19 +10,19 @@
     'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     monospace;
 
-  --color-canvas: #faf6f5;
+  --color-canvas: #f5f5f5;
 
-  --color-brand-50: #fff1f2;
-  --color-brand-100: #ffe0e3;
-  --color-brand-200: #ffc6cc;
-  --color-brand-300: #ff9da8;
-  --color-brand-400: #fc6474;
-  --color-brand-500: #F7374F;
-  --color-brand-600: #df2540;
-  --color-brand-700: #88304E;
-  --color-brand-800: #522546;
-  --color-brand-900: #40203b;
-  --color-brand-950: #2c1629;
+  --color-brand-50: #f8f8f8;
+  --color-brand-100: #f0f0f0;
+  --color-brand-200: #e3e3e3;
+  --color-brand-300: #cacaca;
+  --color-brand-400: #a4a4a4;
+  --color-brand-500: #7d7d7d;
+  --color-brand-600: #5b5b5b;
+  --color-brand-700: #333333;
+  --color-brand-800: #1e1e1e;
+  --color-brand-900: #141414;
+  --color-brand-950: #0a0a0a;
 
   --color-ink-50: #f8f8f8;
   --color-ink-100: #f1f1f1;
@@ -34,11 +34,11 @@
   --color-ink-700: #484848;
   --color-ink-800: #383838;
   --color-ink-900: #2C2C2C;
-  --color-ink-950: #1f1f1f;
+  --color-ink-950: #171717;
 
   --shadow-card:
-    0 1px 2px rgb(44 44 44 / 0.04), 0 24px 48px -32px rgb(82 37 70 / 0.28);
-  --shadow-soft: 0 14px 36px -24px rgb(82 37 70 / 0.32);
+    0 1px 2px rgb(0 0 0 / 0.04), 0 24px 48px -32px rgb(0 0 0 / 0.22);
+  --shadow-soft: 0 14px 36px -24px rgb(0 0 0 / 0.24);
 }
 
 @layer base {
@@ -52,19 +52,19 @@
     background-image:
       radial-gradient(
         ellipse 76% 46% at 6% -8%,
-        rgb(247 55 79 / 0.1),
+        rgb(0 0 0 / 0.05),
         transparent 60%
       ),
       radial-gradient(
         ellipse 62% 44% at 100% 0%,
-        rgb(136 48 78 / 0.1),
+        rgb(0 0 0 / 0.04),
         transparent 55%
       );
     background-attachment: fixed;
   }
 
   ::selection {
-    @apply bg-brand-500 text-white;
+    @apply bg-ink-900 text-white;
   }
 
   :focus-visible {
@@ -231,7 +231,7 @@
   }
 
   p[role='alert'] {
-    @apply border-rose-200/80 bg-rose-50/80 text-rose-800;
+    @apply border-ink-300/80 bg-ink-100/90 text-ink-900;
   }
 
   fieldset {
@@ -256,25 +256,30 @@
     background-image:
       radial-gradient(
         ellipse 80% 40% at 100% 0%,
-        rgb(247 55 79 / 0.24),
+        rgb(255 255 255 / 0.12),
         transparent 65%
       ),
-      linear-gradient(180deg, #522546 0%, #46213d 48%, #2C2C2C 100%);
+      radial-gradient(
+        ellipse 70% 45% at 0% 100%,
+        rgb(255 255 255 / 0.05),
+        transparent 60%
+      ),
+      linear-gradient(180deg, #282828 0%, #171717 48%, #0c0c0c 100%);
   }
 
   .hero-surface {
     background-image:
       radial-gradient(
         ellipse 62% 70% at 88% 8%,
-        rgb(247 55 79 / 0.32),
+        rgb(255 255 255 / 0.14),
         transparent 62%
       ),
       radial-gradient(
         ellipse 55% 55% at 8% 100%,
-        rgb(136 48 78 / 0.55),
+        rgb(255 255 255 / 0.07),
         transparent 65%
       ),
-      linear-gradient(135deg, #522546 0%, #3c1b32 52%, #2C2C2C 100%);
+      linear-gradient(135deg, #2b2b2b 0%, #191919 52%, #0b0b0b 100%);
   }
 
   .btn-danger {
@@ -298,7 +303,7 @@
   }
 
   .auth-card {
-    @apply rounded-3xl border border-brand-100/80 bg-white/95 p-6 shadow-[0_2px_4px_rgb(44_44_44/0.04),0_36px_70px_-40px_rgb(82_37_70/0.45)] backdrop-blur sm:p-9;
+    @apply rounded-3xl border border-brand-100/80 bg-white/95 p-6 shadow-[0_2px_4px_rgb(0_0_0/0.04),0_36px_70px_-40px_rgb(0_0_0/0.35)] backdrop-blur sm:p-9;
   }
 
   .eyebrow {

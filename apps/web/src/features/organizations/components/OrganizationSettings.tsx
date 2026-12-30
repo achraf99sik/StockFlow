@@ -195,7 +195,7 @@ export function OrganizationSettings() {
                 }}
               />
 
-              <section className="border-rose-200 bg-rose-50/60">
+              <section className="border-ink-300 bg-ink-100/60">
                 <div className="space-y-1">
                   <h3>Deactivate organization</h3>
                   <p>
@@ -216,8 +216,8 @@ export function OrganizationSettings() {
                     Deactivate organization
                   </Button>
                 ) : (
-                  <div className="space-y-3 rounded-xl border border-rose-200 bg-white p-4">
-                    <p className="font-medium text-rose-800">
+                  <div className="space-y-3 rounded-xl border border-ink-200 bg-white p-4">
+                    <p className="font-medium text-ink-900">
                       Are you sure you want to deactivate this organization?
                     </p>
                     <div className="flex flex-wrap items-center gap-2">

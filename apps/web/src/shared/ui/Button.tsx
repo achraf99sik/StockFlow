@@ -10,7 +10,7 @@ export type ButtonSize = 'sm' | 'md';
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'border-transparent bg-brand-700 text-white shadow-[0_14px_30px_-16px_rgb(136_48_78/0.85)] hover:bg-brand-800 active:bg-brand-900',
+    'border-transparent bg-brand-700 text-white shadow-[0_14px_30px_-16px_rgb(0_0_0/0.25)] hover:bg-brand-800 active:bg-brand-900',
   secondary:
     'border-brand-100 bg-white text-ink-800 shadow-[0_1px_2px_rgb(44_44_44/0.05)] hover:border-brand-200 hover:bg-brand-50/60',
   danger:
@@ -18,7 +18,7 @@ const variantClasses: Record<ButtonVariant, string> = {
   ghost:
     'border-transparent bg-transparent text-ink-600 shadow-none hover:bg-ink-100 hover:text-ink-900',
   sidebar:
-    'border-white/10 bg-white/5 text-rose-50 shadow-none hover:border-white/20 hover:bg-white/10 hover:text-white',
+    'border-white/10 bg-white/5 text-white shadow-none hover:border-white/20 hover:bg-white/10 hover:text-white',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {

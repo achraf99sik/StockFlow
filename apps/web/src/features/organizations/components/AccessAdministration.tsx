@@ -330,7 +330,7 @@ export function AccessAdministration() {
       )}
 
       {canManageMembers && (
-        <section className="border-rose-200 bg-rose-50/60">
+        <section className="border-ink-300 bg-ink-100/60">
           <div className="space-y-1">
             <h3>Suspend member</h3>
             <p>

@@ -17,7 +17,7 @@ export function PageHeader({
     <header className="relative overflow-hidden rounded-2xl border border-brand-100/80 bg-white/95 px-5 py-5 shadow-card sm:px-7 sm:py-6">
       <span
         aria-hidden="true"
-        className="absolute inset-y-0 left-0 w-1.5 bg-[linear-gradient(180deg,#F7374F_0%,#88304E_55%,#522546_100%)]"
+        className="absolute inset-y-0 left-0 w-1.5 bg-[linear-gradient(180deg,#111111_0%,#5c5c5c_55%,#bdbdbd_100%)]"
       />
       <div
         aria-hidden="true"

@@ -113,7 +113,7 @@ export function AccountSessions() {
     <section>
       <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3.5">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand-700 text-white shadow-[0_14px_28px_-16px_rgb(136_48_78/0.9)]">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand-700 text-white shadow-[0_14px_28px_-16px_rgb(0_0_0/0.35)]">
             <MonitorSmartphone aria-hidden="true" className="h-5 w-5" />
           </span>
           <div className="space-y-1">

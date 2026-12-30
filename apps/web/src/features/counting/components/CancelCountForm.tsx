@@ -45,7 +45,7 @@ export function CancelCountForm({
   });
 
   return (
-    <section className="border-rose-200 bg-rose-50/60">
+    <section className="border-ink-300 bg-ink-100/60">
       <h3>Cancel inventory count</h3>
       <p>Cancelling closes this count without posting any stock adjustments.</p>
       <form

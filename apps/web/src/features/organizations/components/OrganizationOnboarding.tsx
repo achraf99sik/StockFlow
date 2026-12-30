@@ -1,7 +1,13 @@
+import { useRef } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Building2, Plus } from 'lucide-react';
 import { CreateOrganizationRequestSchema } from '@stockflow/contracts';
+import {
+  gsap,
+  prefersReducedMotion,
+  useGSAP,
+} from '@shared/lib/motion.js';
 import {
   organizationsQueryOptions,
   useCreateOrganizationMutation,
@@ -20,6 +26,7 @@ export interface OrganizationOnboardingProps {
 export function OrganizationOnboarding({
   onSelected,
 }: OrganizationOnboardingProps) {
+  const sectionRef = useRef<HTMLElement>(null);
   const orgsQuery = useQuery(organizationsQueryOptions());
   const createMutation = useCreateOrganizationMutation();
   const switchMutation = useSwitchOrganizationMutation();
@@ -45,10 +52,35 @@ export function OrganizationOnboarding({
     createMutation.error ?? switchMutation.error,
   );
 
+  useGSAP(
+    () => {
+      if (prefersReducedMotion() || !sectionRef.current) return;
+      const panels = gsap.utils.toArray<HTMLElement>(
+        '[data-onboarding-panel]',
+        sectionRef.current,
+      );
+      gsap.from(panels, {
+        y: 24,
+        autoAlpha: 0,
+        duration: 0.85,
+        stagger: 0.12,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity,visibility',
+      });
+    },
+    { scope: sectionRef },
+  );
+
   return (
-    <section className="border-0 bg-transparent p-0 shadow-none">
+    <section
+      ref={sectionRef}
+      className="border-0 bg-transparent p-0 shadow-none"
+    >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
-        <div className="hero-surface relative overflow-hidden rounded-2xl border border-white/10 p-6 text-rose-50 shadow-card sm:p-8">
+        <div
+          data-onboarding-panel
+          className="hero-surface relative overflow-hidden rounded-2xl border border-white/10 p-6 text-white shadow-card sm:p-8"
+        >
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-16 top-10 h-44 w-44 rounded-full bg-brand-500/25 blur-3xl"
@@ -66,13 +98,13 @@ export function OrganizationOnboarding({
               <h2 className="text-2xl text-white">
                 Select an organization
               </h2>
-              <p className="text-sm leading-6 text-rose-50/70">
+              <p className="text-sm leading-6 text-white/70">
                 Continue with an existing workspace you already belong to.
               </p>
             </header>
 
             {orgsQuery.isPending && (
-              <p className="text-sm text-rose-50/65">
+              <p className="text-sm text-white/65">
                 Loading organizations...
               </p>
             )}
@@ -102,7 +134,7 @@ export function OrganizationOnboarding({
                       </span>
                       <ArrowRight
                         aria-hidden="true"
-                        className="h-4 w-4 text-rose-100/50 transition group-hover:translate-x-0.5 group-hover:text-white"
+                        className="h-4 w-4 text-white/50 transition group-hover:translate-x-0.5 group-hover:text-white"
                       />
                     </Button>
                   </li>
@@ -111,7 +143,7 @@ export function OrganizationOnboarding({
             )}
 
             {orgsQuery.data && orgsQuery.data.length === 0 && (
-              <p className="rounded-xl border border-dashed border-white/20 bg-white/5 px-4 py-5 text-sm leading-6 text-rose-50/70">
+              <p className="rounded-xl border border-dashed border-white/20 bg-white/5 px-4 py-5 text-sm leading-6 text-white/70">
                 You do not belong to an organization yet. Create your first
                 workspace to begin.
               </p>
@@ -119,14 +151,17 @@ export function OrganizationOnboarding({
           </div>
         </div>
 
-        <div className="relative overflow-hidden rounded-2xl border border-brand-100/80 bg-white p-6 shadow-card sm:p-8">
+        <div
+          data-onboarding-panel
+          className="relative overflow-hidden rounded-2xl border border-brand-100/80 bg-white p-6 shadow-card sm:p-8"
+        >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,#F7374F_0%,#88304E_55%,#522546_100%)]"
+            className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,#111111_0%,#5c5c5c_55%,#bdbdbd_100%)]"
           />
           <div className="space-y-6">
             <header className="space-y-2">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-700 text-white shadow-[0_12px_24px_-14px_rgb(136_48_78/0.9)]">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-700 text-white shadow-[0_12px_24px_-14px_rgb(0_0_0/0.35)]">
                 <Plus aria-hidden="true" className="h-5 w-5" />
               </span>
               <h2>Create a new organization</h2>
