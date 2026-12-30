@@ -45,7 +45,7 @@ export function CatalogProductDetail({
             Back to products
           </Link>
         </p>
-        <p className="text-slate-500">Loading product...</p>
+        <p className="text-ink-500">Loading product...</p>
       </section>
     );
   }
@@ -94,7 +94,7 @@ export function CatalogProductDetail({
           <h2>{product.name}</h2>
           <Badge tone="info">{status}</Badge>
         </header>
-        <dl className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+        <dl className="rounded-xl border border-ink-200 bg-ink-50/70 p-4">
           <dt>SKU</dt>
           <dd>
             <code>{product.sku}</code>

@@ -33,6 +33,23 @@ export interface MemberAuthorizationRecord extends OrganizationMembershipRecord 
   status: 'ACTIVE' | 'INVITED' | 'SUSPENDED';
 }
 
+export interface OrganizationMemberSummaryRecord {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  status: 'ACTIVE' | 'INVITED' | 'SUSPENDED';
+  roles: string[];
+}
+
+export interface OrganizationRoleSummaryRecord {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  permissions: string[];
+}
+
 export interface RefreshSessionRecord {
   id: string;
   organizationId: string;
@@ -125,6 +142,12 @@ export interface AuthRbacRepositoryPort {
     organizationId: string,
     memberId: string,
   ): Promise<MemberAuthorizationRecord | null>;
+  listOrganizationMembers(
+    organizationId: string,
+  ): Promise<OrganizationMemberSummaryRecord[]>;
+  listOrganizationRoles(
+    organizationId: string,
+  ): Promise<OrganizationRoleSummaryRecord[]>;
   assignRoleToMember(
     organizationId: string,
     memberId: string,

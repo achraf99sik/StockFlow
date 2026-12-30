@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { formatFieldError } from '@shared/lib/format.js';
+import { SelectControl } from './Select.js';
 
 export interface FormFieldState<TValue> {
   state: {
@@ -188,7 +189,7 @@ export function SelectField<TValue extends string>({
   return (
     <div className="space-y-1.5">
       <label htmlFor={id}>{label}</label>
-      <select
+      <SelectControl
         id={id}
         name={name}
         value={field.state.value}
@@ -208,7 +209,7 @@ export function SelectField<TValue extends string>({
             {option.label}
           </option>
         ))}
-      </select>
+      </SelectControl>
       <FieldError id={errorId} errors={field.state.meta.errors} />
     </div>
   );

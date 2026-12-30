@@ -58,7 +58,7 @@ export function RecordQuantityForm({
   });
 
   return (
-    <section className="border-teal-200 bg-teal-50/50">
+    <section className="border-brand-200 bg-brand-50/50">
       <h3>Record count: {productLabel}</h3>
       <p>Enter the physically counted quantity and any notes for this item.</p>
       <form

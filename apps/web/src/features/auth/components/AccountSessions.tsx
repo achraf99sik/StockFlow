@@ -5,6 +5,7 @@ import {
   tableFeatures,
   useTable,
 } from '@tanstack/react-table';
+import { MonitorSmartphone, ShieldCheck } from 'lucide-react';
 import { formatApiError } from '@shared/api/errors.js';
 import { Button } from '@shared/ui/Button.js';
 import { DataTable } from '@shared/ui/DataTable.js';
@@ -110,12 +111,27 @@ export function AccountSessions() {
 
   return (
     <section>
-      <h2>Active sessions</h2>
-      <p>Review signed-in devices and revoke sessions you no longer use.</p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex items-start gap-3.5">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand-700 text-white shadow-[0_14px_28px_-16px_rgb(136_48_78/0.9)]">
+            <MonitorSmartphone aria-hidden="true" className="h-5 w-5" />
+          </span>
+          <div className="space-y-1">
+            <h2>Active sessions</h2>
+            <p className="text-sm leading-6">
+              Review signed-in devices and revoke sessions you no longer use.
+            </p>
+          </div>
+        </div>
+        <span className="inline-flex w-fit items-center gap-2 rounded-full border border-brand-100 bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-800">
+          <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 text-brand-500" />
+          {sessions.length} active
+        </span>
+      </header>
       {feedback && <p role="status">{feedback}</p>}
       {revokeError && <p role="alert">{revokeError}</p>}
       {sessionsQuery.isPending && (
-        <p className="text-slate-500">Loading active sessions...</p>
+        <p className="text-ink-500">Loading active sessions...</p>
       )}
       {sessionsQuery.isError && (
         <p role="alert">
@@ -126,7 +142,7 @@ export function AccountSessions() {
         </p>
       )}
       {sessionsQuery.isSuccess && sessions.length === 0 && (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+        <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-6 text-center text-ink-500">
           No active sessions.
         </p>
       )}

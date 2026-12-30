@@ -233,7 +233,7 @@ export function OfflineOperationsQueue({
         </p>
       </header>
       {!canWrite && (
-        <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-600">
+        <p className="rounded-xl border border-ink-200 bg-ink-50 px-4 py-3 text-ink-600">
           You can inspect queued operations and conflicts, but resolving
           conflicts requires synchronization write permission.
         </p>
@@ -249,7 +249,7 @@ export function OfflineOperationsQueue({
       {resolveError && <p role="alert">{resolveError}</p>}
 
       {operationsQuery.isPending && (
-        <p className="text-slate-500">Loading offline operations...</p>
+        <p className="text-ink-500">Loading offline operations...</p>
       )}
       {operationsQuery.isError && (
         <p role="alert">
@@ -260,7 +260,7 @@ export function OfflineOperationsQueue({
         </p>
       )}
       {operationsQuery.isSuccess && operations.length === 0 && (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+        <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-8 text-center text-ink-500">
           No offline operations recorded yet.
         </p>
       )}

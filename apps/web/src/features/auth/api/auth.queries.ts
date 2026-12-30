@@ -6,6 +6,7 @@ import {
 import {
   queryOptions,
   useMutation,
+  useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
 import { useDispatch, useSelector } from 'react-redux';
@@ -23,6 +24,12 @@ export type LoginResult = ApiResponseOf<typeof apiContract.auth.login>;
 export type ActiveSession = ApiResponseOf<
   typeof apiContract.auth.listSessions
 >[number];
+export type OrganizationMemberSummary = ApiResponseOf<
+  typeof apiContract.auth.listMembers
+>[number];
+export type OrganizationRoleSummary = ApiResponseOf<
+  typeof apiContract.auth.listRoles
+>[number];
 type RequestPasswordResetBody = ApiBodyOf<
   typeof apiContract.auth.requestPasswordReset
 >;
@@ -36,6 +43,8 @@ type AcceptInvitationBody = ApiBodyOf<
 const authKeys = {
   all: ['auth'] as const,
   sessions: () => [...authKeys.all, 'sessions'] as const,
+  members: () => [...authKeys.all, 'members'] as const,
+  roles: () => [...authKeys.all, 'roles'] as const,
 };
 
 export const activeSessionsQueryOptions = () =>
@@ -44,6 +53,34 @@ export const activeSessionsQueryOptions = () =>
     queryFn: ({ signal }) =>
       api.request(apiContract.auth.listSessions, { signal }),
   });
+
+export const organizationMembersQueryOptions = () =>
+  queryOptions({
+    queryKey: authKeys.members(),
+    queryFn: ({ signal }) =>
+      api.request(apiContract.auth.listMembers, { signal }),
+  });
+
+export const organizationRolesQueryOptions = () =>
+  queryOptions({
+    queryKey: authKeys.roles(),
+    queryFn: ({ signal }) =>
+      api.request(apiContract.auth.listRoles, { signal }),
+  });
+
+export function useOrganizationMembersQuery(options?: { enabled?: boolean }) {
+  return useQuery({
+    ...organizationMembersQueryOptions(),
+    enabled: options?.enabled,
+  });
+}
+
+export function useOrganizationRolesQuery(options?: { enabled?: boolean }) {
+  return useQuery({
+    ...organizationRolesQueryOptions(),
+    enabled: options?.enabled,
+  });
+}
 
 export function useLoginMutation() {
   const dispatch = useDispatch();
@@ -98,16 +135,23 @@ export function useAcceptInvitationMutation() {
 }
 
 export function useAssignRoleMutation() {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: ({ memberId, roleId }: { memberId: string; roleId: string }) =>
       api.request(apiContract.auth.assignRole, {
         params: { memberId },
         body: { roleId },
       }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: authKeys.members() });
+    },
   });
 }
 
 export function useSetRolePermissionsMutation() {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: ({
       roleId,
@@ -120,15 +164,23 @@ export function useSetRolePermissionsMutation() {
         params: { roleId },
         body: { permissionKeys },
       }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: authKeys.roles() });
+    },
   });
 }
 
 export function useSuspendMemberMutation() {
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: (memberId: string) =>
       api.request(apiContract.auth.suspendMember, {
         params: { memberId },
       }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: authKeys.members() });
+    },
   });
 }
 

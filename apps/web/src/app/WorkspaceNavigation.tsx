@@ -1,11 +1,18 @@
 import { Link } from '@tanstack/react-router';
 import { useSelector } from 'react-redux';
+import { Building2, House } from 'lucide-react';
 import {
   selectActiveMembership,
   type SessionState,
 } from '@auth/index.js';
 import { visibleWorkspaceNavigation } from './navigation.js';
 import { WorkspaceIcon } from './WorkspaceIcon.js';
+
+const linkClass =
+  'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-rose-50/75 no-underline transition duration-150 hover:bg-white/10 hover:text-white hover:no-underline data-[status=active]:bg-white data-[status=active]:text-brand-800 data-[status=active]:shadow-[0_16px_32px_-20px_rgb(0_0_0/0.7)]';
+
+const iconWrapClass =
+  'grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/10 text-rose-100/80 transition group-data-[status=active]:bg-brand-700 group-data-[status=active]:text-white';
 
 export function WorkspaceNavigation() {
   const permissions = useSelector(
@@ -14,29 +21,60 @@ export function WorkspaceNavigation() {
   );
   const items = visibleWorkspaceNavigation(permissions);
 
-  if (items.length === 0) {
-    return null;
-  }
-
   return (
     <nav aria-label="Workspace" className="flex-1">
-      <p className="hidden px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 lg:block">
-        Workspace
-      </p>
-      <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
-        {items.map((item) => (
-          <li key={item.to}>
-            <Link
-              to={item.to}
-              activeProps={{ 'aria-current': 'page' }}
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 data-[status=active]:bg-teal-50 data-[status=active]:text-teal-800"
-            >
-              <WorkspaceIcon route={item.to} className="h-4 w-4 shrink-0" />
-              {item.label}
-            </Link>
-          </li>
-        ))}
+      <ul className="mb-5 space-y-1">
+        <li>
+          <Link
+            to="/home"
+            activeOptions={{ exact: true }}
+            activeProps={{ 'aria-current': 'page' }}
+            className={linkClass}
+          >
+            <span className={iconWrapClass}>
+              <House aria-hidden="true" className="h-4 w-4" />
+            </span>
+            Home
+          </Link>
+        </li>
       </ul>
+
+      {items.length > 0 && (
+        <>
+          <p className="hidden px-3 pb-2 text-[0.625rem] font-bold uppercase tracking-[0.2em] text-rose-100/45 lg:block">
+            Workspace
+          </p>
+          <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
+            {items.map((item) => (
+              <li key={item.to}>
+                <Link
+                  to={item.to}
+                  activeProps={{ 'aria-current': 'page' }}
+                  className={linkClass}
+                >
+                  <span className={iconWrapClass}>
+                    <WorkspaceIcon route={item.to} className="h-4 w-4" />
+                  </span>
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <div className="mt-5 border-t border-white/10 pt-4">
+        <Link
+          to="/organizations/new"
+          activeProps={{ 'aria-current': 'page' }}
+          className={linkClass}
+        >
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-brand-500 text-white shadow-[0_8px_18px_-10px_rgb(247_55_79/0.9)]">
+            <Building2 aria-hidden="true" className="h-4 w-4" />
+          </span>
+          Create organization
+        </Link>
+      </div>
     </nav>
   );
 }

@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as _appRouteImport } from './routes/__app'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
@@ -16,9 +17,9 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as _appIndexRouteImport } from './routes/__app/index'
 import { Route as _appCatalogRouteImport } from './routes/__app/catalog'
 import { Route as _appCountsRouteImport } from './routes/__app/counts'
+import { Route as _appHomeRouteImport } from './routes/__app/home'
 import { Route as _appOrganizationRouteImport } from './routes/__app/organization'
 import { Route as _appReportsRouteImport } from './routes/__app/reports'
 import { Route as _appStockRouteImport } from './routes/__app/stock'
@@ -27,6 +28,7 @@ import { Route as InvitationsAcceptRouteImport } from './routes/invitations/acce
 import { Route as _appCatalogIndexRouteImport } from './routes/__app/catalog/index'
 import { Route as _appCatalogCategoriesRouteImport } from './routes/__app/catalog/categories'
 import { Route as _appCatalogWarehousesRouteImport } from './routes/__app/catalog/warehouses'
+import { Route as _appOrganizationsNewRouteImport } from './routes/__app/organizations/new'
 import { Route as _appStockIndexRouteImport } from './routes/__app/stock/index'
 import { Route as _appStockAdjustmentsRouteImport } from './routes/__app/stock/adjustments'
 import { Route as _appStockIssuesRouteImport } from './routes/__app/stock/issues'
@@ -36,6 +38,11 @@ import { Route as _appStockTransfersRouteImport } from './routes/__app/stock/tra
 import { Route as _appCatalogProductsProductIdRouteImport } from './routes/__app/catalog/products/$productId'
 import { Route as _appCatalogWarehousesWarehouseIdRouteImport } from './routes/__app/catalog/warehouses/$warehouseId'
 
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const _appRoute = _appRouteImport.update({
   id: '/__app',
   getParentRoute: () => rootRouteImport,
@@ -70,11 +77,6 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const _appIndexRoute = _appIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => _appRoute,
-} as any)
 const _appCatalogRoute = _appCatalogRouteImport.update({
   id: '/catalog',
   path: '/catalog',
@@ -83,6 +85,11 @@ const _appCatalogRoute = _appCatalogRouteImport.update({
 const _appCountsRoute = _appCountsRouteImport.update({
   id: '/counts',
   path: '/counts',
+  getParentRoute: () => _appRoute,
+} as any)
+const _appHomeRoute = _appHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
   getParentRoute: () => _appRoute,
 } as any)
 const _appOrganizationRoute = _appOrganizationRouteImport.update({
@@ -124,6 +131,11 @@ const _appCatalogWarehousesRoute = _appCatalogWarehousesRouteImport.update({
   id: '/warehouses',
   path: '/warehouses',
   getParentRoute: () => _appCatalogRoute,
+} as any)
+const _appOrganizationsNewRoute = _appOrganizationsNewRouteImport.update({
+  id: '/organizations/new',
+  path: '/organizations/new',
+  getParentRoute: () => _appRoute,
 } as any)
 const _appStockIndexRoute = _appStockIndexRouteImport.update({
   id: '/',
@@ -169,7 +181,7 @@ const _appCatalogWarehousesWarehouseIdRoute =
   } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof _appIndexRoute
+  '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -178,6 +190,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/catalog': typeof _appCatalogRouteWithChildren
   '/counts': typeof _appCountsRoute
+  '/home': typeof _appHomeRoute
   '/organization': typeof _appOrganizationRoute
   '/reports': typeof _appReportsRoute
   '/stock': typeof _appStockRouteWithChildren
@@ -185,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/invitations/accept': typeof InvitationsAcceptRoute
   '/catalog/categories': typeof _appCatalogCategoriesRoute
   '/catalog/warehouses': typeof _appCatalogWarehousesRouteWithChildren
+  '/organizations/new': typeof _appOrganizationsNewRoute
   '/stock/adjustments': typeof _appStockAdjustmentsRoute
   '/stock/issues': typeof _appStockIssuesRoute
   '/stock/movements': typeof _appStockMovementsRoute
@@ -196,6 +210,7 @@ export interface FileRoutesByFullPath {
   '/catalog/warehouses/$warehouseId': typeof _appCatalogWarehousesWarehouseIdRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof IndexRoute
   '/account': typeof AccountRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
@@ -203,13 +218,14 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/counts': typeof _appCountsRoute
+  '/home': typeof _appHomeRoute
   '/organization': typeof _appOrganizationRoute
   '/reports': typeof _appReportsRoute
   '/sync': typeof _appSyncRoute
   '/invitations/accept': typeof InvitationsAcceptRoute
-  '/': typeof _appIndexRoute
   '/catalog/categories': typeof _appCatalogCategoriesRoute
   '/catalog/warehouses': typeof _appCatalogWarehousesRouteWithChildren
+  '/organizations/new': typeof _appOrganizationsNewRoute
   '/stock/adjustments': typeof _appStockAdjustmentsRoute
   '/stock/issues': typeof _appStockIssuesRoute
   '/stock/movements': typeof _appStockMovementsRoute
@@ -222,6 +238,7 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
   '/__app': typeof _appRouteWithChildren
   '/account': typeof AccountRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -231,14 +248,15 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/__app/catalog': typeof _appCatalogRouteWithChildren
   '/__app/counts': typeof _appCountsRoute
+  '/__app/home': typeof _appHomeRoute
   '/__app/organization': typeof _appOrganizationRoute
   '/__app/reports': typeof _appReportsRoute
   '/__app/stock': typeof _appStockRouteWithChildren
   '/__app/sync': typeof _appSyncRoute
   '/invitations/accept': typeof InvitationsAcceptRoute
-  '/__app/': typeof _appIndexRoute
   '/__app/catalog/categories': typeof _appCatalogCategoriesRoute
   '/__app/catalog/warehouses': typeof _appCatalogWarehousesRouteWithChildren
+  '/__app/organizations/new': typeof _appOrganizationsNewRoute
   '/__app/stock/adjustments': typeof _appStockAdjustmentsRoute
   '/__app/stock/issues': typeof _appStockIssuesRoute
   '/__app/stock/movements': typeof _appStockMovementsRoute
@@ -261,6 +279,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/catalog'
     | '/counts'
+    | '/home'
     | '/organization'
     | '/reports'
     | '/stock'
@@ -268,6 +287,7 @@ export interface FileRouteTypes {
     | '/invitations/accept'
     | '/catalog/categories'
     | '/catalog/warehouses'
+    | '/organizations/new'
     | '/stock/adjustments'
     | '/stock/issues'
     | '/stock/movements'
@@ -279,6 +299,7 @@ export interface FileRouteTypes {
     | '/catalog/warehouses/$warehouseId'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
     | '/account'
     | '/forgot-password'
     | '/login'
@@ -286,13 +307,14 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/counts'
+    | '/home'
     | '/organization'
     | '/reports'
     | '/sync'
     | '/invitations/accept'
-    | '/'
     | '/catalog/categories'
     | '/catalog/warehouses'
+    | '/organizations/new'
     | '/stock/adjustments'
     | '/stock/issues'
     | '/stock/movements'
@@ -304,6 +326,7 @@ export interface FileRouteTypes {
     | '/catalog/warehouses/$warehouseId'
   id:
     | '__root__'
+    | '/'
     | '/__app'
     | '/account'
     | '/forgot-password'
@@ -313,14 +336,15 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/__app/catalog'
     | '/__app/counts'
+    | '/__app/home'
     | '/__app/organization'
     | '/__app/reports'
     | '/__app/stock'
     | '/__app/sync'
     | '/invitations/accept'
-    | '/__app/'
     | '/__app/catalog/categories'
     | '/__app/catalog/warehouses'
+    | '/__app/organizations/new'
     | '/__app/stock/adjustments'
     | '/__app/stock/issues'
     | '/__app/stock/movements'
@@ -333,6 +357,7 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
   _appRoute: typeof _appRouteWithChildren
   AccountRoute: typeof AccountRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -345,6 +370,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/__app': {
       id: '/__app'
       path: ''
@@ -394,13 +426,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/__app/': {
-      id: '/__app/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof _appIndexRouteImport
-      parentRoute: typeof _appRoute
-    }
     '/__app/catalog': {
       id: '/__app/catalog'
       path: '/catalog'
@@ -413,6 +438,13 @@ declare module '@tanstack/react-router' {
       path: '/counts'
       fullPath: '/counts'
       preLoaderRoute: typeof _appCountsRouteImport
+      parentRoute: typeof _appRoute
+    }
+    '/__app/home': {
+      id: '/__app/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof _appHomeRouteImport
       parentRoute: typeof _appRoute
     }
     '/__app/organization': {
@@ -470,6 +502,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/catalog/warehouses'
       preLoaderRoute: typeof _appCatalogWarehousesRouteImport
       parentRoute: typeof _appCatalogRoute
+    }
+    '/__app/organizations/new': {
+      id: '/__app/organizations/new'
+      path: '/organizations/new'
+      fullPath: '/organizations/new'
+      preLoaderRoute: typeof _appOrganizationsNewRouteImport
+      parentRoute: typeof _appRoute
     }
     '/__app/stock/': {
       id: '/__app/stock/'
@@ -586,26 +625,29 @@ const _appStockRouteWithChildren = _appStockRoute._addFileChildren(
 interface _appRouteChildren {
   _appCatalogRoute: typeof _appCatalogRouteWithChildren
   _appCountsRoute: typeof _appCountsRoute
+  _appHomeRoute: typeof _appHomeRoute
   _appOrganizationRoute: typeof _appOrganizationRoute
   _appReportsRoute: typeof _appReportsRoute
   _appStockRoute: typeof _appStockRouteWithChildren
   _appSyncRoute: typeof _appSyncRoute
-  _appIndexRoute: typeof _appIndexRoute
+  _appOrganizationsNewRoute: typeof _appOrganizationsNewRoute
 }
 
 const _appRouteChildren: _appRouteChildren = {
   _appCatalogRoute: _appCatalogRouteWithChildren,
   _appCountsRoute: _appCountsRoute,
+  _appHomeRoute: _appHomeRoute,
   _appOrganizationRoute: _appOrganizationRoute,
   _appReportsRoute: _appReportsRoute,
   _appStockRoute: _appStockRouteWithChildren,
   _appSyncRoute: _appSyncRoute,
-  _appIndexRoute: _appIndexRoute,
+  _appOrganizationsNewRoute: _appOrganizationsNewRoute,
 }
 
 const _appRouteWithChildren = _appRoute._addFileChildren(_appRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
   _appRoute: _appRouteWithChildren,
   AccountRoute: AccountRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,

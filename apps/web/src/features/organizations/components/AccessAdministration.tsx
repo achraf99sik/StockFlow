@@ -4,29 +4,47 @@ import { z } from 'zod';
 import {
   useAssignRoleMutation,
   useHasPermission,
+  useOrganizationMembersQuery,
+  useOrganizationRolesQuery,
   useSetRolePermissionsMutation,
   useSuspendMemberMutation,
+  type OrganizationMemberSummary,
+  type OrganizationRoleSummary,
 } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { Button } from '@shared/ui/Button.js';
-import { FieldError, TextField } from '@shared/ui/FormFields.js';
+import { FieldError, SelectField } from '@shared/ui/FormFields.js';
 import { PERMISSION_CATALOG } from '../model/access-control.js';
 
 const AssignRoleFormSchema = z.object({
-  memberId: z.uuid('Member ID must be a valid UUID.'),
-  roleId: z.uuid('Role ID must be a valid UUID.'),
+  memberId: z.uuid('Select a member.'),
+  roleId: z.uuid('Select a role.'),
 });
 
 const RolePermissionsFormSchema = z.object({
-  roleId: z.uuid('Role ID must be a valid UUID.'),
+  roleId: z.uuid('Select a role.'),
   permissionKeys: z.array(z.string()).min(1, 'Select at least one permission.'),
 });
 
 const SuspendMemberFormSchema = z.object({
-  memberId: z.uuid('Member ID must be a valid UUID.'),
+  memberId: z.uuid('Select a member.'),
 });
 
-function AssignRoleForm() {
+function memberLabel(member: OrganizationMemberSummary): string {
+  const name = [member.firstName, member.lastName].filter(Boolean).join(' ');
+  return name ? `${name} (${member.email})` : member.email;
+}
+
+function roleLabel(role: OrganizationRoleSummary): string {
+  return role.key ? `${role.name} (${role.key})` : role.name;
+}
+
+interface AssignRoleFormProps {
+  members: readonly OrganizationMemberSummary[];
+  roles: readonly OrganizationRoleSummary[];
+}
+
+function AssignRoleForm({ members, roles }: AssignRoleFormProps) {
   const mutation = useAssignRoleMutation();
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -55,22 +73,32 @@ function AssignRoleForm() {
       <div className="grid gap-5 sm:grid-cols-2">
         <form.Field name="memberId">
           {(field) => (
-            <TextField
+            <SelectField
               id="assign-role-member-id"
               name="memberId"
-              label="Member ID to assign"
+              label="Member to assign"
               field={field}
+              placeholder="Select a member"
+              options={members.map((member) => ({
+                value: member.id,
+                label: memberLabel(member),
+              }))}
             />
           )}
         </form.Field>
 
         <form.Field name="roleId">
           {(field) => (
-            <TextField
+            <SelectField
               id="assign-role-role-id"
               name="roleId"
-              label="Role ID to assign"
+              label="Role to assign"
               field={field}
+              placeholder="Select a role"
+              options={roles.map((role) => ({
+                value: role.id,
+                label: roleLabel(role),
+              }))}
             />
           )}
         </form.Field>
@@ -86,7 +114,11 @@ function AssignRoleForm() {
   );
 }
 
-function RolePermissionsForm() {
+interface RolePermissionsFormProps {
+  roles: readonly OrganizationRoleSummary[];
+}
+
+function RolePermissionsForm({ roles }: RolePermissionsFormProps) {
   const mutation = useSetRolePermissionsMutation();
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -117,11 +149,16 @@ function RolePermissionsForm() {
     >
       <form.Field name="roleId">
         {(field) => (
-          <TextField
+          <SelectField
             id="role-permissions-role-id"
             name="roleId"
-            label="Role ID to configure"
+            label="Role to configure"
             field={field}
+            placeholder="Select a role"
+            options={roles.map((role) => ({
+              value: role.id,
+              label: roleLabel(role),
+            }))}
           />
         )}
       </form.Field>
@@ -136,7 +173,7 @@ function RolePermissionsForm() {
                 return (
                   <div
                     key={permission.key}
-                    className="rounded-lg border border-slate-200 bg-white p-3"
+                    className="rounded-lg border border-ink-200 bg-white p-3"
                   >
                     <label htmlFor={`role-permission-${permission.key}`}>
                       <input
@@ -180,7 +217,11 @@ function RolePermissionsForm() {
   );
 }
 
-function SuspendMemberForm() {
+interface SuspendMemberFormProps {
+  members: readonly OrganizationMemberSummary[];
+}
+
+function SuspendMemberForm({ members }: SuspendMemberFormProps) {
   const mutation = useSuspendMemberMutation();
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -211,11 +252,16 @@ function SuspendMemberForm() {
     >
       <form.Field name="memberId">
         {(field) => (
-          <TextField
+          <SelectField
             id="suspend-member-id"
             name="memberId"
-            label="Member ID to suspend"
+            label="Member to suspend"
             field={field}
+            placeholder="Select a member"
+            options={members.map((member) => ({
+              value: member.id,
+              label: `${memberLabel(member)} — ${member.status.toLowerCase()}`,
+            }))}
           />
         )}
       </form.Field>
@@ -233,6 +279,22 @@ function SuspendMemberForm() {
 export function AccessAdministration() {
   const canManageRoles = useHasPermission('roles.manage');
   const canManageMembers = useHasPermission('members.manage');
+  const membersQuery = useOrganizationMembersQuery({
+    enabled: canManageRoles || canManageMembers,
+  });
+  const rolesQuery = useOrganizationRolesQuery({
+    enabled: canManageRoles,
+  });
+  const members = membersQuery.data ?? [];
+  const roles = rolesQuery.data ?? [];
+  const membersError = formatApiError(
+    membersQuery.error,
+    'Failed to load organization members.',
+  );
+  const rolesError = formatApiError(
+    rolesQuery.error,
+    'Failed to load organization roles.',
+  );
 
   return (
     <section>
@@ -240,27 +302,29 @@ export function AccessAdministration() {
         <h2>Access administration</h2>
         <p>
           Assign roles, adjust role permissions, and suspend organization
-          members. Use the member and role UUIDs from your organization
-          records.
+          members using the lists below.
         </p>
       </header>
 
       {!canManageRoles && !canManageMembers && (
-        <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-slate-600">
+        <p className="rounded-xl border border-ink-200 bg-ink-50 px-4 py-4 text-ink-600">
           Managing roles and members requires roles.manage or members.manage
           permission.
         </p>
       )}
 
+      {membersError && <p role="alert">{membersError}</p>}
+      {canManageRoles && rolesError && <p role="alert">{rolesError}</p>}
+
       {canManageRoles && (
         <>
           <section>
             <h3>Assign role to member</h3>
-            <AssignRoleForm />
+            <AssignRoleForm members={members} roles={roles} />
           </section>
           <section>
             <h3>Update role permissions</h3>
-            <RolePermissionsForm />
+            <RolePermissionsForm roles={roles} />
           </section>
         </>
       )}
@@ -274,7 +338,7 @@ export function AccessAdministration() {
               this organization.
             </p>
           </div>
-          <SuspendMemberForm />
+          <SuspendMemberForm members={members} />
         </section>
       )}
     </section>

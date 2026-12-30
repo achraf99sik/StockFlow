@@ -407,7 +407,7 @@ export function StockMovements({
             <Download aria-hidden="true" className="h-4 w-4" />
             {exportMutation.isPending ? 'Exporting...' : 'Export CSV'}
           </Button>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-ink-500">
             Exports the movements matching the current filters.
           </p>
         </div>
@@ -422,7 +422,7 @@ export function StockMovements({
           </p>
         )}
         {movementsQuery.isPending && (
-          <p className="text-slate-500">Loading movement history...</p>
+          <p className="text-ink-500">Loading movement history...</p>
         )}
         {movementsQuery.isError && (
           <p role="alert">
@@ -433,7 +433,7 @@ export function StockMovements({
           </p>
         )}
         {movementsQuery.isSuccess && movements.length === 0 && (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+          <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-8 text-center text-ink-500">
             No stock movements found.
           </p>
         )}

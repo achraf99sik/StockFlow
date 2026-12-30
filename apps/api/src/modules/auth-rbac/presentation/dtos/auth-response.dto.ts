@@ -3,7 +3,9 @@ import type {
   ActiveSessionSchema,
   AuthUserSchema,
   LoginResponseSchema,
+  OrganizationMemberSummarySchema,
   OrganizationMembershipSchema,
+  OrganizationRoleSummarySchema,
   RefreshResponseSchema,
 } from '@stockflow/contracts';
 
@@ -16,3 +18,9 @@ export type RefreshSessionResponseDto = InferSchema<
   typeof RefreshResponseSchema
 >;
 export type ActiveSessionDto = InferSchema<typeof ActiveSessionSchema>;
+export type OrganizationMemberSummaryDto = InferSchema<
+  typeof OrganizationMemberSummarySchema
+>;
+export type OrganizationRoleSummaryDto = InferSchema<
+  typeof OrganizationRoleSummarySchema
+>;

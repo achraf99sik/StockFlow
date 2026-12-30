@@ -92,6 +92,29 @@ describe('OrganizationAdministration', () => {
       http.get(`${API_BASE}/organizations`, () =>
         HttpResponse.json(deactivated ? [] : [currentOrganization]),
       ),
+      http.get(`${API_BASE}/auth/members`, () =>
+        HttpResponse.json([
+          {
+            id: memberId,
+            email: 'ada@example.com',
+            firstName: 'Ada',
+            lastName: 'Lovelace',
+            status: 'ACTIVE',
+            roles: ['OWNER'],
+          },
+        ]),
+      ),
+      http.get(`${API_BASE}/auth/roles`, () =>
+        HttpResponse.json([
+          {
+            id: roleId,
+            key: 'ADMIN',
+            name: 'Administrator',
+            description: 'Administrative access',
+            permissions: ['org.read'],
+          },
+        ]),
+      ),
       http.put(
         `${API_BASE}/organizations/:organizationId`,
         async ({ request, params }) => {
@@ -204,11 +227,22 @@ describe('OrganizationAdministration', () => {
       await screen.findByText('Active organization not found.'),
     ).toBeInTheDocument();
 
-    await user.type(
-      screen.getByLabelText('Member ID to assign'),
+    await screen.findByRole('option', {
+      name: 'Ada Lovelace (ada@example.com)',
+    });
+    await waitFor(() => {
+      expect(
+        screen.getAllByRole('option', { name: 'Administrator (ADMIN)' }),
+      ).toHaveLength(2);
+    });
+    await user.selectOptions(
+      screen.getByLabelText('Member to assign'),
       memberId,
     );
-    await user.type(screen.getByLabelText('Role ID to assign'), roleId);
+    await user.selectOptions(
+      screen.getByLabelText('Role to assign'),
+      roleId,
+    );
     await user.click(screen.getByRole('button', { name: 'Assign role' }));
 
     await waitFor(() => {
@@ -219,8 +253,8 @@ describe('OrganizationAdministration', () => {
     });
     expect(await screen.findByText('Role assigned.')).toBeInTheDocument();
 
-    await user.type(
-      screen.getByLabelText('Role ID to configure'),
+    await user.selectOptions(
+      screen.getByLabelText('Role to configure'),
       roleId,
     );
     await user.click(
@@ -243,8 +277,8 @@ describe('OrganizationAdministration', () => {
       await screen.findByText('Role permissions updated.'),
     ).toBeInTheDocument();
 
-    await user.type(
-      screen.getByLabelText('Member ID to suspend'),
+    await user.selectOptions(
+      screen.getByLabelText('Member to suspend'),
       memberId,
     );
     await user.click(
@@ -297,6 +331,18 @@ describe('OrganizationAdministration', () => {
     server.use(
       http.get(`${API_BASE}/organizations`, () =>
         HttpResponse.json([organization]),
+      ),
+      http.get(`${API_BASE}/auth/members`, () =>
+        HttpResponse.json([
+          {
+            id: memberId,
+            email: 'ada@example.com',
+            firstName: 'Ada',
+            lastName: 'Lovelace',
+            status: 'ACTIVE',
+            roles: ['OWNER'],
+          },
+        ]),
       ),
     );
 

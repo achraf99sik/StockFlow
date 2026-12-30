@@ -64,7 +64,7 @@ export function BarcodeManager({ productId }: BarcodeManagerProps) {
       </header>
 
       {barcodesQuery.isPending && (
-        <p className="text-slate-500">Loading barcodes...</p>
+        <p className="text-ink-500">Loading barcodes...</p>
       )}
       {barcodesQuery.isError && (
         <p role="alert">
@@ -72,12 +72,12 @@ export function BarcodeManager({ productId }: BarcodeManagerProps) {
         </p>
       )}
       {barcodesQuery.data && barcodesQuery.data.length === 0 && (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+        <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-6 text-center text-ink-500">
           No barcodes recorded for this product.
         </p>
       )}
       {barcodesQuery.data && barcodesQuery.data.length > 0 && (
-        <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+        <ul className="divide-y divide-ink-200 rounded-xl border border-ink-200 bg-white">
           {barcodesQuery.data.map((barcode) => (
             <li
               key={barcode.id}
@@ -87,7 +87,7 @@ export function BarcodeManager({ productId }: BarcodeManagerProps) {
                 <code>{barcode.barcode}</code>{' '}
                 <time
                   dateTime={barcode.createdAt}
-                  className="text-xs text-slate-500"
+                  className="text-xs text-ink-500"
                 >
                   {formatDateTime(barcode.createdAt)}
                 </time>
@@ -124,7 +124,7 @@ export function BarcodeManager({ productId }: BarcodeManagerProps) {
       {hasWrite && (
         <form
           noValidate
-          className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
+          className="rounded-xl border border-ink-200 bg-ink-50/70 p-4"
           onSubmit={(event) => {
             event.preventDefault();
             void form.handleSubmit();

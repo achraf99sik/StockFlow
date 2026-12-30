@@ -52,7 +52,7 @@ export function CatalogWarehouseDetail({
             Back to warehouses
           </Link>
         </p>
-        <p className="text-slate-500">Loading warehouse...</p>
+        <p className="text-ink-500">Loading warehouse...</p>
       </section>
     );
   }
@@ -103,7 +103,7 @@ export function CatalogWarehouseDetail({
             {warehouse.isActive && !warehouse.deletedAt ? 'Active' : 'Archived'}
           </Badge>
         </header>
-        <dl className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+        <dl className="rounded-xl border border-ink-200 bg-ink-50/70 p-4">
           <dt>Code</dt>
           <dd>
             <code>{warehouse.code}</code>
@@ -185,7 +185,7 @@ export function CatalogWarehouseDetail({
       <section>
         <h2>Warehouse stock</h2>
         {stockQuery.isPending && warehouseQuery.isSuccess && (
-          <p className="text-slate-500">Loading warehouse stock...</p>
+          <p className="text-ink-500">Loading warehouse stock...</p>
         )}
         {stockQuery.isError && (
           <p role="alert">
@@ -196,7 +196,7 @@ export function CatalogWarehouseDetail({
           </p>
         )}
         {stockQuery.data && stockQuery.data.length === 0 && (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+          <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-8 text-center text-ink-500">
             No stock is currently recorded in this warehouse.
           </p>
         )}

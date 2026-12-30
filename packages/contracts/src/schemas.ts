@@ -242,6 +242,28 @@ export const OrganizationMembershipSchema = z.strictObject({
   permissions: z.array(z.string()),
 });
 
+export const MemberStatusSchema = z.enum(
+  ['INVITED', 'ACTIVE', 'SUSPENDED'],
+  'Unknown member status.',
+);
+
+export const OrganizationMemberSummarySchema = z.strictObject({
+  id: UUIDSchema,
+  email: z.string().email(),
+  firstName: z.string(),
+  lastName: z.string(),
+  status: MemberStatusSchema,
+  roles: z.array(z.string()),
+});
+
+export const OrganizationRoleSummarySchema = z.strictObject({
+  id: UUIDSchema,
+  key: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  permissions: z.array(z.string()),
+});
+
 const emailSchema = z
   .string('Email is required.')
   .email('Enter a valid email address.')

@@ -13,9 +13,13 @@ export {
 
 export {
   useAssignRoleMutation,
+  useOrganizationMembersQuery,
+  useOrganizationRolesQuery,
   useSetRolePermissionsMutation,
   useSuspendMemberMutation,
   type LoginResult,
+  type OrganizationMemberSummary,
+  type OrganizationRoleSummary,
 } from './api/auth.queries.js';
 
 export {

@@ -51,7 +51,7 @@ export function ImportProductsForm() {
         </p>
       </header>
 
-      <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4">
+      <div className="rounded-xl border border-dashed border-ink-300 bg-ink-50/70 p-4">
         <label htmlFor="catalog-import-file">CSV file</label>
         <input
           key={fileInputKey}

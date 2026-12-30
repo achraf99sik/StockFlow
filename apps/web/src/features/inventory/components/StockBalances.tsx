@@ -165,7 +165,7 @@ export function StockBalances({ search, onSearchChange }: StockBalancesProps) {
           id: 'quantity',
           header: 'Quantity',
           cell: ({ row }) => (
-            <span className="font-medium tabular-nums text-slate-900">
+            <span className="font-medium tabular-nums text-ink-900">
               {row.original.quantity}
             </span>
           ),
@@ -234,7 +234,7 @@ export function StockBalances({ search, onSearchChange }: StockBalancesProps) {
           </p>
         )}
         {balancesQuery.isPending && (
-          <p className="text-slate-500">Loading stock balances...</p>
+          <p className="text-ink-500">Loading stock balances...</p>
         )}
         {balancesQuery.isError && (
           <p role="alert">
@@ -245,7 +245,7 @@ export function StockBalances({ search, onSearchChange }: StockBalancesProps) {
           </p>
         )}
         {balancesQuery.isSuccess && balances.length === 0 && (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+          <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-8 text-center text-ink-500">
             No stock balances found.
           </p>
         )}
@@ -279,7 +279,7 @@ export function StockBalances({ search, onSearchChange }: StockBalancesProps) {
         </header>
         <p>Products at or below their reorder level across all warehouses.</p>
         {lowStockQuery.isPending && (
-          <p className="text-slate-500">Loading low stock alerts...</p>
+          <p className="text-ink-500">Loading low stock alerts...</p>
         )}
         {lowStockQuery.isError && (
           <p role="alert">
@@ -303,7 +303,7 @@ export function StockBalances({ search, onSearchChange }: StockBalancesProps) {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <strong className="block truncate text-slate-950">
+                    <strong className="block truncate text-ink-950">
                       {balance.productName}
                     </strong>
                     <code>{balance.productSku}</code>
@@ -316,9 +316,9 @@ export function StockBalances({ search, onSearchChange }: StockBalancesProps) {
                     {Number(balance.quantity) <= 0 ? 'Out of stock' : 'Low stock'}
                   </Badge>
                 </div>
-                <p className="text-sm text-slate-700">
+                <p className="text-sm text-ink-700">
                   at {balance.warehouseName}:{' '}
-                  <span className="font-semibold tabular-nums text-slate-950">
+                  <span className="font-semibold tabular-nums text-ink-950">
                     {balance.quantity}{' '}
                     {productUnitLabel(balance.productUnit)}
                   </span>

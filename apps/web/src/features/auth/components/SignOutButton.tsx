@@ -1,17 +1,23 @@
 import { useNavigate } from '@tanstack/react-router';
 import { LogOut } from 'lucide-react';
 import { useSignOut } from '@auth/api/auth.queries.js';
-import { Button } from '@shared/ui/Button.js';
+import { Button, type ButtonVariant } from '@shared/ui/Button.js';
 
-export function SignOutButton() {
+export function SignOutButton({
+  className,
+  variant = 'ghost',
+}: {
+  className?: string;
+  variant?: ButtonVariant;
+}) {
   const signOut = useSignOut();
   const navigate = useNavigate();
 
   return (
     <Button
       type="button"
-      variant="ghost"
-      className="w-full justify-start"
+      variant={variant}
+      className={['w-full justify-start', className].filter(Boolean).join(' ')}
       onClick={() => {
         signOut();
         void navigate({ to: '/login' });

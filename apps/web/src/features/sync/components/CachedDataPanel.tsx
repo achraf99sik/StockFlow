@@ -213,9 +213,9 @@ export function CachedDataPanel({
           available for offline operation.
         </p>
       </header>
-      <dl className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 rounded-xl border border-ink-200 bg-ink-50/70 p-4 sm:grid-cols-4">
         <div>
-          <dt className="text-xs font-medium text-slate-500">Last cached</dt>
+          <dt className="text-xs font-medium text-ink-500">Last cached</dt>
           <dd className="mt-0.5 font-medium">
             {cachedData ? (
               <time dateTime={cachedData.cachedAt}>
@@ -227,19 +227,19 @@ export function CachedDataPanel({
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-medium text-slate-500">Products</dt>
+          <dt className="text-xs font-medium text-ink-500">Products</dt>
           <dd className="mt-0.5 text-lg font-semibold tabular-nums">
             {products.length}
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-medium text-slate-500">Warehouses</dt>
+          <dt className="text-xs font-medium text-ink-500">Warehouses</dt>
           <dd className="mt-0.5 text-lg font-semibold tabular-nums">
             {warehouses.length}
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-medium text-slate-500">
+          <dt className="text-xs font-medium text-ink-500">
             Stock balances
           </dt>
           <dd className="mt-0.5 text-lg font-semibold tabular-nums">
@@ -276,7 +276,7 @@ export function CachedDataPanel({
       {refreshError && <p role="alert">{refreshError}</p>}
 
       {cachedDataQuery.isPending && (
-        <p className="text-slate-500">Loading cached reference data...</p>
+        <p className="text-ink-500">Loading cached reference data...</p>
       )}
       {cachedDataQuery.isError && (
         <p role="alert">
@@ -287,7 +287,7 @@ export function CachedDataPanel({
         </p>
       )}
       {cachedDataQuery.isSuccess && !cachedData && (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-slate-600">
+        <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-6 text-ink-600">
           No cached reference data stored yet. Refresh cached data while online
           to make products and warehouses available offline.
         </p>
@@ -298,7 +298,7 @@ export function CachedDataPanel({
           <div className="space-y-2">
             <h3>Cached products</h3>
             {products.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+              <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-6 text-center text-ink-500">
                 No cached products.
               </p>
             ) : (
@@ -309,7 +309,7 @@ export function CachedDataPanel({
           <div className="space-y-2">
             <h3>Cached warehouses</h3>
             {warehouses.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+              <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-6 text-center text-ink-500">
                 No cached warehouses.
               </p>
             ) : (
@@ -320,7 +320,7 @@ export function CachedDataPanel({
           <div className="space-y-2">
             <h3>Cached stock balances</h3>
             {stockBalances.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+              <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-6 text-center text-ink-500">
                 No cached stock balances.
               </p>
             ) : (

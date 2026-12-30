@@ -121,7 +121,7 @@ function CountDetails({
   onClose: () => void;
 }) {
   return (
-    <section className="border-teal-200 bg-teal-50/40">
+    <section className="border-brand-200 bg-brand-50/40">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <h3>Count details: {session.name}</h3>
         <Button type="button" variant="secondary" size="sm" onClick={onClose}>
@@ -162,7 +162,7 @@ function CountDetails({
       </dl>
 
       {session.items.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-slate-500">
+        <p className="rounded-xl border border-dashed border-ink-300 bg-white px-4 py-6 text-center text-ink-500">
           This count had no items.
         </p>
       ) : (
@@ -235,7 +235,7 @@ function CountDetailItemRow({
       </td>
       <td>
         {item.attempts.length === 0 ? (
-          <span className="text-slate-400">No count recorded</span>
+          <span className="text-ink-400">No count recorded</span>
         ) : (
           <ul className="space-y-1 text-xs leading-5">
             {item.attempts.map((attempt) => (
@@ -397,7 +397,7 @@ export function CountHistory({ search, onSearchChange }: CountHistoryProps) {
         </p>
       )}
       {previousQuery.isPending && (
-        <p className="text-slate-500">Loading previous counts...</p>
+        <p className="text-ink-500">Loading previous counts...</p>
       )}
       {previousQuery.isError && (
         <p role="alert">
@@ -408,7 +408,7 @@ export function CountHistory({ search, onSearchChange }: CountHistoryProps) {
         </p>
       )}
       {previousQuery.isSuccess && sessions.length === 0 && (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+        <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-8 text-center text-ink-500">
           No completed or cancelled counts found.
         </p>
       )}

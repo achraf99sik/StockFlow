@@ -12,6 +12,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@fontsource-variable/playfair-display": "^6.0.1",
     "@reduxjs/toolkit": "^2.16.0",
     "@stockflow/contracts": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",

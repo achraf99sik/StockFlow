@@ -1,11 +1,12 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { z } from 'zod';
 import { requireAuthenticated } from '@auth/index.js';
 import {
   OrganizationOnboarding,
   organizationsQueryOptions,
 } from '@organizations/index.js';
-import { AuthLayout } from '@shared/ui/templates/AuthLayout.js';
+import { WorkspaceShell } from '../app/WorkspaceShell.js';
+import { PageHeader } from '@shared/ui/PageHeader.js';
 
 const onboardingSearchSchema = z.object({
   redirect: z.string().optional(),
@@ -17,7 +18,7 @@ export const Route = createFileRoute('/onboarding')({
     requireAuthenticated(context.store.getState().session, location.href);
   },
   loader: ({ context }) =>
-    context.queryClient.query(organizationsQueryOptions()),
+    context.queryClient.ensureQueryData(organizationsQueryOptions()),
   component: OnboardingPage,
 });
 
@@ -31,25 +32,19 @@ function OnboardingPage() {
       void navigate({ href: target });
       return;
     }
-    void navigate({ to: '/' });
+    void navigate({ to: '/home' });
   };
 
   return (
-    <AuthLayout
-      width="lg"
-      title="Organization onboarding"
-      description="Choose an existing organization to continue, or create a new one for your team."
-      footer={
-        <nav
-          aria-label="Onboarding links"
-          className="flex flex-wrap items-center justify-between gap-3"
-        >
-          <Link to="/invitations/accept">Accept an invitation</Link>
-          <Link to="/account">Account settings</Link>
-        </nav>
-      }
-    >
-      <OrganizationOnboarding onSelected={handleSelected} />
-    </AuthLayout>
+    <WorkspaceShell>
+      <main className="gap-8">
+        <PageHeader
+          eyebrow="Organizations"
+          title="Organization onboarding"
+          description="Choose an existing organization to continue, or create a new one for your team."
+        />
+        <OrganizationOnboarding onSelected={handleSelected} />
+      </main>
+    </WorkspaceShell>
   );
 }

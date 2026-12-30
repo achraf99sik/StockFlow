@@ -71,7 +71,7 @@ function SingleLocationMovementForm({
       }}
     >
       {referenceLoading && (
-        <p className="text-slate-500 sm:col-span-2">
+        <p className="text-ink-500 sm:col-span-2">
           Loading products and warehouses...
         </p>
       )}

@@ -70,7 +70,7 @@ export function CatalogWarehouses() {
         </header>
         {feedback && <p role="status">{feedback}</p>}
         {warehousesQuery.isPending && (
-          <p className="text-slate-500">Loading warehouses...</p>
+          <p className="text-ink-500">Loading warehouses...</p>
         )}
         {warehousesQuery.isError && (
           <p role="alert">
@@ -81,7 +81,7 @@ export function CatalogWarehouses() {
           </p>
         )}
         {warehousesQuery.data && warehousesQuery.data.length === 0 && (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+          <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-8 text-center text-ink-500">
             No warehouses yet.
           </p>
         )}
@@ -90,7 +90,7 @@ export function CatalogWarehouses() {
             {warehousesQuery.data.map((warehouse) => (
               <li
                 key={warehouse.id}
-                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4"
+                className="flex flex-col gap-3 rounded-xl border border-ink-200 bg-ink-50/70 p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">

@@ -159,6 +159,14 @@ export const stockflowApiContract = {
       schemas.AcceptInvitationResponseSchema,
       { body: schemas.AcceptInvitationRequestSchema },
     ),
+    listMembers: get(
+      '/auth/members',
+      z.array(schemas.OrganizationMemberSummarySchema),
+    ),
+    listRoles: get(
+      '/auth/roles',
+      z.array(schemas.OrganizationRoleSummarySchema),
+    ),
     assignRole: post('/auth/members/:memberId/roles', schemas.EmptySchema, {
       params: memberIdParams,
       body: schemas.AssignRoleRequestSchema,

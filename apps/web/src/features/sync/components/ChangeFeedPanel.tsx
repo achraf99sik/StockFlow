@@ -122,9 +122,9 @@ export function ChangeFeedPanel({
           so this device stays up to date.
         </p>
       </header>
-      <dl className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-3 rounded-xl border border-ink-200 bg-ink-50/70 p-4 sm:grid-cols-2">
         <div>
-          <dt className="text-xs font-medium text-slate-500">
+          <dt className="text-xs font-medium text-ink-500">
             Last pulled sequence
           </dt>
           <dd className="mt-0.5 text-lg font-semibold tabular-nums">
@@ -132,7 +132,7 @@ export function ChangeFeedPanel({
           </dd>
         </div>
         <div>
-          <dt className="text-xs font-medium text-slate-500">
+          <dt className="text-xs font-medium text-ink-500">
             Recent changes stored
           </dt>
           <dd className="mt-0.5 text-lg font-semibold tabular-nums">
@@ -170,7 +170,7 @@ export function ChangeFeedPanel({
       {pullError && <p role="alert">{pullError}</p>}
 
       {changesQuery.isPending && (
-        <p className="text-slate-500">Loading stored changes...</p>
+        <p className="text-ink-500">Loading stored changes...</p>
       )}
       {changesQuery.isError && (
         <p role="alert">
@@ -178,7 +178,7 @@ export function ChangeFeedPanel({
         </p>
       )}
       {changesQuery.isSuccess && changes.length === 0 && (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+        <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-8 text-center text-ink-500">
           No server changes have been pulled yet.
         </p>
       )}

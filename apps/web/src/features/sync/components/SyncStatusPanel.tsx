@@ -200,7 +200,7 @@ export function SyncStatusPanel({
       </p>
 
       {metaQuery.isPending && (
-        <p className="text-slate-500">Loading local device...</p>
+        <p className="text-ink-500">Loading local device...</p>
       )}
       {metaQuery.isError && (
         <p role="alert">
@@ -211,7 +211,7 @@ export function SyncStatusPanel({
         </p>
       )}
       {meta && (
-        <dl className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+        <dl className="rounded-xl border border-ink-200 bg-ink-50/70 p-4">
           <dt>Device</dt>
           <dd>{meta.deviceName}</dd>
           <dt>Device ID</dt>
@@ -240,32 +240,32 @@ export function SyncStatusPanel({
       <section>
         <h3>Local queue</h3>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-lg border border-slate-200 bg-white p-3">
-            <dt className="text-xs font-medium text-slate-500">
+          <div className="rounded-lg border border-ink-200 bg-white p-3">
+            <dt className="text-xs font-medium text-ink-500">
               Waiting to synchronize
             </dt>
             <dd className="mt-0.5 text-lg font-semibold tabular-nums">
               {pushableCount}
             </dd>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-white p-3">
-            <dt className="text-xs font-medium text-slate-500">
+          <div className="rounded-lg border border-ink-200 bg-white p-3">
+            <dt className="text-xs font-medium text-ink-500">
               Synced locally
             </dt>
             <dd className="mt-0.5 text-lg font-semibold tabular-nums">
               {localCounts.ACCEPTED}
             </dd>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-white p-3">
-            <dt className="text-xs font-medium text-slate-500">
+          <div className="rounded-lg border border-ink-200 bg-white p-3">
+            <dt className="text-xs font-medium text-ink-500">
               Conflicts locally
             </dt>
             <dd className="mt-0.5 text-lg font-semibold tabular-nums">
               {localCounts.CONFLICT}
             </dd>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-white p-3">
-            <dt className="text-xs font-medium text-slate-500">
+          <div className="rounded-lg border border-ink-200 bg-white p-3">
+            <dt className="text-xs font-medium text-ink-500">
               Failed locally
             </dt>
             <dd className="mt-0.5 text-lg font-semibold tabular-nums">
@@ -276,12 +276,12 @@ export function SyncStatusPanel({
       </section>
 
       {meta && !meta.deviceRegistered && (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-slate-600">
+        <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-4 text-ink-600">
           This device has not synchronized any operations yet.
         </p>
       )}
       {meta?.deviceRegistered && statusQuery.isPending && (
-        <p className="text-slate-500">
+        <p className="text-ink-500">
           Loading server synchronization status...
         </p>
       )}
@@ -297,44 +297,44 @@ export function SyncStatusPanel({
         <section>
           <h3>Server status</h3>
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="rounded-lg border border-slate-200 bg-white p-3">
-              <dt className="text-xs font-medium text-slate-500">Pending</dt>
+            <div className="rounded-lg border border-ink-200 bg-white p-3">
+              <dt className="text-xs font-medium text-ink-500">Pending</dt>
               <dd className="mt-0.5 text-lg font-semibold tabular-nums">
                 {serverStatus.pending}
               </dd>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-white p-3">
-              <dt className="text-xs font-medium text-slate-500">
+            <div className="rounded-lg border border-ink-200 bg-white p-3">
+              <dt className="text-xs font-medium text-ink-500">
                 Processing
               </dt>
               <dd className="mt-0.5 text-lg font-semibold tabular-nums">
                 {serverStatus.counts.PROCESSING ?? 0}
               </dd>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-white p-3">
-              <dt className="text-xs font-medium text-slate-500">
+            <div className="rounded-lg border border-ink-200 bg-white p-3">
+              <dt className="text-xs font-medium text-ink-500">
                 Retry scheduled
               </dt>
               <dd className="mt-0.5 text-lg font-semibold tabular-nums">
                 {serverStatus.retry}
               </dd>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-white p-3">
-              <dt className="text-xs font-medium text-slate-500">Conflicts</dt>
+            <div className="rounded-lg border border-ink-200 bg-white p-3">
+              <dt className="text-xs font-medium text-ink-500">Conflicts</dt>
               <dd className="mt-0.5 text-lg font-semibold tabular-nums">
                 {serverStatus.conflicted}
               </dd>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-white p-3">
-              <dt className="text-xs font-medium text-slate-500">
+            <div className="rounded-lg border border-ink-200 bg-white p-3">
+              <dt className="text-xs font-medium text-ink-500">
                 Failed or rejected
               </dt>
               <dd className="mt-0.5 text-lg font-semibold tabular-nums">
                 {serverStatus.failed}
               </dd>
             </div>
-            <div className="rounded-lg border border-slate-200 bg-white p-3">
-              <dt className="text-xs font-medium text-slate-500">Synced</dt>
+            <div className="rounded-lg border border-ink-200 bg-white p-3">
+              <dt className="text-xs font-medium text-ink-500">Synced</dt>
               <dd className="mt-0.5 text-lg font-semibold tabular-nums">
                 {serverStatus.accepted}
               </dd>
@@ -377,7 +377,7 @@ export function SyncStatusPanel({
           </Button>
         </div>
       ) : (
-        <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-slate-600">
+        <p className="rounded-xl border border-ink-200 bg-ink-50 px-4 py-4 text-ink-600">
           You have read-only synchronization access. Pushing or retrying
           operations requires synchronization write permission.
         </p>

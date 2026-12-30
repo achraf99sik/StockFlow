@@ -37,7 +37,7 @@ export function ReportingManager({
       ) : (
         <section>
           <h2>Audit history</h2>
-          <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-5 text-slate-600">
+          <p className="rounded-xl border border-ink-200 bg-ink-50 px-4 py-5 text-ink-600">
             You do not have permission to view audit history.
           </p>
         </section>

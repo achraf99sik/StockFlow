@@ -148,7 +148,7 @@ export function OrganizationSettings() {
 
       {feedback && <p role="status">{feedback}</p>}
       {organizationsQuery.isPending && (
-        <p className="text-slate-500">Loading organization settings...</p>
+        <p className="text-ink-500">Loading organization settings...</p>
       )}
       {organizationsQuery.isError && (
         <p role="alert">
@@ -159,7 +159,7 @@ export function OrganizationSettings() {
         </p>
       )}
       {organizationsQuery.isSuccess && !organization && (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+        <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-6 text-center text-ink-500">
           Active organization not found.
         </p>
       )}
@@ -255,7 +255,7 @@ export function OrganizationSettings() {
             </>
           ) : (
             <>
-              <dl className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <dl className="rounded-xl border border-ink-200 bg-ink-50/70 p-4">
                 <dt>Name</dt>
                 <dd>{organization.name}</dd>
                 <dt>Timezone</dt>
@@ -265,7 +265,7 @@ export function OrganizationSettings() {
                 <dt>Allow negative stock</dt>
                 <dd>{organization.allowNegativeStock ? 'Yes' : 'No'}</dd>
               </dl>
-              <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-slate-600">
+              <p className="rounded-xl border border-ink-200 bg-ink-50 px-4 py-4 text-ink-600">
                 Updating organization settings requires org.configure
                 permission.
               </p>

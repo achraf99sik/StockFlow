@@ -68,7 +68,7 @@ export function StartCountForm({ onStarted }: StartCountFormProps) {
         }}
       >
         {warehousesQuery.isPending && (
-          <p className="text-slate-500 sm:col-span-2">
+          <p className="text-ink-500 sm:col-span-2">
             Loading warehouses...
           </p>
         )}
@@ -81,7 +81,7 @@ export function StartCountForm({ onStarted }: StartCountFormProps) {
           </p>
         )}
         {warehousesQuery.isSuccess && warehouses.length === 0 && (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-slate-600 sm:col-span-2">
+          <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-3 text-ink-600 sm:col-span-2">
             No active warehouses are available. Create a warehouse first.
           </p>
         )}

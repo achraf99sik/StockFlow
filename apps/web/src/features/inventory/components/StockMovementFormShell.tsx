@@ -44,23 +44,13 @@ export function StockMovementFormShell({
         }}
       >
         {referenceLoading && (
-          <p className="text-slate-500 sm:col-span-2">
-            Loading products and warehouses...
-          </p>
+          <p className="text-ink-500">Loading products and warehouses...</p>
         )}
-        {referenceError && (
-          <p role="alert" className="sm:col-span-2">
-            {referenceError}
-          </p>
-        )}
+        {referenceError && <p role="alert">{referenceError}</p>}
 
         <div className="grid gap-5 sm:grid-cols-2">{children}</div>
 
-        {serverError && (
-          <p role="alert" className="sm:col-span-2">
-            {serverError}
-          </p>
-        )}
+        {serverError && <p role="alert">{serverError}</p>}
 
         <div className="flex flex-wrap items-center gap-2">
           <Button type="submit" variant="primary" disabled={isPending}>

@@ -4,16 +4,43 @@ export interface PageHeaderProps {
   title: string;
   description?: string;
   actions?: ReactNode;
+  eyebrow?: string;
 }
 
-export function PageHeader({ title, description, actions }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+  eyebrow,
+}: PageHeaderProps) {
   return (
-    <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="space-y-1">
-        <h1>{title}</h1>
-        {description && <p className="text-slate-600">{description}</p>}
+    <header className="relative overflow-hidden rounded-2xl border border-brand-100/80 bg-white/95 px-5 py-5 shadow-card sm:px-7 sm:py-6">
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 w-1.5 bg-[linear-gradient(180deg,#F7374F_0%,#88304E_55%,#522546_100%)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full bg-brand-500/10 blur-2xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 right-24 h-40 w-40 rounded-full bg-brand-800/10 blur-2xl"
+      />
+      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-2">
+          {eyebrow && <span className="eyebrow">{eyebrow}</span>}
+          <h1>{title}</h1>
+          {description && (
+            <p className="max-w-2xl text-sm leading-6 text-ink-600">
+              {description}
+            </p>
+          )}
+        </div>
+        {actions && (
+          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        )}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }

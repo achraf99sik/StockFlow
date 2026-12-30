@@ -177,7 +177,7 @@ export function InventoryReportPanel({
               <Download aria-hidden="true" className="h-4 w-4" />
               {exportMutation.isPending ? 'Exporting...' : 'Export CSV'}
             </Button>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-500">
               Exports all rows matching the active report filters.
             </p>
           </>
@@ -191,7 +191,7 @@ export function InventoryReportPanel({
       {exportError && <p role="alert">{exportError}</p>}
 
       {reportsQuery.isPending && (
-        <p className="text-slate-500">Loading inventory report...</p>
+        <p className="text-ink-500">Loading inventory report...</p>
       )}
       {reportsQuery.isError && (
         <p role="alert">
@@ -202,7 +202,7 @@ export function InventoryReportPanel({
         </p>
       )}
       {reportsQuery.isSuccess && reports.length === 0 && (
-        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+        <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-8 text-center text-ink-500">
           No inventory report rows found.
         </p>
       )}

@@ -8,7 +8,9 @@ import {
   type CreateAuthUserInput,
   type InvitationRecord,
   type MemberAuthorizationRecord,
+  type OrganizationMemberSummaryRecord,
   type OrganizationMembershipRecord,
+  type OrganizationRoleSummaryRecord,
   type RefreshSessionRecord,
   type RotateRefreshSessionInput,
 } from '@auth-rbac/domain/ports/auth-rbac.repository.port.js';
@@ -520,6 +522,56 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
       userId: row.userId,
       status: row.status,
     };
+  }
+
+  async listOrganizationMembers(
+    organizationId: string,
+  ): Promise<OrganizationMemberSummaryRecord[]> {
+    const rows = await this.prisma.organizationMember.findMany({
+      where: { organizationId, deletedAt: null },
+      include: {
+        user: {
+          select: { email: true, firstName: true, lastName: true },
+        },
+        roles: {
+          include: { role: { select: { key: true } } },
+        },
+      },
+      orderBy: { joinedAt: 'asc' },
+    });
+
+    return rows.map((row) => ({
+      id: row.id,
+      email: row.user.email,
+      firstName: row.user.firstName,
+      lastName: row.user.lastName,
+      status: row.status,
+      roles: row.roles.map((memberRole) => memberRole.role.key),
+    }));
+  }
+
+  async listOrganizationRoles(
+    organizationId: string,
+  ): Promise<OrganizationRoleSummaryRecord[]> {
+    const rows = await this.prisma.role.findMany({
+      where: { organizationId },
+      include: {
+        permissions: {
+          include: { permission: { select: { key: true } } },
+        },
+      },
+      orderBy: { name: 'asc' },
+    });
+
+    return rows.map((row) => ({
+      id: row.id,
+      key: row.key,
+      name: row.name,
+      description: row.description,
+      permissions: row.permissions.map(
+        (rolePermission) => rolePermission.permission.key,
+      ),
+    }));
   }
 
   async assignRoleToMember(

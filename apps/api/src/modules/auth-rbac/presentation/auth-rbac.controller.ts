@@ -43,6 +43,8 @@ import type {
   LoginResponseDto,
   RefreshSessionResponseDto,
   ActiveSessionDto,
+  OrganizationMemberSummaryDto,
+  OrganizationRoleSummaryDto,
 } from './dtos/auth-response.dto.js';
 import { RefreshSessionUseCase } from '@auth-rbac/application/use-cases/refresh-session.use-case.js';
 import { LogOutUseCase } from '@auth-rbac/application/use-cases/log-out.use-case.js';
@@ -155,6 +157,30 @@ export class AuthRbacController {
       organizationId: membership.organizationId,
       memberId: membership.memberId,
     };
+  }
+
+  @Get('members')
+  @UseGuards(JwtAuthGuard)
+  async listMembers(
+    @CurrentUser() user: JwtAuthUser,
+  ): Promise<OrganizationMemberSummaryDto[]> {
+    const context = requireOrganizationContext(user);
+    return this.manageRolesUseCase.listMembers({
+      organizationId: context.organizationId,
+      actorMemberId: context.memberId,
+    });
+  }
+
+  @Get('roles')
+  @UseGuards(JwtAuthGuard)
+  async listRoles(
+    @CurrentUser() user: JwtAuthUser,
+  ): Promise<OrganizationRoleSummaryDto[]> {
+    const context = requireOrganizationContext(user);
+    return this.manageRolesUseCase.listRoles({
+      organizationId: context.organizationId,
+      actorMemberId: context.memberId,
+    });
   }
 
   @Post('members/:memberId/roles')

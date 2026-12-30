@@ -1,4 +1,5 @@
 import { Button } from './Button.js';
+import { SelectControl } from './Select.js';
 
 export interface FilterInputProps {
   id: string;
@@ -58,7 +59,7 @@ export function FilterSelect({
   return (
     <div className="space-y-1.5">
       <label htmlFor={id}>{label}</label>
-      <select
+      <SelectControl
         id={id}
         name={name}
         value={value}
@@ -70,7 +71,7 @@ export function FilterSelect({
             {option.label}
           </option>
         ))}
-      </select>
+      </SelectControl>
     </div>
   );
 }

@@ -17,7 +17,7 @@ export function Pagination({
   return (
     <nav
       aria-label={ariaLabel}
-      className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4"
+      className="flex flex-wrap items-center justify-between gap-3 border-t border-ink-200 pt-4"
     >
       <Button
         type="button"
@@ -29,7 +29,7 @@ export function Pagination({
         <ChevronLeft aria-hidden="true" className="h-4 w-4" />
         Previous page
       </Button>
-      <p className="text-sm font-medium text-slate-600">
+      <p className="text-sm font-medium text-ink-600">
         Page {page} of {totalPages}
       </p>
       <Button

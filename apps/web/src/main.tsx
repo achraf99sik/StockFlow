@@ -3,6 +3,8 @@ import { RouterProvider } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
+import '@fontsource-variable/manrope';
+import '@fontsource-variable/playfair-display';
 import './styles.css';
 import { bootstrapAuthClient } from './app/bootstrapAuth';
 import { queryClient } from './app/queryClient';

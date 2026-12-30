@@ -100,11 +100,11 @@ export function ActiveInventoryCount({
           cell: ({ row }) => {
             const counted = itemCountedQuantity(row.original);
             if (counted === null) {
-              return <span className="text-slate-400">Not counted</span>;
+              return <span className="text-ink-400">Not counted</span>;
             }
             const unit = productUnit(productsById, row.original.productId);
             return (
-              <span className="font-medium tabular-nums text-slate-900">
+              <span className="font-medium tabular-nums text-ink-900">
                 {counted}
                 {unit ? ` ${unit}` : ''}
               </span>
@@ -199,7 +199,7 @@ export function ActiveInventoryCount({
             {summary.recordedItems} of {summary.totalItems} counted
           </Badge>
         </header>
-        <dl className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+        <dl className="rounded-xl border border-ink-200 bg-ink-50/70 p-4">
           <CountSessionSummary
             session={session}
             warehousesById={warehousesById}
@@ -299,7 +299,7 @@ export function ActiveInventoryCount({
           <p>Snapshot quantities and latest accepted counts for each item.</p>
         </header>
         {session.items.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+          <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-8 text-center text-ink-500">
             This count has no items because the warehouse had no active stock
             balances when the count started.
           </p>
@@ -338,7 +338,7 @@ export function ActiveInventoryCount({
           <p>Accepted physical counts compared with the original snapshot.</p>
         </header>
         {differencesQuery.isPending && (
-          <p className="text-slate-500">Loading count differences...</p>
+          <p className="text-ink-500">Loading count differences...</p>
         )}
         {differencesQuery.isError && (
           <p role="alert">
@@ -349,13 +349,13 @@ export function ActiveInventoryCount({
           </p>
         )}
         {differencesQuery.isSuccess && differences.length === 0 && (
-          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+          <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-6 text-center text-ink-500">
             No quantities have been recorded yet.
           </p>
         )}
         {differencesQuery.isSuccess && differences.length > 0 && (
           <>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-ink-600">
               {differences.length} counted item
               {differences.length === 1 ? '' : 's'}, {differenceVarianceCount}{' '}
               with a variance.

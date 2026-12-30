@@ -103,7 +103,7 @@ export function OfflineMovementForm({
       </header>
 
       {metaQuery.isPending && (
-        <p className="text-slate-500">Preparing local device...</p>
+        <p className="text-ink-500">Preparing local device...</p>
       )}
       {metaQuery.isError && (
         <p role="alert">
@@ -114,7 +114,7 @@ export function OfflineMovementForm({
         </p>
       )}
       {cachedDataQuery.isPending && (
-        <p className="text-slate-500">Loading cached reference data...</p>
+        <p className="text-ink-500">Loading cached reference data...</p>
       )}
       {cachedDataQuery.isSuccess && !referenceReady && (
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-800">

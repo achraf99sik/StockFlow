@@ -121,7 +121,7 @@ export function DashboardSummaryPanel({
         <p>Key inventory indicators and recent activity for the selected filters.</p>
       </header>
       {dashboardQuery.isPending && (
-        <p className="text-slate-500">Loading dashboard...</p>
+        <p className="text-ink-500">Loading dashboard...</p>
       )}
       {dashboardQuery.isError && (
         <p role="alert">
@@ -134,35 +134,35 @@ export function DashboardSummaryPanel({
       {dashboard && (
         <>
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            <div className="rounded-xl border border-ink-200 bg-ink-50/70 p-4">
+              <dt className="text-xs font-medium uppercase tracking-wide text-ink-500">
                 Total products
               </dt>
-              <dd className="mt-1 text-xl font-semibold tabular-nums text-slate-950">
+              <dd className="mt-1 text-xl font-semibold tabular-nums text-ink-950">
                 {dashboard.totalProducts} ({dashboard.activeProducts} active)
               </dd>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            <div className="rounded-xl border border-ink-200 bg-ink-50/70 p-4">
+              <dt className="text-xs font-medium uppercase tracking-wide text-ink-500">
                 Total warehouses
               </dt>
-              <dd className="mt-1 text-xl font-semibold tabular-nums text-slate-950">
+              <dd className="mt-1 text-xl font-semibold tabular-nums text-ink-950">
                 {dashboard.totalWarehouses} ({dashboard.activeWarehouses} active)
               </dd>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            <div className="rounded-xl border border-ink-200 bg-ink-50/70 p-4">
+              <dt className="text-xs font-medium uppercase tracking-wide text-ink-500">
                 Total stock quantity
               </dt>
-              <dd className="mt-1 text-xl font-semibold tabular-nums text-slate-950">
+              <dd className="mt-1 text-xl font-semibold tabular-nums text-ink-950">
                 {dashboard.totalStockQuantity}
               </dd>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            <div className="rounded-xl border border-ink-200 bg-ink-50/70 p-4">
+              <dt className="text-xs font-medium uppercase tracking-wide text-ink-500">
                 Inventory value
               </dt>
-              <dd className="mt-1 text-xl font-semibold tabular-nums text-slate-950">
+              <dd className="mt-1 text-xl font-semibold tabular-nums text-ink-950">
                 {dashboard.inventoryValue}
               </dd>
             </div>
@@ -178,7 +178,7 @@ export function DashboardSummaryPanel({
 
           <h3>Recent stock movements</h3>
           {recentMovements.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+            <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-6 text-center text-ink-500">
               No recent stock movements.
             </p>
           ) : (
@@ -187,7 +187,7 @@ export function DashboardSummaryPanel({
 
           <h3>Stock distribution by warehouse</h3>
           {stockDistribution.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+            <p className="rounded-xl border border-dashed border-ink-300 bg-ink-50 px-4 py-6 text-center text-ink-500">
               No stock distribution data.
             </p>
           ) : (

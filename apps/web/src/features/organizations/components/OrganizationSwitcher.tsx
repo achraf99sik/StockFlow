@@ -5,6 +5,7 @@ import { Building2 } from 'lucide-react';
 import { selectActiveOrgId, type SessionState } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { Button } from '@shared/ui/Button.js';
+import { SelectControl } from '@shared/ui/Select.js';
 import {
   organizationsQueryOptions,
   useSwitchOrganizationMutation,
@@ -34,15 +35,22 @@ export function OrganizationSwitcher() {
 
   const activeOrganizationLabel =
     activeOrganization?.name ??
-    (organizationsQuery.isPending ? 'Loading...' : 'Unknown organization');
+    (organizationsQuery.isPending
+      ? 'Loading...'
+      : organizations.length > 0
+        ? 'Select an organization'
+        : 'No organization yet');
 
   return (
     <section aria-label="Active organization" className="space-y-2.5">
-      <p className="flex items-start gap-2 text-xs font-medium text-slate-500">
-        <Building2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+      <p className="flex items-start gap-2.5 text-[0.625rem] font-bold uppercase tracking-[0.16em] text-rose-100/55">
+        <Building2
+          aria-hidden="true"
+          className="mt-0.5 h-4 w-4 shrink-0 text-brand-300"
+        />
         <span>
-          Active organization:{' '}
-          <strong className="block text-sm font-semibold text-slate-900">
+          Active organization
+          <strong className="mt-1 block truncate font-sans text-sm font-semibold normal-case tracking-normal text-white">
             {activeOrganizationLabel}
           </strong>
         </span>
@@ -68,11 +76,12 @@ export function OrganizationSwitcher() {
             <label htmlFor="organization-switcher" className="sr-only">
               Switch organization
             </label>
-            <select
+            <SelectControl
               id="organization-switcher"
               name="organizationId"
               value={selectedOrgId}
               disabled={switchMutation.isPending}
+              className="border-white/20 bg-white/95 py-2 text-xs text-ink-900"
               onChange={(event) => {
                 setRequestedOrgId(event.target.value);
                 switchMutation.reset();
@@ -83,9 +92,15 @@ export function OrganizationSwitcher() {
                   {organization.name}
                 </option>
               ))}
-            </select>
+            </SelectControl>
           </div>
-          <Button type="submit" variant="secondary" size="sm" disabled={!canSwitch}>
+          <Button
+            type="submit"
+            variant="secondary"
+            size="sm"
+            className="shrink-0"
+            disabled={!canSwitch}
+          >
             {switchMutation.isPending ? 'Switching...' : 'Switch'}
           </Button>
         </form>
