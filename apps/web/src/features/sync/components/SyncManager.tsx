@@ -33,7 +33,7 @@ export function SyncManager() {
       ) : (
         <section>
           <h2>Record stock movement offline</h2>
-          <p>
+          <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-slate-600">
             You do not have permission to queue offline stock movements or
             synchronize operations.
           </p>

@@ -5,6 +5,7 @@ import {
   reportingSearchSchema,
   type ReportingSearch,
 } from '@reporting/index.js';
+import { PageHeader } from '@shared/ui/PageHeader.js';
 
 export const Route = createFileRoute('/__app/reports')({
   validateSearch: reportingSearchSchema,
@@ -24,8 +25,10 @@ function ReportsPage() {
 
   return (
     <main>
-      <h1>Reports</h1>
-      <p>View dashboards, inventory reports, and audit history.</p>
+      <PageHeader
+        title="Reports"
+        description="View dashboards, inventory reports, and audit history."
+      />
       <ReportingManager
         search={search}
         onSearchChange={handleSearchChange}

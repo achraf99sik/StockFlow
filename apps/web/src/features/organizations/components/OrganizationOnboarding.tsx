@@ -8,6 +8,7 @@ import {
   type CreateOrganizationBody,
 } from '../api/organizations.queries.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import { TextField } from '@shared/ui/FormFields.js';
 const defaultValues: CreateOrganizationBody = { name: '', slug: '' };
 
@@ -45,67 +46,84 @@ export function OrganizationOnboarding({
 
   return (
     <section>
-      <h2>Select an organization</h2>
+      <div className="space-y-3">
+        <header className="space-y-1">
+          <h2>Select an organization</h2>
+          <p>Continue with an existing workspace you already belong to.</p>
+        </header>
 
-      {orgsQuery.isPending && <p>Loading organizations...</p>}
-      {orgsQuery.isError && <p role="alert">Failed to load organizations.</p>}
+        {orgsQuery.isPending && (
+          <p className="text-slate-500">Loading organizations...</p>
+        )}
+        {orgsQuery.isError && <p role="alert">Failed to load organizations.</p>}
 
-      {orgsQuery.data && orgsQuery.data.length > 0 && (
-        <ul>
-          {orgsQuery.data.map((org) => (
-            <li key={org.id}>
-              <button
-                type="button"
-                disabled={switchMutation.isPending}
-                onClick={() => selectOrg(org.id)}
-              >
-                {org.name}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+        {orgsQuery.data && orgsQuery.data.length > 0 && (
+          <ul className="grid gap-2">
+            {orgsQuery.data.map((org) => (
+              <li key={org.id}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full justify-between"
+                  disabled={switchMutation.isPending}
+                  onClick={() => selectOrg(org.id)}
+                >
+                  {org.name}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
-      <h2>Create a new organization</h2>
+      <div className="space-y-4 border-t border-slate-200 pt-5">
+        <header className="space-y-1">
+          <h2>Create a new organization</h2>
+          <p>Set up a fresh workspace for your team's inventory.</p>
+        </header>
 
-      <form
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          void form.handleSubmit();
-        }}
-      >
-        <form.Field name="name">
-          {(field) => (
-            <TextField
-              id="org-name"
-              name="name"
-              label="Organization name"
-              field={field}
-            />
-          )}
-        </form.Field>
-
-        <form.Field name="slug">
-          {(field) => (
-            <TextField
-              id="org-slug"
-              name="slug"
-              label="Organization slug"
-              field={field}
-            />
-          )}
-        </form.Field>
-
-        {serverError && <p role="alert">{serverError}</p>}
-
-        <button
-          type="submit"
-          disabled={createMutation.isPending || switchMutation.isPending}
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void form.handleSubmit();
+          }}
         >
-          {createMutation.isPending ? 'Creating...' : 'Create organization'}
-        </button>
-      </form>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <form.Field name="name">
+              {(field) => (
+                <TextField
+                  id="org-name"
+                  name="name"
+                  label="Organization name"
+                  field={field}
+                />
+              )}
+            </form.Field>
+
+            <form.Field name="slug">
+              {(field) => (
+                <TextField
+                  id="org-slug"
+                  name="slug"
+                  label="Organization slug"
+                  field={field}
+                />
+              )}
+            </form.Field>
+          </div>
+
+          {serverError && <p role="alert">{serverError}</p>}
+
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={createMutation.isPending || switchMutation.isPending}
+          >
+            {createMutation.isPending ? 'Creating...' : 'Create organization'}
+          </Button>
+        </form>
+      </div>
     </section>
   );
 }

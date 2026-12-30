@@ -3,6 +3,7 @@ import { useForm } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
 import { warehousesQueryOptions } from '@catalog/api/catalog.queries.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import { SelectField, TextField } from '@shared/ui/FormFields.js';
 import {
   useStartInventoryCountMutation,
@@ -51,21 +52,28 @@ export function StartCountForm({ onStarted }: StartCountFormProps) {
 
   return (
     <section>
-      <h2>Start inventory count</h2>
-      <p>
-        Start a physical count by snapshotting the active stock balances in a
-        warehouse. Record counted quantities as items are checked.
-      </p>
+      <header className="space-y-1">
+        <h2>Start inventory count</h2>
+        <p>
+          Start a physical count by snapshotting the active stock balances in a
+          warehouse. Record counted quantities as items are checked.
+        </p>
+      </header>
       <form
         noValidate
+        className="grid gap-5 sm:grid-cols-2"
         onSubmit={(event) => {
           event.preventDefault();
           void form.handleSubmit();
         }}
       >
-        {warehousesQuery.isPending && <p>Loading warehouses...</p>}
+        {warehousesQuery.isPending && (
+          <p className="text-slate-500 sm:col-span-2">
+            Loading warehouses...
+          </p>
+        )}
         {warehousesQuery.isError && (
-          <p role="alert">
+          <p role="alert" className="sm:col-span-2">
             {formatApiError(
               warehousesQuery.error,
               'Failed to load warehouses.',
@@ -73,7 +81,9 @@ export function StartCountForm({ onStarted }: StartCountFormProps) {
           </p>
         )}
         {warehousesQuery.isSuccess && warehouses.length === 0 && (
-          <p>No active warehouses are available. Create a warehouse first.</p>
+          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-slate-600 sm:col-span-2">
+            No active warehouses are available. Create a warehouse first.
+          </p>
         )}
 
         <form.Field name="warehouseId">
@@ -104,11 +114,21 @@ export function StartCountForm({ onStarted }: StartCountFormProps) {
           )}
         </form.Field>
 
-        {serverError && <p role="alert">{serverError}</p>}
+        {serverError && (
+          <p role="alert" className="sm:col-span-2">
+            {serverError}
+          </p>
+        )}
 
-        <button type="submit" disabled={startMutation.isPending}>
-          {startMutation.isPending ? 'Starting count...' : 'Start count'}
-        </button>
+        <div className="sm:col-span-2">
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={startMutation.isPending}
+          >
+            {startMutation.isPending ? 'Starting count...' : 'Start count'}
+          </Button>
+        </div>
       </form>
     </section>
   );

@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { requirePermission } from '@auth/index.js';
 import { OrganizationAdministration } from '@organizations/index.js';
+import { PageHeader } from '@shared/ui/PageHeader.js';
 
 export const Route = createFileRoute('/__app/organization')({
   beforeLoad: ({ context }) => {
@@ -12,10 +13,10 @@ export const Route = createFileRoute('/__app/organization')({
 function OrganizationPage() {
   return (
     <main>
-      <h1>Organization settings</h1>
-      <p>
-        Manage the active organization profile, roles, and member access.
-      </p>
+      <PageHeader
+        title="Organization settings"
+        description="Manage the active organization profile, roles, and member access."
+      />
       <OrganizationAdministration />
     </main>
   );

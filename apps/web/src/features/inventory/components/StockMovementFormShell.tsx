@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Button } from '@shared/ui/Button.js';
 
 export interface StockMovementFormShellProps {
   title: string;
@@ -29,26 +30,43 @@ export function StockMovementFormShell({
 }: StockMovementFormShellProps) {
   return (
     <section>
-      <h2>{title}</h2>
-      <p>{description}</p>
+      <header className="space-y-1">
+        <h2>{title}</h2>
+        <p>{description}</p>
+      </header>
       {feedback && <p role="status">{feedback}</p>}
       <form
         noValidate
+        className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
           onSubmit();
         }}
       >
-        {referenceLoading && <p>Loading products and warehouses...</p>}
-        {referenceError && <p role="alert">{referenceError}</p>}
+        {referenceLoading && (
+          <p className="text-slate-500 sm:col-span-2">
+            Loading products and warehouses...
+          </p>
+        )}
+        {referenceError && (
+          <p role="alert" className="sm:col-span-2">
+            {referenceError}
+          </p>
+        )}
 
-        {children}
+        <div className="grid gap-5 sm:grid-cols-2">{children}</div>
 
-        {serverError && <p role="alert">{serverError}</p>}
+        {serverError && (
+          <p role="alert" className="sm:col-span-2">
+            {serverError}
+          </p>
+        )}
 
-        <button type="submit" disabled={isPending}>
-          {isPending ? pendingLabel : submitLabel}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="submit" variant="primary" disabled={isPending}>
+            {isPending ? pendingLabel : submitLabel}
+          </Button>
+        </div>
       </form>
     </section>
   );

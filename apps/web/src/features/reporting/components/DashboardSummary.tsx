@@ -7,6 +7,7 @@ import {
 } from '@tanstack/react-table';
 import { movementTypeLabel } from '@inventory/model/inventory.forms.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { DataTable } from '@shared/ui/DataTable.js';
 import {
   dashboardQueryOptions,
   type DashboardQuery,
@@ -115,8 +116,13 @@ export function DashboardSummaryPanel({
 
   return (
     <section>
-      <h2>Dashboard</h2>
-      {dashboardQuery.isPending && <p>Loading dashboard...</p>}
+      <header className="space-y-1">
+        <h2>Dashboard</h2>
+        <p>Key inventory indicators and recent activity for the selected filters.</p>
+      </header>
+      {dashboardQuery.isPending && (
+        <p className="text-slate-500">Loading dashboard...</p>
+      )}
       {dashboardQuery.isError && (
         <p role="alert">
           {formatApiError(
@@ -127,85 +133,65 @@ export function DashboardSummaryPanel({
       )}
       {dashboard && (
         <>
-          <dl>
-            <dt>Total products</dt>
-            <dd>
-              {dashboard.totalProducts} ({dashboard.activeProducts} active)
-            </dd>
-            <dt>Total warehouses</dt>
-            <dd>
-              {dashboard.totalWarehouses} ({dashboard.activeWarehouses} active)
-            </dd>
-            <dt>Total stock quantity</dt>
-            <dd>{dashboard.totalStockQuantity}</dd>
-            <dt>Inventory value</dt>
-            <dd>{dashboard.inventoryValue}</dd>
-            <dt>Low stock products</dt>
-            <dd>{dashboard.lowStockCount}</dd>
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                Total products
+              </dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums text-slate-950">
+                {dashboard.totalProducts} ({dashboard.activeProducts} active)
+              </dd>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                Total warehouses
+              </dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums text-slate-950">
+                {dashboard.totalWarehouses} ({dashboard.activeWarehouses} active)
+              </dd>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                Total stock quantity
+              </dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums text-slate-950">
+                {dashboard.totalStockQuantity}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                Inventory value
+              </dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums text-slate-950">
+                {dashboard.inventoryValue}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+              <dt className="text-xs font-medium uppercase tracking-wide text-amber-700">
+                Low stock products
+              </dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums text-amber-900">
+                {dashboard.lowStockCount}
+              </dd>
+            </div>
           </dl>
 
           <h3>Recent stock movements</h3>
           {recentMovements.length === 0 ? (
-            <p>No recent stock movements.</p>
+            <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+              No recent stock movements.
+            </p>
           ) : (
-            <table>
-              <thead>
-                {movementTable.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th key={header.id} scope="col">
-                        {header.isPlaceholder ? null : (
-                          <movementTable.FlexRender header={header} />
-                        )}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody>
-                {movementTable.getRowModel().rows.map((row) => (
-                  <tr key={row.id}>
-                    {row.getAllCells().map((cell) => (
-                      <td key={cell.id}>
-                        <movementTable.FlexRender cell={cell} />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable table={movementTable} />
           )}
 
           <h3>Stock distribution by warehouse</h3>
           {stockDistribution.length === 0 ? (
-            <p>No stock distribution data.</p>
+            <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+              No stock distribution data.
+            </p>
           ) : (
-            <table>
-              <thead>
-                {distributionTable.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th key={header.id} scope="col">
-                        {header.isPlaceholder ? null : (
-                          <distributionTable.FlexRender header={header} />
-                        )}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody>
-                {distributionTable.getRowModel().rows.map((row) => (
-                  <tr key={row.id}>
-                    {row.getAllCells().map((cell) => (
-                      <td key={cell.id}>
-                        <distributionTable.FlexRender cell={cell} />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable table={distributionTable} />
           )}
         </>
       )}

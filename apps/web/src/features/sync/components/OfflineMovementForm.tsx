@@ -7,6 +7,7 @@ import {
   WarehouseSelect,
 } from '@inventory/components/StockReferenceSelects.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import {
   NumberField,
   SelectField,
@@ -92,14 +93,18 @@ export function OfflineMovementForm({
 
   return (
     <section>
-      <h3>Record stock movement offline</h3>
-      <p>
-        Queue a stock movement in local IndexedDB storage. It combines with
-        previously cached products and warehouses and syncs when connectivity is
-        available.
-      </p>
+      <header className="space-y-1">
+        <h3>Record stock movement offline</h3>
+        <p>
+          Queue a stock movement in local IndexedDB storage. It combines with
+          previously cached products and warehouses and syncs when connectivity
+          is available.
+        </p>
+      </header>
 
-      {metaQuery.isPending && <p>Preparing local device...</p>}
+      {metaQuery.isPending && (
+        <p className="text-slate-500">Preparing local device...</p>
+      )}
       {metaQuery.isError && (
         <p role="alert">
           {formatApiError(
@@ -108,9 +113,11 @@ export function OfflineMovementForm({
           )}
         </p>
       )}
-      {cachedDataQuery.isPending && <p>Loading cached reference data...</p>}
+      {cachedDataQuery.isPending && (
+        <p className="text-slate-500">Loading cached reference data...</p>
+      )}
       {cachedDataQuery.isSuccess && !referenceReady && (
-        <p>
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-800">
           Cached products and warehouses are required before queuing offline
           operations. Refresh cached reference data first.
         </p>
@@ -119,6 +126,7 @@ export function OfflineMovementForm({
 
       <form
         noValidate
+        className="grid gap-5 sm:grid-cols-2"
         onSubmit={(event) => {
           event.preventDefault();
           void form.handleSubmit();
@@ -226,16 +234,18 @@ export function OfflineMovementForm({
           )}
         </form.Field>
 
-        <form.Field name="notes">
-          {(field) => (
-            <TextAreaField
-              id="offline-movement-notes"
-              name="notes"
-              label="Notes"
-              field={field}
-            />
-          )}
-        </form.Field>
+        <div className="sm:col-span-2">
+          <form.Field name="notes">
+            {(field) => (
+              <TextAreaField
+                id="offline-movement-notes"
+                name="notes"
+                label="Notes"
+                field={field}
+              />
+            )}
+          </form.Field>
+        </div>
 
         <form.Field name="occurredAt">
           {(field) => (
@@ -249,16 +259,23 @@ export function OfflineMovementForm({
           )}
         </form.Field>
 
-        {serverError && <p role="alert">{serverError}</p>}
+        {serverError && (
+          <p role="alert" className="sm:col-span-2">
+            {serverError}
+          </p>
+        )}
 
-        <button
-          type="submit"
-          disabled={queueMutation.isPending || !meta || !referenceReady}
-        >
-          {queueMutation.isPending
-            ? 'Saving locally...'
-            : 'Queue offline movement'}
-        </button>
+        <div className="sm:col-span-2">
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={queueMutation.isPending || !meta || !referenceReady}
+          >
+            {queueMutation.isPending
+              ? 'Saving locally...'
+              : 'Queue offline movement'}
+          </Button>
+        </div>
       </form>
     </section>
   );

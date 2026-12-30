@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
+import { ArrowLeft } from 'lucide-react';
 import { useHasPermission } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { Badge } from '@shared/ui/Badge.js';
+import { Button } from '@shared/ui/Button.js';
 import {
   categoriesQueryOptions,
   productQueryOptions,
@@ -37,9 +40,12 @@ export function CatalogProductDetail({
     return (
       <section>
         <p>
-          <Link to="/catalog">Back to products</Link>
+          <Link to="/catalog" className="inline-flex items-center gap-1.5">
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+            Back to products
+          </Link>
         </p>
-        <p>Loading product...</p>
+        <p className="text-slate-500">Loading product...</p>
       </section>
     );
   }
@@ -48,7 +54,10 @@ export function CatalogProductDetail({
     return (
       <section>
         <p>
-          <Link to="/catalog">Back to products</Link>
+          <Link to="/catalog" className="inline-flex items-center gap-1.5">
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+            Back to products
+          </Link>
         </p>
         <p role="alert">
           {formatApiError(productQuery.error, 'Failed to load product.')}
@@ -76,10 +85,16 @@ export function CatalogProductDetail({
     <>
       <section>
         <p>
-          <Link to="/catalog">Back to products</Link>
+          <Link to="/catalog" className="inline-flex items-center gap-1.5">
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+            Back to products
+          </Link>
         </p>
-        <h2>{product.name}</h2>
-        <dl>
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <h2>{product.name}</h2>
+          <Badge tone="info">{status}</Badge>
+        </header>
+        <dl className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
           <dt>SKU</dt>
           <dd>
             <code>{product.sku}</code>
@@ -91,22 +106,27 @@ export function CatalogProductDetail({
           <dt>Unit of measure</dt>
           <dd>{productUnitLabel(product.unit)}</dd>
           <dt>Reorder level</dt>
-          <dd>{product.reorderLevel ?? 'Not set'}</dd>
+          <dd className="tabular-nums">{product.reorderLevel ?? 'Not set'}</dd>
           <dt>Unit cost</dt>
-          <dd>{product.unitCost ?? 'Not set'}</dd>
+          <dd className="tabular-nums">{product.unitCost ?? 'Not set'}</dd>
           <dt>Status</dt>
           <dd>{status}</dd>
           <dt>Version</dt>
-          <dd>{product.version}</dd>
+          <dd className="tabular-nums">{product.version}</dd>
         </dl>
 
         {feedback && <p role="status">{feedback}</p>}
         {archiveError && <p role="alert">{archiveError}</p>}
 
         {hasWrite && product.deletedAt === null && (
-          <div>
-            <button
+          <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-4">
+            <p className="mb-3 text-sm text-rose-800">
+              Archiving hides this product from active catalog and stock
+              workflows.
+            </p>
+            <Button
               type="button"
+              variant="danger"
               disabled={archiveMutation.isPending}
               onClick={() => {
                 setFeedback(null);
@@ -121,7 +141,7 @@ export function CatalogProductDetail({
               }}
             >
               Archive product
-            </button>
+            </Button>
           </div>
         )}
 

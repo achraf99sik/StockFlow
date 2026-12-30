@@ -8,7 +8,14 @@ import {
 } from '@tanstack/react-table';
 import { useHasPermission } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { Badge } from '@shared/ui/Badge.js';
+import { Button } from '@shared/ui/Button.js';
 import { DataTable } from '@shared/ui/DataTable.js';
+import {
+  FilterActions,
+  FilterInput,
+  FilterSelect,
+} from '@shared/ui/Filters.js';
 import { getPageMeta, updatePageSearch } from '@shared/lib/search.js';
 import { PageSummary } from '@shared/ui/PageSummary.js';
 import { Pagination } from '@shared/ui/Pagination.js';
@@ -90,64 +97,52 @@ function ProductFilters({
         });
       }}
     >
-      <div>
-        <label htmlFor="catalog-product-search">Search products</label>
-        <input
-          id="catalog-product-search"
-          name="query"
-          type="search"
-          value={draftQuery}
-          onChange={(event) => setDraftQuery(event.target.value)}
-        />
-      </div>
+      <FilterInput
+        id="catalog-product-search"
+        name="query"
+        label="Search products"
+        type="search"
+        value={draftQuery}
+        onChange={setDraftQuery}
+      />
 
-      <div>
-        <label htmlFor="catalog-product-category">Category</label>
-        <select
-          id="catalog-product-category"
-          name="categoryId"
-          value={draftCategoryId}
-          onChange={(event) => setDraftCategoryId(event.target.value)}
-        >
-          <option value="">All categories</option>
-          {categories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <FilterSelect
+        id="catalog-product-category"
+        name="categoryId"
+        label="Category"
+        value={draftCategoryId}
+        onChange={setDraftCategoryId}
+        placeholder="All categories"
+        options={categories.map((category) => ({
+          value: category.id,
+          label: category.name,
+        }))}
+      />
 
-      <div>
-        <label htmlFor="catalog-product-availability">Availability</label>
-        <select
-          id="catalog-product-availability"
-          name="availability"
-          value={draftAvailability}
-          onChange={(event) =>
-            setDraftAvailability(event.target.value as CatalogAvailability)
-          }
-        >
-          <option value="ACTIVE">Active</option>
-          <option value="ARCHIVED">Archived</option>
-          <option value="ALL">All</option>
-        </select>
-      </div>
+      <FilterSelect
+        id="catalog-product-availability"
+        name="availability"
+        label="Availability"
+        value={draftAvailability}
+        onChange={(value) =>
+          setDraftAvailability(value as CatalogAvailability)
+        }
+        options={[
+          { value: 'ACTIVE', label: 'Active' },
+          { value: 'ARCHIVED', label: 'Archived' },
+          { value: 'ALL', label: 'All' },
+        ]}
+      />
 
-      <button type="submit">Apply filters</button>
-      {hasFilters && (
-        <button
-          type="button"
-          onClick={() => {
-            setDraftQuery('');
-            setDraftCategoryId('');
-            setDraftAvailability('ACTIVE');
-            onSearchChange(clearProductSearch());
-          }}
-        >
-          Clear filters
-        </button>
-      )}
+      <FilterActions
+        hasFilters={hasFilters}
+        onClear={() => {
+          setDraftQuery('');
+          setDraftCategoryId('');
+          setDraftAvailability('ACTIVE');
+          onSearchChange(clearProductSearch());
+        }}
+      />
     </form>
   );
 }
@@ -237,7 +232,22 @@ export function CatalogProducts({
         productColumnHelper.display({
           id: 'status',
           header: 'Status',
-          cell: ({ row }) => productStatusLabel(row.original),
+          cell: ({ row }) => {
+            const status = productStatusLabel(row.original);
+            return (
+              <Badge
+                tone={
+                  status === 'Active'
+                    ? 'success'
+                    : status === 'Inactive'
+                      ? 'warning'
+                      : 'neutral'
+                }
+              >
+                {status}
+              </Badge>
+            );
+          },
         }),
         productColumnHelper.display({
           id: 'barcodes',
@@ -253,8 +263,10 @@ export function CatalogProducts({
                   const product = row.original;
                   if (product.deletedAt !== null) return null;
                   return (
-                    <button
+                    <Button
                       type="button"
+                      variant="danger"
+                      size="sm"
                       aria-label={`Archive ${product.name}`}
                       disabled={archivePending}
                       onClick={() => {
@@ -272,7 +284,7 @@ export function CatalogProducts({
                       }}
                     >
                       Archive
-                    </button>
+                    </Button>
                   );
                 },
               }),
@@ -294,7 +306,10 @@ export function CatalogProducts({
   return (
     <>
       <section>
-        <h2>Products</h2>
+        <header className="space-y-1">
+          <h2>Products</h2>
+          <p>Search and maintain the product catalog used across stock operations.</p>
+        </header>
         {feedback && <p role="status">{feedback}</p>}
 
         <ProductFilters
@@ -315,14 +330,18 @@ export function CatalogProducts({
             )}
           </p>
         )}
-        {productsQuery.isPending && <p>Loading products...</p>}
+        {productsQuery.isPending && (
+          <p className="text-slate-500">Loading products...</p>
+        )}
         {productsQuery.isError && (
           <p role="alert">
             {formatApiError(productsQuery.error, 'Failed to load products.')}
           </p>
         )}
         {productsQuery.isSuccess && products.length === 0 && (
-          <p>No products found.</p>
+          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+            No products found.
+          </p>
         )}
         {productsQuery.isSuccess && products.length > 0 && (
           <>
@@ -348,7 +367,10 @@ export function CatalogProducts({
       {hasWrite && (
         <>
           <section>
-            <h2>Add product</h2>
+            <header className="space-y-1">
+              <h2>Add product</h2>
+              <p>Create a catalog item with its SKU, unit, and stock thresholds.</p>
+            </header>
             <ProductForm
               key={createFormVersion}
               idPrefix="create-product"

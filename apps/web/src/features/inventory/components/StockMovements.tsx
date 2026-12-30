@@ -5,6 +5,7 @@ import {
   tableFeatures,
   useTable,
 } from '@tanstack/react-table';
+import { Download } from 'lucide-react';
 import { useHasPermission } from '@auth/index.js';
 import { productUnitLabel } from '@catalog/model/catalog.forms.js';
 import { formatApiError } from '@shared/api/errors.js';
@@ -12,6 +13,8 @@ import { downloadCsv } from '@shared/lib/download.js';
 import { formatDateTime } from '@shared/lib/format.js';
 import { getPageMeta, updatePageSearch } from '@shared/lib/search.js';
 import { useIndexById } from '@shared/lib/useIndexById.js';
+import { Badge } from '@shared/ui/Badge.js';
+import { Button } from '@shared/ui/Button.js';
 import { DataTable } from '@shared/ui/DataTable.js';
 import {
   FilterActions,
@@ -229,13 +232,28 @@ export function StockMovements({
         movementColumnHelper.display({
           id: 'status',
           header: 'Status',
-          cell: ({ row }) => movementStatusLabel(row.original),
+          cell: ({ row }) => {
+            const status = movementStatusLabel(row.original);
+            return (
+              <Badge
+                tone={
+                  status === 'Reversed'
+                    ? 'warning'
+                    : status === 'Reversal'
+                      ? 'info'
+                      : 'success'
+                }
+              >
+                {status}
+              </Badge>
+            );
+          },
         }),
         movementColumnHelper.display({
           id: 'entries',
           header: 'Entries',
           cell: ({ row }) => (
-            <ul>
+            <ul className="space-y-1 text-xs leading-5">
               {row.original.entries.map((entry) => {
                 const product = productsById.get(entry.productId);
                 const warehouse = warehousesById.get(entry.warehouseId);
@@ -299,8 +317,10 @@ export function StockMovements({
                     return '—';
                   }
                   return (
-                    <button
+                    <Button
                       type="button"
+                      variant="secondary"
+                      size="sm"
                       aria-label={`Reverse movement ${movement.id}`}
                       onClick={() => {
                         setFeedback(null);
@@ -308,7 +328,7 @@ export function StockMovements({
                       }}
                     >
                       Reverse
-                    </button>
+                    </Button>
                   );
                 },
               }),
@@ -345,7 +365,13 @@ export function StockMovements({
   return (
     <>
       <section>
-        <h2>Movement history</h2>
+        <header className="space-y-1">
+          <h2>Movement history</h2>
+          <p>
+            Every posted stock movement in chronological order. Filter by date,
+            type, product, or warehouse.
+          </p>
+        </header>
         {feedback && <p role="status">{feedback}</p>}
 
         <MovementFilters
@@ -362,22 +388,29 @@ export function StockMovements({
           }}
         />
 
-        <button
-          type="button"
-          disabled={exportMutation.isPending}
-          onClick={() => {
-            setFeedback(null);
-            exportMutation.mutate(filters, {
-              onSuccess: (csv) =>
-                downloadCsv(
-                  'stock-movements.csv',
-                  typeof csv === 'string' ? csv : '',
-                ),
-            });
-          }}
-        >
-          {exportMutation.isPending ? 'Exporting...' : 'Export CSV'}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={exportMutation.isPending}
+            onClick={() => {
+              setFeedback(null);
+              exportMutation.mutate(filters, {
+                onSuccess: (csv) =>
+                  downloadCsv(
+                    'stock-movements.csv',
+                    typeof csv === 'string' ? csv : '',
+                  ),
+              });
+            }}
+          >
+            <Download aria-hidden="true" className="h-4 w-4" />
+            {exportMutation.isPending ? 'Exporting...' : 'Export CSV'}
+          </Button>
+          <p className="text-xs text-slate-500">
+            Exports the movements matching the current filters.
+          </p>
+        </div>
         {exportError && <p role="alert">{exportError}</p>}
 
         {(productsQuery.isError || warehousesQuery.isError) && (
@@ -388,7 +421,9 @@ export function StockMovements({
             )}
           </p>
         )}
-        {movementsQuery.isPending && <p>Loading movement history...</p>}
+        {movementsQuery.isPending && (
+          <p className="text-slate-500">Loading movement history...</p>
+        )}
         {movementsQuery.isError && (
           <p role="alert">
             {formatApiError(
@@ -398,7 +433,9 @@ export function StockMovements({
           </p>
         )}
         {movementsQuery.isSuccess && movements.length === 0 && (
-          <p>No stock movements found.</p>
+          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+            No stock movements found.
+          </p>
         )}
         {movementsQuery.isSuccess && movements.length > 0 && (
           <>

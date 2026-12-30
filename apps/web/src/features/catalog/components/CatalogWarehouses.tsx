@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { ArrowRight, Pencil, Trash2 } from 'lucide-react';
 import { useHasPermission } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import {
   useArchiveWarehouseMutation,
   useCreateWarehouseMutation,
@@ -34,7 +36,10 @@ export function CatalogWarehouses() {
     <>
       {hasWrite && (
         <section>
-          <h2>New warehouse</h2>
+          <header className="space-y-1">
+            <h2>New warehouse</h2>
+            <p>Add a stocking location for receipts, issues, transfers, and counts.</p>
+          </header>
           <WarehouseForm
             key={createFormVersion}
             idPrefix="create-warehouse"
@@ -59,9 +64,14 @@ export function CatalogWarehouses() {
       )}
 
       <section>
-        <h2>Warehouses</h2>
+        <header className="space-y-1">
+          <h2>Warehouses</h2>
+          <p>Active and archived warehouses available to this organization.</p>
+        </header>
         {feedback && <p role="status">{feedback}</p>}
-        {warehousesQuery.isPending && <p>Loading warehouses...</p>}
+        {warehousesQuery.isPending && (
+          <p className="text-slate-500">Loading warehouses...</p>
+        )}
         {warehousesQuery.isError && (
           <p role="alert">
             {formatApiError(
@@ -71,69 +81,84 @@ export function CatalogWarehouses() {
           </p>
         )}
         {warehousesQuery.data && warehousesQuery.data.length === 0 && (
-          <p>No warehouses yet.</p>
+          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+            No warehouses yet.
+          </p>
         )}
         {warehousesQuery.data && warehousesQuery.data.length > 0 && (
-          <ul>
+          <ul className="grid gap-4 md:grid-cols-2">
             {warehousesQuery.data.map((warehouse) => (
-              <li key={warehouse.id}>
-                <h3>
-                  <Link
-                    to="/catalog/warehouses/$warehouseId"
-                    params={{ warehouseId: warehouse.id }}
-                  >
-                    {warehouse.name}
-                  </Link>
-                </h3>
-                <p>
-                  Code: <code>{warehouse.code}</code>
-                </p>
-                <p>{warehouse.description || 'No description.'}</p>
-                <p>
-                  <Link
-                    to="/catalog/warehouses/$warehouseId"
-                    params={{ warehouseId: warehouse.id }}
-                  >
-                    View warehouse stock
-                  </Link>
-                </p>
-                {hasWrite && (
-                  <div>
-                    <button
-                      type="button"
-                      aria-label={`Edit ${warehouse.name}`}
-                      onClick={() => {
-                        updateMutation.reset();
-                        setEditingId(warehouse.id);
-                      }}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Archive ${warehouse.name}`}
-                      disabled={archiveMutation.isPending}
-                      onClick={() => {
-                        setFeedback(null);
-                        archiveMutation.mutate(
-                          { warehouseId: warehouse.id },
-                          {
-                            onSuccess: () => {
-                              if (editingId === warehouse.id) {
-                                setEditingId(null);
-                              }
-                              setFeedback(
-                                `Warehouse "${warehouse.name}" archived.`,
-                              );
-                            },
-                          },
-                        );
-                      }}
-                    >
-                      Archive
-                    </button>
+              <li
+                key={warehouse.id}
+                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <h3>
+                      <Link
+                        to="/catalog/warehouses/$warehouseId"
+                        params={{ warehouseId: warehouse.id }}
+                      >
+                        {warehouse.name}
+                      </Link>
+                    </h3>
+                    <p>
+                      Code: <code>{warehouse.code}</code>
+                    </p>
+                    <p>{warehouse.description || 'No description.'}</p>
                   </div>
-                )}
+                  {hasWrite && (
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        aria-label={`Edit ${warehouse.name}`}
+                        onClick={() => {
+                          updateMutation.reset();
+                          setEditingId(warehouse.id);
+                        }}
+                      >
+                        <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+                        Edit
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="sm"
+                        aria-label={`Archive ${warehouse.name}`}
+                        disabled={archiveMutation.isPending}
+                        onClick={() => {
+                          setFeedback(null);
+                          archiveMutation.mutate(
+                            { warehouseId: warehouse.id },
+                            {
+                              onSuccess: () => {
+                                if (editingId === warehouse.id) {
+                                  setEditingId(null);
+                                }
+                                setFeedback(
+                                  `Warehouse "${warehouse.name}" archived.`,
+                                );
+                              },
+                            },
+                          );
+                        }}
+                      >
+                        <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                        Archive
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                <Link
+                  to="/catalog/warehouses/$warehouseId"
+                  params={{ warehouseId: warehouse.id }}
+                  className="inline-flex items-center gap-1.5 text-sm no-underline"
+                >
+                  View warehouse stock
+                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                </Link>
                 {hasWrite && editingId === warehouse.id && (
                   <WarehouseForm
                     idPrefix={`edit-warehouse-${warehouse.id}`}

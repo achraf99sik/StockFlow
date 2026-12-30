@@ -2,6 +2,7 @@ import { RequestPasswordResetRequestSchema } from '@stockflow/contracts';
 import { useForm } from '@tanstack/react-form';
 import { useRequestPasswordResetMutation } from '@auth/api/auth.queries.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import { TextField } from '@shared/ui/FormFields.js';
 
 export function ForgotPasswordForm() {
@@ -52,9 +53,14 @@ export function ForgotPasswordForm() {
 
       {serverError && <p role="alert">{serverError}</p>}
 
-      <button type="submit" disabled={requestReset.isPending}>
+      <Button
+        type="submit"
+        variant="primary"
+        className="w-full"
+        disabled={requestReset.isPending}
+      >
         {requestReset.isPending ? 'Sending...' : 'Send reset instructions'}
-      </button>
+      </Button>
     </form>
   );
 }

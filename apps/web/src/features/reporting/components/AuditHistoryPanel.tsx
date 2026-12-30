@@ -260,11 +260,13 @@ export function AuditHistoryPanel({
 
   return (
     <section>
-      <h2>Audit history</h2>
-      <p>
-        Inspect recorded business actions, changes to important records, and
-        rejected synchronization operations.
-      </p>
+      <header className="space-y-1">
+        <h2>Audit history</h2>
+        <p>
+          Inspect recorded business actions, changes to important records, and
+          rejected synchronization operations.
+        </p>
+      </header>
       <AuditFilterForm
         key={`${search.auditMemberId ?? ''}|${search.auditAction ?? ''}|${
           search.auditEntityType ?? ''
@@ -274,14 +276,18 @@ export function AuditHistoryPanel({
         onSearchChange={onSearchChange}
       />
 
-      {auditQuery.isPending && <p>Loading audit history...</p>}
+      {auditQuery.isPending && (
+        <p className="text-slate-500">Loading audit history...</p>
+      )}
       {auditQuery.isError && (
         <p role="alert">
           {formatApiError(auditQuery.error, 'Failed to load audit history.')}
         </p>
       )}
       {auditQuery.isSuccess && logs.length === 0 && (
-        <p>No audit entries found.</p>
+        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+          No audit entries found.
+        </p>
       )}
       {auditQuery.isSuccess && logs.length > 0 && (
         <>

@@ -1,6 +1,7 @@
 import { useForm } from '@tanstack/react-form';
 import { useResetPasswordMutation } from '@auth/api/auth.queries.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import { AuthTextFieldList } from './AuthTextFieldList.js';
 import { ResetPasswordFormSchema } from '../model/auth.forms.js';
 
@@ -84,9 +85,14 @@ export function ResetPasswordForm({
 
       {serverError && <p role="alert">{serverError}</p>}
 
-      <button type="submit" disabled={resetPassword.isPending}>
+      <Button
+        type="submit"
+        variant="primary"
+        className="w-full"
+        disabled={resetPassword.isPending}
+      >
         {resetPassword.isPending ? 'Updating password...' : 'Reset password'}
-      </button>
+      </Button>
     </form>
   );
 }

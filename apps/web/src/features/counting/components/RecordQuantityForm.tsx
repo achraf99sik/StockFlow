@@ -1,5 +1,6 @@
 import { useForm } from '@tanstack/react-form';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import { NumberField, TextAreaField } from '@shared/ui/FormFields.js';
 import {
   useRecordPhysicalQuantityMutation,
@@ -57,8 +58,9 @@ export function RecordQuantityForm({
   });
 
   return (
-    <section>
+    <section className="border-teal-200 bg-teal-50/50">
       <h3>Record count: {productLabel}</h3>
+      <p>Enter the physically counted quantity and any notes for this item.</p>
       <form
         noValidate
         onSubmit={(event) => {
@@ -91,16 +93,23 @@ export function RecordQuantityForm({
 
         {serverError && <p role="alert">{serverError}</p>}
 
-        <button type="submit" disabled={recordMutation.isPending}>
-          {recordMutation.isPending ? 'Saving...' : 'Save count'}
-        </button>
-        <button
-          type="button"
-          disabled={recordMutation.isPending}
-          onClick={onCancel}
-        >
-          Cancel entry
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={recordMutation.isPending}
+          >
+            {recordMutation.isPending ? 'Saving...' : 'Save count'}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={recordMutation.isPending}
+            onClick={onCancel}
+          >
+            Cancel entry
+          </Button>
+        </div>
       </form>
     </section>
   );

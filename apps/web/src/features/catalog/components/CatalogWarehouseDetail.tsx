@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
+import { ArrowLeft } from 'lucide-react';
 import { useHasPermission } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { Badge } from '@shared/ui/Badge.js';
+import { Button } from '@shared/ui/Button.js';
 import { TableHeader } from '@shared/ui/TableHeader.js';
 import { formatDateTime } from '@shared/lib/format.js';
 import {
@@ -41,9 +44,15 @@ export function CatalogWarehouseDetail({
     return (
       <section>
         <p>
-          <Link to="/catalog/warehouses">Back to warehouses</Link>
+          <Link
+            to="/catalog/warehouses"
+            className="inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+            Back to warehouses
+          </Link>
         </p>
-        <p>Loading warehouse...</p>
+        <p className="text-slate-500">Loading warehouse...</p>
       </section>
     );
   }
@@ -52,7 +61,13 @@ export function CatalogWarehouseDetail({
     return (
       <section>
         <p>
-          <Link to="/catalog/warehouses">Back to warehouses</Link>
+          <Link
+            to="/catalog/warehouses"
+            className="inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+            Back to warehouses
+          </Link>
         </p>
         <p role="alert">
           {formatApiError(warehouseQuery.error, 'Failed to load warehouse.')}
@@ -70,10 +85,25 @@ export function CatalogWarehouseDetail({
     <>
       <section>
         <p>
-          <Link to="/catalog/warehouses">Back to warehouses</Link>
+          <Link
+            to="/catalog/warehouses"
+            className="inline-flex items-center gap-1.5"
+          >
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+            Back to warehouses
+          </Link>
         </p>
-        <h2>{warehouse.name}</h2>
-        <dl>
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <h2>{warehouse.name}</h2>
+          <Badge
+            tone={
+              warehouse.isActive && !warehouse.deletedAt ? 'success' : 'neutral'
+            }
+          >
+            {warehouse.isActive && !warehouse.deletedAt ? 'Active' : 'Archived'}
+          </Badge>
+        </header>
+        <dl className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
           <dt>Code</dt>
           <dd>
             <code>{warehouse.code}</code>
@@ -90,9 +120,14 @@ export function CatalogWarehouseDetail({
         {archiveError && <p role="alert">{archiveError}</p>}
 
         {hasWrite && (
-          <div>
-            <button
+          <div className="rounded-xl border border-rose-200 bg-rose-50/60 p-4">
+            <p className="mb-3 text-sm text-rose-800">
+              Archiving prevents new stock movements from targeting this
+              warehouse.
+            </p>
+            <Button
               type="button"
+              variant="danger"
               disabled={archiveMutation.isPending}
               onClick={() => {
                 setFeedback(null);
@@ -107,7 +142,7 @@ export function CatalogWarehouseDetail({
               }}
             >
               Archive warehouse
-            </button>
+            </Button>
           </div>
         )}
 
@@ -150,7 +185,7 @@ export function CatalogWarehouseDetail({
       <section>
         <h2>Warehouse stock</h2>
         {stockQuery.isPending && warehouseQuery.isSuccess && (
-          <p>Loading warehouse stock...</p>
+          <p className="text-slate-500">Loading warehouse stock...</p>
         )}
         {stockQuery.isError && (
           <p role="alert">
@@ -161,38 +196,42 @@ export function CatalogWarehouseDetail({
           </p>
         )}
         {stockQuery.data && stockQuery.data.length === 0 && (
-          <p>No stock is currently recorded in this warehouse.</p>
+          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+            No stock is currently recorded in this warehouse.
+          </p>
         )}
         {stockQuery.data && stockQuery.data.length > 0 && (
-          <table>
-            <TableHeader
-              columns={['Product', 'SKU', 'Quantity', 'Unit', 'Updated']}
-            />
-            <tbody>
-              {stockQuery.data.map((stock) => (
-                <tr key={stock.id}>
-                  <td>
-                    <Link
-                      to="/catalog/products/$productId"
-                      params={{ productId: stock.productId }}
-                    >
-                      {stock.productName}
-                    </Link>
-                  </td>
-                  <td>
-                    <code>{stock.productSku}</code>
-                  </td>
-                  <td>{stock.quantity}</td>
-                  <td>{productUnitLabel(stock.productUnit)}</td>
-                  <td>
-                    <time dateTime={stock.updatedAt}>
-                      {formatDateTime(stock.updatedAt)}
-                    </time>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="data-table-wrap">
+            <table>
+              <TableHeader
+                columns={['Product', 'SKU', 'Quantity', 'Unit', 'Updated']}
+              />
+              <tbody>
+                {stockQuery.data.map((stock) => (
+                  <tr key={stock.id}>
+                    <td>
+                      <Link
+                        to="/catalog/products/$productId"
+                        params={{ productId: stock.productId }}
+                      >
+                        {stock.productName}
+                      </Link>
+                    </td>
+                    <td>
+                      <code>{stock.productSku}</code>
+                    </td>
+                    <td className="tabular-nums">{stock.quantity}</td>
+                    <td>{productUnitLabel(stock.productUnit)}</td>
+                    <td>
+                      <time dateTime={stock.updatedAt}>
+                        {formatDateTime(stock.updatedAt)}
+                      </time>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </>

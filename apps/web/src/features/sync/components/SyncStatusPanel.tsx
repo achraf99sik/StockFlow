@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import {
   localOperationsQueryOptions,
   serverSyncStatusQueryOptions,
@@ -179,14 +180,28 @@ export function SyncStatusPanel({
 
   return (
     <section>
-      <h2>Synchronization status</h2>
-      <p role="status">
+      <header className="space-y-1">
+        <h2>Synchronization status</h2>
+        <p>
+          Monitor this device's queue and the latest synchronization state.
+        </p>
+      </header>
+      <p
+        role="status"
+        className={
+          online
+            ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+            : 'border-amber-200 bg-amber-50 text-amber-800'
+        }
+      >
         {online
           ? 'Online — synchronization is available.'
           : 'Offline — operations are stored locally until connectivity returns.'}
       </p>
 
-      {metaQuery.isPending && <p>Loading local device...</p>}
+      {metaQuery.isPending && (
+        <p className="text-slate-500">Loading local device...</p>
+      )}
       {metaQuery.isError && (
         <p role="alert">
           {formatApiError(
@@ -196,7 +211,7 @@ export function SyncStatusPanel({
         </p>
       )}
       {meta && (
-        <dl>
+        <dl className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
           <dt>Device</dt>
           <dd>{meta.deviceName}</dd>
           <dt>Device ID</dt>
@@ -222,23 +237,53 @@ export function SyncStatusPanel({
         </dl>
       )}
 
-      <h3>Local queue</h3>
-      <dl>
-        <dt>Waiting to synchronize</dt>
-        <dd>{pushableCount}</dd>
-        <dt>Synced locally</dt>
-        <dd>{localCounts.ACCEPTED}</dd>
-        <dt>Conflicts locally</dt>
-        <dd>{localCounts.CONFLICT}</dd>
-        <dt>Failed locally</dt>
-        <dd>{localFailedCount}</dd>
-      </dl>
+      <section>
+        <h3>Local queue</h3>
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-lg border border-slate-200 bg-white p-3">
+            <dt className="text-xs font-medium text-slate-500">
+              Waiting to synchronize
+            </dt>
+            <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+              {pushableCount}
+            </dd>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-white p-3">
+            <dt className="text-xs font-medium text-slate-500">
+              Synced locally
+            </dt>
+            <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+              {localCounts.ACCEPTED}
+            </dd>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-white p-3">
+            <dt className="text-xs font-medium text-slate-500">
+              Conflicts locally
+            </dt>
+            <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+              {localCounts.CONFLICT}
+            </dd>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-white p-3">
+            <dt className="text-xs font-medium text-slate-500">
+              Failed locally
+            </dt>
+            <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+              {localFailedCount}
+            </dd>
+          </div>
+        </dl>
+      </section>
 
       {meta && !meta.deviceRegistered && (
-        <p>This device has not synchronized any operations yet.</p>
+        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4 text-slate-600">
+          This device has not synchronized any operations yet.
+        </p>
       )}
       {meta?.deviceRegistered && statusQuery.isPending && (
-        <p>Loading server synchronization status...</p>
+        <p className="text-slate-500">
+          Loading server synchronization status...
+        </p>
       )}
       {meta?.deviceRegistered && statusQuery.isError && (
         <p role="alert">
@@ -249,23 +294,53 @@ export function SyncStatusPanel({
         </p>
       )}
       {serverStatus && (
-        <>
+        <section>
           <h3>Server status</h3>
-          <dl>
-            <dt>Pending</dt>
-            <dd>{serverStatus.pending}</dd>
-            <dt>Processing</dt>
-            <dd>{serverStatus.counts.PROCESSING ?? 0}</dd>
-            <dt>Retry scheduled</dt>
-            <dd>{serverStatus.retry}</dd>
-            <dt>Conflicts</dt>
-            <dd>{serverStatus.conflicted}</dd>
-            <dt>Failed or rejected</dt>
-            <dd>{serverStatus.failed}</dd>
-            <dt>Synced</dt>
-            <dd>{serverStatus.accepted}</dd>
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="rounded-lg border border-slate-200 bg-white p-3">
+              <dt className="text-xs font-medium text-slate-500">Pending</dt>
+              <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+                {serverStatus.pending}
+              </dd>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-white p-3">
+              <dt className="text-xs font-medium text-slate-500">
+                Processing
+              </dt>
+              <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+                {serverStatus.counts.PROCESSING ?? 0}
+              </dd>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-white p-3">
+              <dt className="text-xs font-medium text-slate-500">
+                Retry scheduled
+              </dt>
+              <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+                {serverStatus.retry}
+              </dd>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-white p-3">
+              <dt className="text-xs font-medium text-slate-500">Conflicts</dt>
+              <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+                {serverStatus.conflicted}
+              </dd>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-white p-3">
+              <dt className="text-xs font-medium text-slate-500">
+                Failed or rejected
+              </dt>
+              <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+                {serverStatus.failed}
+              </dd>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-white p-3">
+              <dt className="text-xs font-medium text-slate-500">Synced</dt>
+              <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+                {serverStatus.accepted}
+              </dd>
+            </div>
           </dl>
-        </>
+        </section>
       )}
 
       {feedback && <p role="status">{feedback}</p>}
@@ -273,9 +348,10 @@ export function SyncStatusPanel({
       {retryErrorText && <p role="alert">{retryErrorText}</p>}
 
       {canWrite ? (
-        <div>
-          <button
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
             type="button"
+            variant="primary"
             disabled={
               !online ||
               isBusy ||
@@ -285,9 +361,10 @@ export function SyncStatusPanel({
             onClick={handleSynchronize}
           >
             {isSynchronizing ? 'Synchronizing...' : 'Synchronize now'}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            variant="secondary"
             disabled={
               !online ||
               isBusy ||
@@ -297,10 +374,10 @@ export function SyncStatusPanel({
             onClick={handleRetryFailed}
           >
             {isRetrying ? 'Retrying failed...' : 'Retry failed operations'}
-          </button>
+          </Button>
         </div>
       ) : (
-        <p>
+        <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-slate-600">
           You have read-only synchronization access. Pushing or retrying
           operations requires synchronization write permission.
         </p>

@@ -2,6 +2,7 @@ import { LoginRequestSchema } from '@stockflow/contracts';
 import { useForm } from '@tanstack/react-form';
 import { useLoginMutation, type LoginResult } from '@auth/api/auth.queries.js';
 import { formatApiError } from '@shared/api/errors';
+import { Button } from '@shared/ui/Button.js';
 import { TextField } from '@shared/ui/FormFields.js';
 
 export interface LoginFormProps {
@@ -44,9 +45,14 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
 
       {serverError && <p role="alert">{serverError}</p>}
 
-      <button type="submit" disabled={login.isPending}>
+      <Button
+        type="submit"
+        variant="primary"
+        className="w-full"
+        disabled={login.isPending}
+      >
         {login.isPending ? 'Signing in...' : 'Sign in'}
-      </button>
+      </Button>
     </form>
   );
 }

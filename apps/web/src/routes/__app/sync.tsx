@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { requirePermission } from '@auth/index.js';
 import { SyncManager } from '@sync/index.js';
+import { PageHeader } from '@shared/ui/PageHeader.js';
 
 export const Route = createFileRoute('/__app/sync')({
   beforeLoad: ({ context }) => {
@@ -12,11 +13,10 @@ export const Route = createFileRoute('/__app/sync')({
 function SyncPage() {
   return (
     <main>
-      <h1>Sync</h1>
-      <p>
-        Queue offline stock movements, inspect synchronization status and
-        conflicts, manage cached reference data, and pull server changes.
-      </p>
+      <PageHeader
+        title="Sync"
+        description="Queue offline stock movements, inspect synchronization status and conflicts, manage cached reference data, and pull server changes."
+      />
       <SyncManager />
     </main>
   );

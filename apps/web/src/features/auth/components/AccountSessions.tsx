@@ -6,6 +6,7 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import { DataTable } from '@shared/ui/DataTable.js';
 import {
   activeSessionsQueryOptions,
@@ -75,8 +76,10 @@ export function AccountSessions() {
           id: 'actions',
           header: 'Actions',
           cell: ({ row }) => (
-            <button
+            <Button
               type="button"
+              variant="danger"
+              size="sm"
               aria-label={`Revoke session ${row.original.id}`}
               disabled={revokeMutation.isPending}
               onClick={() => {
@@ -87,7 +90,7 @@ export function AccountSessions() {
               }}
             >
               Revoke
-            </button>
+            </Button>
           ),
         }),
       ]),
@@ -111,7 +114,9 @@ export function AccountSessions() {
       <p>Review signed-in devices and revoke sessions you no longer use.</p>
       {feedback && <p role="status">{feedback}</p>}
       {revokeError && <p role="alert">{revokeError}</p>}
-      {sessionsQuery.isPending && <p>Loading active sessions...</p>}
+      {sessionsQuery.isPending && (
+        <p className="text-slate-500">Loading active sessions...</p>
+      )}
       {sessionsQuery.isError && (
         <p role="alert">
           {formatApiError(
@@ -121,7 +126,9 @@ export function AccountSessions() {
         </p>
       )}
       {sessionsQuery.isSuccess && sessions.length === 0 && (
-        <p>No active sessions.</p>
+        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+          No active sessions.
+        </p>
       )}
       {sessionsQuery.isSuccess && sessions.length > 0 && (
         <DataTable table={table} />

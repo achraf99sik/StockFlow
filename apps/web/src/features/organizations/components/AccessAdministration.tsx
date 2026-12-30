@@ -8,6 +8,7 @@ import {
   useSuspendMemberMutation,
 } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import { FieldError, TextField } from '@shared/ui/FormFields.js';
 import { PERMISSION_CATALOG } from '../model/access-control.js';
 
@@ -51,34 +52,36 @@ function AssignRoleForm() {
         void form.handleSubmit();
       }}
     >
-      <form.Field name="memberId">
-        {(field) => (
-          <TextField
-            id="assign-role-member-id"
-            name="memberId"
-            label="Member ID to assign"
-            field={field}
-          />
-        )}
-      </form.Field>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <form.Field name="memberId">
+          {(field) => (
+            <TextField
+              id="assign-role-member-id"
+              name="memberId"
+              label="Member ID to assign"
+              field={field}
+            />
+          )}
+        </form.Field>
 
-      <form.Field name="roleId">
-        {(field) => (
-          <TextField
-            id="assign-role-role-id"
-            name="roleId"
-            label="Role ID to assign"
-            field={field}
-          />
-        )}
-      </form.Field>
+        <form.Field name="roleId">
+          {(field) => (
+            <TextField
+              id="assign-role-role-id"
+              name="roleId"
+              label="Role ID to assign"
+              field={field}
+            />
+          )}
+        </form.Field>
+      </div>
 
       {feedback && <p role="status">{feedback}</p>}
       {serverError && <p role="alert">{serverError}</p>}
 
-      <button type="submit" disabled={mutation.isPending}>
+      <Button type="submit" variant="primary" disabled={mutation.isPending}>
         {mutation.isPending ? 'Assigning...' : 'Assign role'}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -127,33 +130,41 @@ function RolePermissionsForm() {
         {(field) => (
           <fieldset>
             <legend>Permissions</legend>
-            {PERMISSION_CATALOG.map((permission) => {
-              const checked = field.state.value.includes(permission.key);
-              return (
-                <div key={permission.key}>
-                  <label htmlFor={`role-permission-${permission.key}`}>
-                    <input
-                      id={`role-permission-${permission.key}`}
-                      name="permissionKeys"
-                      type="checkbox"
-                      value={permission.key}
-                      checked={checked}
-                      onBlur={field.handleBlur}
-                      onChange={() =>
-                        field.handleChange(
-                          checked
-                            ? field.state.value.filter(
-                                (key) => key !== permission.key,
-                              )
-                            : [...field.state.value, permission.key],
-                        )
-                      }
-                    />
-                    <code>{permission.key}</code> — {permission.description}
-                  </label>
-                </div>
-              );
-            })}
+            <div className="grid gap-2 sm:grid-cols-2">
+              {PERMISSION_CATALOG.map((permission) => {
+                const checked = field.state.value.includes(permission.key);
+                return (
+                  <div
+                    key={permission.key}
+                    className="rounded-lg border border-slate-200 bg-white p-3"
+                  >
+                    <label htmlFor={`role-permission-${permission.key}`}>
+                      <input
+                        id={`role-permission-${permission.key}`}
+                        name="permissionKeys"
+                        type="checkbox"
+                        value={permission.key}
+                        checked={checked}
+                        onBlur={field.handleBlur}
+                        onChange={() =>
+                          field.handleChange(
+                            checked
+                              ? field.state.value.filter(
+                                  (key) => key !== permission.key,
+                                )
+                              : [...field.state.value, permission.key],
+                          )
+                        }
+                      />
+                      <span>
+                        <code>{permission.key}</code> —{' '}
+                        {permission.description}
+                      </span>
+                    </label>
+                  </div>
+                );
+              })}
+            </div>
             <FieldError errors={field.state.meta.errors} />
           </fieldset>
         )}
@@ -162,9 +173,9 @@ function RolePermissionsForm() {
       {feedback && <p role="status">{feedback}</p>}
       {serverError && <p role="alert">{serverError}</p>}
 
-      <button type="submit" disabled={mutation.isPending}>
+      <Button type="submit" variant="primary" disabled={mutation.isPending}>
         {mutation.isPending ? 'Updating...' : 'Update role permissions'}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -212,9 +223,9 @@ function SuspendMemberForm() {
       {feedback && <p role="status">{feedback}</p>}
       {serverError && <p role="alert">{serverError}</p>}
 
-      <button type="submit" disabled={mutation.isPending}>
+      <Button type="submit" variant="danger" disabled={mutation.isPending}>
         {mutation.isPending ? 'Suspending...' : 'Suspend member'}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -225,14 +236,17 @@ export function AccessAdministration() {
 
   return (
     <section>
-      <h2>Access administration</h2>
-      <p>
-        Assign roles, adjust role permissions, and suspend organization members.
-        Use the member and role UUIDs from your organization records.
-      </p>
+      <header className="space-y-1">
+        <h2>Access administration</h2>
+        <p>
+          Assign roles, adjust role permissions, and suspend organization
+          members. Use the member and role UUIDs from your organization
+          records.
+        </p>
+      </header>
 
       {!canManageRoles && !canManageMembers && (
-        <p>
+        <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-slate-600">
           Managing roles and members requires roles.manage or members.manage
           permission.
         </p>
@@ -252,12 +266,14 @@ export function AccessAdministration() {
       )}
 
       {canManageMembers && (
-        <section>
-          <h3>Suspend member</h3>
-          <p>
-            Suspending a member immediately revokes their active sessions for
-            this organization.
-          </p>
+        <section className="border-rose-200 bg-rose-50/60">
+          <div className="space-y-1">
+            <h3>Suspend member</h3>
+            <p>
+              Suspending a member immediately revokes their active sessions for
+              this organization.
+            </p>
+          </div>
           <SuspendMemberForm />
         </section>
       )}

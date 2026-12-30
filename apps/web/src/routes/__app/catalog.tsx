@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet } from '@tanstack/react-router';
 import { requirePermission } from '@auth/index.js';
+import { PageHeader } from '@shared/ui/PageHeader.js';
 
 export const Route = createFileRoute('/__app/catalog')({
   beforeLoad: ({ context }) => {
@@ -8,38 +9,42 @@ export const Route = createFileRoute('/__app/catalog')({
   component: CatalogLayout,
 });
 
+const tabClass =
+  'inline-flex items-center whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 data-[status=active]:bg-teal-600 data-[status=active]:text-white data-[status=active]:shadow-sm';
+
 function CatalogLayout() {
   return (
     <main>
-      <h1>Catalog</h1>
-      <nav aria-label="Catalog sections">
-        <ul>
-          <li>
-            <Link
-              to="/catalog"
-              activeOptions={{ exact: true }}
-              activeProps={{ 'aria-current': 'page' }}
-            >
-              Products
-            </Link>
-          </li>
-          <li>
-            <Link
-              to="/catalog/categories"
-              activeProps={{ 'aria-current': 'page' }}
-            >
-              Categories
-            </Link>
-          </li>
-          <li>
-            <Link
-              to="/catalog/warehouses"
-              activeProps={{ 'aria-current': 'page' }}
-            >
-              Warehouses
-            </Link>
-          </li>
-        </ul>
+      <PageHeader
+        title="Catalog"
+        description="Maintain products, categories, and warehouses used by stock operations."
+      />
+      <nav
+        aria-label="Catalog sections"
+        className="-mx-1 flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm"
+      >
+        <Link
+          to="/catalog"
+          activeOptions={{ exact: true }}
+          activeProps={{ 'aria-current': 'page' }}
+          className={tabClass}
+        >
+          Products
+        </Link>
+        <Link
+          to="/catalog/categories"
+          activeProps={{ 'aria-current': 'page' }}
+          className={tabClass}
+        >
+          Categories
+        </Link>
+        <Link
+          to="/catalog/warehouses"
+          activeProps={{ 'aria-current': 'page' }}
+          className={tabClass}
+        >
+          Warehouses
+        </Link>
       </nav>
       <Outlet />
     </main>

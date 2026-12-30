@@ -12,9 +12,22 @@ export interface FormFieldState<TValue> {
   handleChange: (value: TValue) => void;
 }
 
-export function FieldError({ errors }: { errors: ReadonlyArray<unknown> }) {
+export interface FieldErrorProps {
+  errors: ReadonlyArray<unknown>;
+  id?: string;
+}
+
+export function FieldError({ errors, id }: FieldErrorProps) {
   if (errors.length === 0) return null;
-  return <p role="alert">{errors.map(formatFieldError).join(', ')}</p>;
+  return (
+    <p
+      id={id}
+      role="alert"
+      className="mt-1.5 border-0 bg-transparent p-0 text-sm font-medium text-rose-600"
+    >
+      {errors.map(formatFieldError).join(', ')}
+    </p>
+  );
 }
 
 export interface TextFieldProps {
@@ -40,8 +53,10 @@ export function TextField({
   transform,
   children,
 }: TextFieldProps) {
+  const hasError = field.state.meta.errors.length > 0;
+  const errorId = `${id}-error`;
   return (
-    <div>
+    <div className="space-y-1.5">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
@@ -55,9 +70,11 @@ export function TextField({
           const value = event.target.value;
           field.handleChange(transform ? transform(value) : value);
         }}
+        aria-invalid={hasError ? true : undefined}
+        aria-describedby={hasError ? errorId : undefined}
       />
       {children}
-      <FieldError errors={field.state.meta.errors} />
+      <FieldError id={errorId} errors={field.state.meta.errors} />
     </div>
   );
 }
@@ -81,8 +98,10 @@ export function NumberField({
   step = '0.001',
   inputMode = 'decimal',
 }: NumberFieldProps) {
+  const hasError = field.state.meta.errors.length > 0;
+  const errorId = `${id}-error`;
   return (
-    <div>
+    <div className="space-y-1.5">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
@@ -94,8 +113,11 @@ export function NumberField({
         value={field.state.value}
         onBlur={field.handleBlur}
         onChange={(event) => field.handleChange(event.target.value)}
+        aria-invalid={hasError ? true : undefined}
+        aria-describedby={hasError ? errorId : undefined}
+        className="tabular-nums"
       />
-      <FieldError errors={field.state.meta.errors} />
+      <FieldError id={errorId} errors={field.state.meta.errors} />
     </div>
   );
 }
@@ -115,8 +137,10 @@ export function TextAreaField({
   field,
   rows = 3,
 }: TextAreaFieldProps) {
+  const hasError = field.state.meta.errors.length > 0;
+  const errorId = `${id}-error`;
   return (
-    <div>
+    <div className="space-y-1.5">
       <label htmlFor={id}>{label}</label>
       <textarea
         id={id}
@@ -125,8 +149,10 @@ export function TextAreaField({
         value={field.state.value}
         onBlur={field.handleBlur}
         onChange={(event) => field.handleChange(event.target.value)}
+        aria-invalid={hasError ? true : undefined}
+        aria-describedby={hasError ? errorId : undefined}
       />
-      <FieldError errors={field.state.meta.errors} />
+      <FieldError id={errorId} errors={field.state.meta.errors} />
     </div>
   );
 }
@@ -157,8 +183,10 @@ export function SelectField<TValue extends string>({
   children,
   onChange,
 }: SelectFieldProps<TValue>) {
+  const hasError = field.state.meta.errors.length > 0;
+  const errorId = `${id}-error`;
   return (
-    <div>
+    <div className="space-y-1.5">
       <label htmlFor={id}>{label}</label>
       <select
         id={id}
@@ -170,6 +198,8 @@ export function SelectField<TValue extends string>({
           field.handleChange(value);
           onChange?.(value);
         }}
+        aria-invalid={hasError ? true : undefined}
+        aria-describedby={hasError ? errorId : undefined}
       >
         {placeholder !== undefined && <option value="">{placeholder}</option>}
         {children}
@@ -179,7 +209,7 @@ export function SelectField<TValue extends string>({
           </option>
         ))}
       </select>
-      <FieldError errors={field.state.meta.errors} />
+      <FieldError id={errorId} errors={field.state.meta.errors} />
     </div>
   );
 }

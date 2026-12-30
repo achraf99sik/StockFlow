@@ -1,5 +1,6 @@
 import { useForm } from '@tanstack/react-form';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import { TextAreaField } from '@shared/ui/FormFields.js';
 import { useCancelInventoryCountMutation } from '../api/counting.queries.js';
 import {
@@ -44,7 +45,7 @@ export function CancelCountForm({
   });
 
   return (
-    <section>
+    <section className="border-rose-200 bg-rose-50/60">
       <h3>Cancel inventory count</h3>
       <p>Cancelling closes this count without posting any stock adjustments.</p>
       <form
@@ -67,16 +68,25 @@ export function CancelCountForm({
 
         {serverError && <p role="alert">{serverError}</p>}
 
-        <button type="submit" disabled={cancelMutation.isPending}>
-          {cancelMutation.isPending ? 'Cancelling...' : 'Confirm cancellation'}
-        </button>
-        <button
-          type="button"
-          disabled={cancelMutation.isPending}
-          onClick={onKeepCounting}
-        >
-          Keep counting
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="submit"
+            variant="danger"
+            disabled={cancelMutation.isPending}
+          >
+            {cancelMutation.isPending
+              ? 'Cancelling...'
+              : 'Confirm cancellation'}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={cancelMutation.isPending}
+            onClick={onKeepCounting}
+          >
+            Keep counting
+          </Button>
+        </div>
       </form>
     </section>
   );

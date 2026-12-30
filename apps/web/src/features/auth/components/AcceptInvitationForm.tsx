@@ -2,6 +2,7 @@ import { AcceptInvitationRequestSchema } from '@stockflow/contracts';
 import { useForm } from '@tanstack/react-form';
 import { useAcceptInvitationMutation } from '@auth/api/auth.queries.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import { TextField } from '@shared/ui/FormFields.js';
 
 export interface AcceptInvitationFormProps {
@@ -28,7 +29,7 @@ export function AcceptInvitationForm({
 
   if (acceptInvitation.isSuccess) {
     return (
-      <section>
+      <section className="shadow-none">
         <p role="status">Invitation accepted.</p>
         <dl>
           <dt>Organization ID</dt>
@@ -71,9 +72,14 @@ export function AcceptInvitationForm({
 
       {serverError && <p role="alert">{serverError}</p>}
 
-      <button type="submit" disabled={acceptInvitation.isPending}>
+      <Button
+        type="submit"
+        variant="primary"
+        className="w-full"
+        disabled={acceptInvitation.isPending}
+      >
         {acceptInvitation.isPending ? 'Accepting...' : 'Accept invitation'}
-      </button>
+      </Button>
     </form>
   );
 }

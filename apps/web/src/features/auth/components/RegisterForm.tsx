@@ -5,6 +5,7 @@ import {
   type RegisterBody,
 } from '@auth/api/auth.queries.js';
 import { formatApiError } from '@shared/api/errors';
+import { Button } from '@shared/ui/Button.js';
 import { AuthTextFieldList } from './AuthTextFieldList.js';
 
 export interface RegisterFormProps {
@@ -68,9 +69,14 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
 
       {serverError && <p role="alert">{serverError}</p>}
 
-      <button type="submit" disabled={register.isPending}>
+      <Button
+        type="submit"
+        variant="primary"
+        className="w-full"
+        disabled={register.isPending}
+      >
         {register.isPending ? 'Creating account...' : 'Create account'}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -10,6 +10,8 @@ import { productLabel, productUnit } from '@catalog/model/catalog.labels.js';
 import { useStockReferenceData } from '@inventory/model/useStockReferenceData.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { useIndexById } from '@shared/lib/useIndexById.js';
+import { Badge } from '@shared/ui/Badge.js';
+import { Button } from '@shared/ui/Button.js';
 import { DataTable } from '@shared/ui/DataTable.js';
 import {
   countDifferencesQueryOptions,
@@ -84,7 +86,12 @@ export function ActiveInventoryCount({
           header: 'Snapshot',
           cell: ({ row }) => {
             const unit = productUnit(productsById, row.original.productId);
-            return `${row.original.snapshotQuantity}${unit ? ` ${unit}` : ''}`;
+            return (
+              <span className="tabular-nums">
+                {row.original.snapshotQuantity}
+                {unit ? ` ${unit}` : ''}
+              </span>
+            );
           },
         }),
         countItemColumnHelper.display({
@@ -92,9 +99,16 @@ export function ActiveInventoryCount({
           header: 'Counted',
           cell: ({ row }) => {
             const counted = itemCountedQuantity(row.original);
-            if (counted === null) return 'Not counted';
+            if (counted === null) {
+              return <span className="text-slate-400">Not counted</span>;
+            }
             const unit = productUnit(productsById, row.original.productId);
-            return `${counted}${unit ? ` ${unit}` : ''}`;
+            return (
+              <span className="font-medium tabular-nums text-slate-900">
+                {counted}
+                {unit ? ` ${unit}` : ''}
+              </span>
+            );
           },
         }),
         countItemColumnHelper.display({
@@ -102,7 +116,17 @@ export function ActiveInventoryCount({
           header: 'Difference',
           cell: ({ row }) => {
             const difference = itemDifference(row.original);
-            return difference === null ? '—' : formatSignedDecimal(difference);
+            if (difference === null) return '—';
+            const numeric = Number(difference);
+            return (
+              <Badge
+                tone={
+                  numeric === 0 ? 'neutral' : numeric > 0 ? 'success' : 'warning'
+                }
+              >
+                {formatSignedDecimal(difference)}
+              </Badge>
+            );
           },
         }),
         countItemColumnHelper.display({
@@ -120,8 +144,10 @@ export function ActiveInventoryCount({
                   const label = productLabel(productsById, item.productId);
                   const counted = itemCountedQuantity(item) !== null;
                   return (
-                    <button
+                    <Button
                       type="button"
+                      variant={counted ? 'secondary' : 'primary'}
+                      size="sm"
                       aria-label={`Record count for ${label}`}
                       onClick={() => {
                         setFeedback(null);
@@ -131,7 +157,7 @@ export function ActiveInventoryCount({
                       }}
                     >
                       {counted ? 'Recount' : 'Record count'}
-                    </button>
+                    </Button>
                   );
                 },
               }),
@@ -161,8 +187,19 @@ export function ActiveInventoryCount({
   return (
     <>
       <section>
-        <h2>{session.name}</h2>
-        <dl>
+        <header className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h2>{session.name}</h2>
+            <p>
+              Record physical quantities and review variances before approving
+              adjustments.
+            </p>
+          </div>
+          <Badge tone="info">
+            {summary.recordedItems} of {summary.totalItems} counted
+          </Badge>
+        </header>
+        <dl className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
           <CountSessionSummary
             session={session}
             warehousesById={warehousesById}
@@ -177,81 +214,92 @@ export function ActiveInventoryCount({
         {referenceError && <p role="alert">{referenceError}</p>}
         {approveError && <p role="alert">{approveError}</p>}
 
-        {canApprove && (
-          <div>
-            {showApproveConfirm ? (
-              <section>
-                <h3>Approve inventory count</h3>
-                <p>
-                  This will post stock adjustments for {summary.varianceCount}{' '}
-                  item
-                  {summary.varianceCount === 1 ? '' : 's'} with a variance and
-                  close the count. This action cannot be undone.
-                </p>
-                <button
+        <div className="flex flex-wrap items-start gap-3">
+          {canApprove && (
+            <div className="flex-1">
+              {showApproveConfirm ? (
+                <section className="border-amber-200 bg-amber-50/70">
+                  <h3>Approve inventory count</h3>
+                  <p>
+                    This will post stock adjustments for{' '}
+                    {summary.varianceCount} item
+                    {summary.varianceCount === 1 ? '' : 's'} with a variance
+                    and close the count. This action cannot be undone.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="primary"
+                      disabled={approveMutation.isPending}
+                      onClick={() => {
+                        setFeedback(null);
+                        approveMutation.mutate(
+                          { sessionId: session.id },
+                          { onSuccess: onApproved },
+                        );
+                      }}
+                    >
+                      {approveMutation.isPending
+                        ? 'Approving...'
+                        : 'Confirm approval'}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      disabled={approveMutation.isPending}
+                      onClick={() => setShowApproveConfirm(false)}
+                    >
+                      Back
+                    </Button>
+                  </div>
+                </section>
+              ) : (
+                <Button
                   type="button"
-                  disabled={approveMutation.isPending}
+                  variant="primary"
                   onClick={() => {
-                    setFeedback(null);
-                    approveMutation.mutate(
-                      { sessionId: session.id },
-                      { onSuccess: onApproved },
-                    );
+                    setShowApproveConfirm(true);
+                    setShowCancel(false);
                   }}
                 >
-                  {approveMutation.isPending
-                    ? 'Approving...'
-                    : 'Confirm approval'}
-                </button>
-                <button
-                  type="button"
-                  disabled={approveMutation.isPending}
-                  onClick={() => setShowApproveConfirm(false)}
-                >
-                  Back
-                </button>
-              </section>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setShowApproveConfirm(true);
-                  setShowCancel(false);
-                }}
-              >
-                Approve count adjustments
-              </button>
-            )}
-          </div>
-        )}
+                  Approve count adjustments
+                </Button>
+              )}
+            </div>
+          )}
 
-        {canWrite && (
-          <div>
-            {showCancel ? (
-              <CancelCountForm
-                sessionId={session.id}
-                onCancelled={onCancelled}
-                onKeepCounting={() => setShowCancel(false)}
-              />
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setShowCancel(true);
-                  setShowApproveConfirm(false);
-                }}
-              >
-                Cancel count
-              </button>
-            )}
-          </div>
-        )}
+          {canWrite && (
+            <div>
+              {showCancel ? (
+                <CancelCountForm
+                  sessionId={session.id}
+                  onCancelled={onCancelled}
+                  onKeepCounting={() => setShowCancel(false)}
+                />
+              ) : (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setShowCancel(true);
+                    setShowApproveConfirm(false);
+                  }}
+                >
+                  Cancel count
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
       </section>
 
       <section>
-        <h2>Count items</h2>
+        <header className="space-y-1">
+          <h2>Count items</h2>
+          <p>Snapshot quantities and latest accepted counts for each item.</p>
+        </header>
         {session.items.length === 0 ? (
-          <p>
+          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
             This count has no items because the warehouse had no active stock
             balances when the count started.
           </p>
@@ -285,8 +333,13 @@ export function ActiveInventoryCount({
       </section>
 
       <section>
-        <h2>Count differences</h2>
-        {differencesQuery.isPending && <p>Loading count differences...</p>}
+        <header className="space-y-1">
+          <h2>Count differences</h2>
+          <p>Accepted physical counts compared with the original snapshot.</p>
+        </header>
+        {differencesQuery.isPending && (
+          <p className="text-slate-500">Loading count differences...</p>
+        )}
         {differencesQuery.isError && (
           <p role="alert">
             {formatApiError(
@@ -296,35 +349,62 @@ export function ActiveInventoryCount({
           </p>
         )}
         {differencesQuery.isSuccess && differences.length === 0 && (
-          <p>No quantities have been recorded yet.</p>
+          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+            No quantities have been recorded yet.
+          </p>
         )}
         {differencesQuery.isSuccess && differences.length > 0 && (
           <>
-            <p>
+            <p className="text-sm text-slate-600">
               {differences.length} counted item
               {differences.length === 1 ? '' : 's'}, {differenceVarianceCount}{' '}
               with a variance.
             </p>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Product</th>
-                  <th scope="col">Snapshot</th>
-                  <th scope="col">Counted</th>
-                  <th scope="col">Difference</th>
-                </tr>
-              </thead>
-              <tbody>
-                {differences.map((difference) => (
-                  <tr key={difference.itemId}>
-                    <td>{productLabel(productsById, difference.productId)}</td>
-                    <td>{difference.snapshotQuantity}</td>
-                    <td>{difference.countedQuantity}</td>
-                    <td>{formatSignedDecimal(difference.difference)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div>
+              <div className="data-table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Product</th>
+                      <th scope="col">Snapshot</th>
+                      <th scope="col">Counted</th>
+                      <th scope="col">Difference</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {differences.map((difference) => {
+                      const numeric = Number(difference.difference);
+                      return (
+                        <tr key={difference.itemId}>
+                          <td>
+                            {productLabel(productsById, difference.productId)}
+                          </td>
+                          <td className="tabular-nums">
+                            {difference.snapshotQuantity}
+                          </td>
+                          <td className="tabular-nums">
+                            {difference.countedQuantity}
+                          </td>
+                          <td>
+                            <Badge
+                              tone={
+                                numeric === 0
+                                  ? 'neutral'
+                                  : numeric > 0
+                                    ? 'success'
+                                    : 'warning'
+                              }
+                            >
+                              {formatSignedDecimal(difference.difference)}
+                            </Badge>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </>
         )}
       </section>

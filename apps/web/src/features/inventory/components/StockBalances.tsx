@@ -6,11 +6,13 @@ import {
   tableFeatures,
   useTable,
 } from '@tanstack/react-table';
+import { AlertTriangle } from 'lucide-react';
 import { useHasPermission } from '@auth/index.js';
 import { productUnitLabel } from '@catalog/model/catalog.forms.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { formatDateTime } from '@shared/lib/format.js';
 import { getPageMeta, updatePageSearch } from '@shared/lib/search.js';
+import { Badge } from '@shared/ui/Badge.js';
 import { DataTable } from '@shared/ui/DataTable.js';
 import { FilterActions, FilterSelect } from '@shared/ui/Filters.js';
 import { PageSummary } from '@shared/ui/PageSummary.js';
@@ -162,7 +164,11 @@ export function StockBalances({ search, onSearchChange }: StockBalancesProps) {
         balanceColumnHelper.display({
           id: 'quantity',
           header: 'Quantity',
-          cell: ({ row }) => row.original.quantity,
+          cell: ({ row }) => (
+            <span className="font-medium tabular-nums text-slate-900">
+              {row.original.quantity}
+            </span>
+          ),
         }),
         balanceColumnHelper.display({
           id: 'unit',
@@ -172,7 +178,11 @@ export function StockBalances({ search, onSearchChange }: StockBalancesProps) {
         balanceColumnHelper.display({
           id: 'reorderLevel',
           header: 'Reorder level',
-          cell: ({ row }) => row.original.reorderLevel ?? '—',
+          cell: ({ row }) => (
+            <span className="tabular-nums">
+              {row.original.reorderLevel ?? '—'}
+            </span>
+          ),
         }),
         balanceColumnHelper.display({
           id: 'updatedAt',
@@ -199,7 +209,13 @@ export function StockBalances({ search, onSearchChange }: StockBalancesProps) {
   return (
     <>
       <section>
-        <h2>Stock balances</h2>
+        <header className="space-y-1">
+          <h2>Stock balances</h2>
+          <p>
+            Current on-hand quantities by product and warehouse. Filter to a
+            specific product or location.
+          </p>
+        </header>
         <BalanceFilters
           key={`${search.productId ?? ''}|${search.warehouseId ?? ''}`}
           search={search}
@@ -217,7 +233,9 @@ export function StockBalances({ search, onSearchChange }: StockBalancesProps) {
             )}
           </p>
         )}
-        {balancesQuery.isPending && <p>Loading stock balances...</p>}
+        {balancesQuery.isPending && (
+          <p className="text-slate-500">Loading stock balances...</p>
+        )}
         {balancesQuery.isError && (
           <p role="alert">
             {formatApiError(
@@ -227,7 +245,9 @@ export function StockBalances({ search, onSearchChange }: StockBalancesProps) {
           </p>
         )}
         {balancesQuery.isSuccess && balances.length === 0 && (
-          <p>No stock balances found.</p>
+          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+            No stock balances found.
+          </p>
         )}
         {balancesQuery.isSuccess && balances.length > 0 && (
           <>
@@ -250,8 +270,17 @@ export function StockBalances({ search, onSearchChange }: StockBalancesProps) {
       </section>
 
       <section>
-        <h2>Low stock alerts</h2>
-        {lowStockQuery.isPending && <p>Loading low stock alerts...</p>}
+        <header className="flex flex-wrap items-center gap-2">
+          <AlertTriangle
+            aria-hidden="true"
+            className="h-5 w-5 text-amber-500"
+          />
+          <h2>Low stock alerts</h2>
+        </header>
+        <p>Products at or below their reorder level across all warehouses.</p>
+        {lowStockQuery.isPending && (
+          <p className="text-slate-500">Loading low stock alerts...</p>
+        )}
         {lowStockQuery.isError && (
           <p role="alert">
             {formatApiError(
@@ -261,18 +290,42 @@ export function StockBalances({ search, onSearchChange }: StockBalancesProps) {
           </p>
         )}
         {lowStockQuery.isSuccess && lowStockQuery.data.length === 0 && (
-          <p>No low stock alerts.</p>
+          <p className="rounded-xl border border-dashed border-emerald-200 bg-emerald-50 px-4 py-5 text-emerald-800">
+            No low stock alerts.
+          </p>
         )}
         {lowStockQuery.isSuccess && lowStockQuery.data.length > 0 && (
-          <ul>
+          <ul className="grid gap-3 sm:grid-cols-2">
             {lowStockQuery.data.map((balance) => (
-              <li key={balance.id}>
-                <strong>{balance.productName}</strong> (
-                <code>{balance.productSku}</code>) at {balance.warehouseName}:{' '}
-                {balance.quantity} {productUnitLabel(balance.productUnit)}
-                {balance.reorderLevel && (
-                  <> — reorder level {balance.reorderLevel}</>
-                )}
+              <li
+                key={balance.id}
+                className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50/60 p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <strong className="block truncate text-slate-950">
+                      {balance.productName}
+                    </strong>
+                    <code>{balance.productSku}</code>
+                  </div>
+                  <Badge
+                    tone={
+                      Number(balance.quantity) <= 0 ? 'danger' : 'warning'
+                    }
+                  >
+                    {Number(balance.quantity) <= 0 ? 'Out of stock' : 'Low stock'}
+                  </Badge>
+                </div>
+                <p className="text-sm text-slate-700">
+                  at {balance.warehouseName}:{' '}
+                  <span className="font-semibold tabular-nums text-slate-950">
+                    {balance.quantity}{' '}
+                    {productUnitLabel(balance.productUnit)}
+                  </span>
+                  {balance.reorderLevel && (
+                    <> — reorder level {balance.reorderLevel}</>
+                  )}
+                </p>
               </li>
             ))}
           </ul>

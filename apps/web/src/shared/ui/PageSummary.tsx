@@ -7,7 +7,7 @@ export interface PageSummaryProps {
 
 export function PageSummary({ page, limit, total, noun }: PageSummaryProps) {
   return (
-    <p>
+    <p className="text-sm text-slate-500">
       Showing {(page - 1) * limit + 1}-{Math.min(page * limit, total)} of{' '}
       {total} {noun}.
     </p>

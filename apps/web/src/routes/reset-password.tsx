@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { z } from 'zod';
 import { ResetPasswordForm } from '@auth/index.js';
+import { AuthLayout } from '@shared/ui/templates/AuthLayout.js';
 
 const resetPasswordSearchSchema = z.object({
   token: z.string().optional(),
@@ -15,12 +16,16 @@ function ResetPasswordPage() {
   const search = Route.useSearch();
 
   return (
-    <main>
-      <h1>Choose a new password</h1>
+    <AuthLayout
+      title="Choose a new password"
+      description="Enter your reset token and a new password for your account."
+      footer={
+        <p>
+          <Link to="/login">Back to sign in</Link>
+        </p>
+      }
+    >
       <ResetPasswordForm initialToken={search.token ?? ''} />
-      <p>
-        <Link to="/login">Back to sign in</Link>
-      </p>
-    </main>
+    </AuthLayout>
   );
 }

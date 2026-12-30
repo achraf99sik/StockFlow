@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ImportProductsRequestSchema } from '@stockflow/contracts';
 import { useForm } from '@tanstack/react-form';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import { TextAreaField } from '@shared/ui/FormFields.js';
 import { useImportProductsMutation } from '../api/catalog.queries.js';
 
@@ -42,13 +43,15 @@ export function ImportProductsForm() {
 
   return (
     <section>
-      <h2>Import products</h2>
-      <p>
-        Upload a CSV file or paste CSV content. Required columns: name and sku.
-        Optional columns: description, category, unit, and reorderLevel.
-      </p>
+      <header className="space-y-1">
+        <h2>Import products</h2>
+        <p>
+          Upload a CSV file or paste CSV content. Required columns: name and
+          sku. Optional columns: description, category, unit, and reorderLevel.
+        </p>
+      </header>
 
-      <div>
+      <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4">
         <label htmlFor="catalog-import-file">CSV file</label>
         <input
           key={fileInputKey}
@@ -100,9 +103,9 @@ export function ImportProductsForm() {
         {serverError && <p role="alert">{serverError}</p>}
         {feedback && <p role="status">{feedback}</p>}
 
-        <button type="submit" disabled={importMutation.isPending}>
+        <Button type="submit" variant="primary" disabled={importMutation.isPending}>
           {importMutation.isPending ? 'Importing...' : 'Import products'}
-        </button>
+        </Button>
       </form>
     </section>
   );

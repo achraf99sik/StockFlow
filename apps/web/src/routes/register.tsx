@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { RegisterForm, redirectIfAuthenticated } from '@auth/index.js';
+import { AuthLayout } from '@shared/ui/templates/AuthLayout.js';
 
 export const Route = createFileRoute('/register')({
   beforeLoad: ({ context }) => {
@@ -12,12 +13,16 @@ function RegisterPage() {
   const navigate = useNavigate();
 
   return (
-    <main>
-      <h1>Create an account</h1>
+    <AuthLayout
+      title="Create an account"
+      description="Set up your StockFlow account. You can create or join an organization after signing in."
+      footer={
+        <p>
+          Already have an account? <Link to="/login">Sign in</Link>
+        </p>
+      }
+    >
       <RegisterForm onSuccess={() => void navigate({ to: '/login' })} />
-      <p>
-        Already have an account? <Link to="/login">Sign in</Link>
-      </p>
-    </main>
+    </AuthLayout>
   );
 }

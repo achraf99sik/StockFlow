@@ -11,6 +11,8 @@ import type {
 } from '@catalog/api/catalog.queries.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { useIndexById } from '@shared/lib/useIndexById.js';
+import { Badge } from '@shared/ui/Badge.js';
+import { Button } from '@shared/ui/Button.js';
 import { DataTable } from '@shared/ui/DataTable.js';
 import {
   localCachedDataQueryOptions,
@@ -114,7 +116,24 @@ export function OfflineOperationsQueue({
         queueColumnHelper.display({
           id: 'status',
           header: 'Status',
-          cell: ({ row }) => syncStatusLabel(row.original.status),
+          cell: ({ row }) => {
+            const status = syncStatusLabel(row.original.status);
+            return (
+              <Badge
+                tone={
+                  status === 'Synced'
+                    ? 'success'
+                    : status === 'Conflict'
+                      ? 'danger'
+                      : status === 'Retry scheduled'
+                        ? 'warning'
+                        : 'info'
+                }
+              >
+                {status}
+              </Badge>
+            );
+          },
         }),
         queueColumnHelper.display({
           id: 'attempts',
@@ -152,9 +171,11 @@ export function OfflineOperationsQueue({
                   const operation = row.original;
                   if (operation.status !== 'CONFLICT') return '—';
                   return (
-                    <>
-                      <button
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         aria-label={`Retry conflicted operation ${operation.operationId}`}
                         disabled={!online || isResolving}
                         onClick={() =>
@@ -162,9 +183,11 @@ export function OfflineOperationsQueue({
                         }
                       >
                         Retry conflict
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
+                        variant="danger"
+                        size="sm"
                         aria-label={`Reject conflicted operation ${operation.operationId}`}
                         disabled={!online || isResolving}
                         onClick={() =>
@@ -172,8 +195,8 @@ export function OfflineOperationsQueue({
                         }
                       >
                         Reject conflict
-                      </button>
-                    </>
+                      </Button>
+                    </div>
                   );
                 },
               }),
@@ -202,13 +225,15 @@ export function OfflineOperationsQueue({
 
   return (
     <section>
-      <h3>Offline operation queue</h3>
-      <p>
-        Operations are stored in IndexedDB in the order they were created and
-        submitted to the server when synchronized.
-      </p>
-      {!canWrite && (
+      <header className="space-y-1">
+        <h3>Offline operation queue</h3>
         <p>
+          Operations are stored in IndexedDB in the order they were created and
+          submitted to the server when synchronized.
+        </p>
+      </header>
+      {!canWrite && (
+        <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-slate-600">
           You can inspect queued operations and conflicts, but resolving
           conflicts requires synchronization write permission.
         </p>
@@ -216,12 +241,16 @@ export function OfflineOperationsQueue({
       {canWrite &&
         !online &&
         operations.some((op) => op.status === 'CONFLICT') && (
-          <p>Connect to the network before resolving conflicts.</p>
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-800">
+            Connect to the network before resolving conflicts.
+          </p>
         )}
       {feedback && <p role="status">{feedback}</p>}
       {resolveError && <p role="alert">{resolveError}</p>}
 
-      {operationsQuery.isPending && <p>Loading offline operations...</p>}
+      {operationsQuery.isPending && (
+        <p className="text-slate-500">Loading offline operations...</p>
+      )}
       {operationsQuery.isError && (
         <p role="alert">
           {formatApiError(
@@ -231,7 +260,9 @@ export function OfflineOperationsQueue({
         </p>
       )}
       {operationsQuery.isSuccess && operations.length === 0 && (
-        <p>No offline operations recorded yet.</p>
+        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+          No offline operations recorded yet.
+        </p>
       )}
       {operationsQuery.isSuccess && operations.length > 0 && (
         <DataTable table={table} />

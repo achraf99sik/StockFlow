@@ -18,6 +18,8 @@ import { useStockReferenceData } from '@inventory/model/useStockReferenceData.js
 import { formatApiError } from '@shared/api/errors.js';
 import { useIndexById } from '@shared/lib/useIndexById.js';
 import { getPageMeta, updatePageSearch } from '@shared/lib/search.js';
+import { Badge } from '@shared/ui/Badge.js';
+import { Button } from '@shared/ui/Button.js';
 import { DataTable } from '@shared/ui/DataTable.js';
 import { FilterActions, FilterSelect } from '@shared/ui/Filters.js';
 import { PageSummary } from '@shared/ui/PageSummary.js';
@@ -119,11 +121,13 @@ function CountDetails({
   onClose: () => void;
 }) {
   return (
-    <section>
-      <h3>Count details: {session.name}</h3>
-      <button type="button" onClick={onClose}>
-        Close details
-      </button>
+    <section className="border-teal-200 bg-teal-50/40">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <h3>Count details: {session.name}</h3>
+        <Button type="button" variant="secondary" size="sm" onClick={onClose}>
+          Close details
+        </Button>
+      </header>
       <dl>
         <CountSessionSummary
           session={session}
@@ -158,28 +162,32 @@ function CountDetails({
       </dl>
 
       {session.items.length === 0 ? (
-        <p>This count had no items.</p>
+        <p className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-6 text-center text-slate-500">
+          This count had no items.
+        </p>
       ) : (
-        <table>
-          <TableHeader
-            columns={[
-              'Product',
-              'Snapshot',
-              'Counted',
-              'Difference',
-              'Attempts',
-            ]}
-          />
-          <tbody>
-            {session.items.map((item) => (
-              <CountDetailItemRow
-                key={item.id}
-                item={item}
-                productsById={productsById}
-              />
-            ))}
-          </tbody>
-        </table>
+        <div className="data-table-wrap">
+          <table>
+            <TableHeader
+              columns={[
+                'Product',
+                'Snapshot',
+                'Counted',
+                'Difference',
+                'Attempts',
+              ]}
+            />
+            <tbody>
+              {session.items.map((item) => (
+                <CountDetailItemRow
+                  key={item.id}
+                  item={item}
+                  productsById={productsById}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );
@@ -199,21 +207,37 @@ function CountDetailItemRow({
   return (
     <tr>
       <td>{productLabel(productsById, item.productId)}</td>
-      <td>
+      <td className="tabular-nums">
         {item.snapshotQuantity}
         {unit ? ` ${unit}` : ''}
       </td>
-      <td>
+      <td className="tabular-nums">
         {counted === null
           ? 'Not counted'
           : `${counted}${unit ? ` ${unit}` : ''}`}
       </td>
-      <td>{difference === null ? '—' : formatSignedDecimal(difference)}</td>
+      <td>
+        {difference === null ? (
+          '—'
+        ) : (
+          <Badge
+            tone={
+              Number(difference) === 0
+                ? 'neutral'
+                : Number(difference) > 0
+                  ? 'success'
+                  : 'warning'
+            }
+          >
+            {formatSignedDecimal(difference)}
+          </Badge>
+        )}
+      </td>
       <td>
         {item.attempts.length === 0 ? (
-          'No count recorded'
+          <span className="text-slate-400">No count recorded</span>
         ) : (
-          <ul>
+          <ul className="space-y-1 text-xs leading-5">
             {item.attempts.map((attempt) => (
               <li key={attempt.id}>
                 Attempt #{attempt.attemptNumber}: {attempt.countedQuantity}
@@ -271,20 +295,43 @@ export function CountHistory({ search, onSearchChange }: CountHistoryProps) {
         countHistoryColumnHelper.display({
           id: 'status',
           header: 'Status',
-          cell: ({ row }) => countingStatusLabel(row.original.status),
+          cell: ({ row }) => {
+            const status = countingStatusLabel(row.original.status);
+            return (
+              <Badge
+                tone={
+                  status === 'Completed'
+                    ? 'success'
+                    : status === 'Cancelled'
+                      ? 'danger'
+                      : 'info'
+                }
+              >
+                {status}
+              </Badge>
+            );
+          },
         }),
         countHistoryColumnHelper.display({
           id: 'progress',
           header: 'Progress',
           cell: ({ row }) => {
             const summary = summarizeCountSession(row.original);
-            return `${summary.recordedItems} of ${summary.totalItems} items`;
+            return (
+              <span className="tabular-nums">
+                {summary.recordedItems} of {summary.totalItems} items
+              </span>
+            );
           },
         }),
         countHistoryColumnHelper.display({
           id: 'variances',
           header: 'Variances',
-          cell: ({ row }) => summarizeCountSession(row.original).varianceCount,
+          cell: ({ row }) => (
+            <span className="tabular-nums">
+              {summarizeCountSession(row.original).varianceCount}
+            </span>
+          ),
         }),
         countHistoryColumnHelper.display({
           id: 'completed',
@@ -295,13 +342,15 @@ export function CountHistory({ search, onSearchChange }: CountHistoryProps) {
           id: 'actions',
           header: 'Actions',
           cell: ({ row }) => (
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               aria-label={`View details for ${row.original.name}`}
               onClick={() => setSelectedSessionId(row.original.id)}
             >
               View details
-            </button>
+            </Button>
           ),
         }),
       ]),
@@ -324,7 +373,10 @@ export function CountHistory({ search, onSearchChange }: CountHistoryProps) {
 
   return (
     <section>
-      <h2>Previous counts</h2>
+      <header className="space-y-1">
+        <h2>Previous counts</h2>
+        <p>Review completed and cancelled counts with their recorded variances.</p>
+      </header>
       <HistoryFilters
         key={search.warehouseId ?? ''}
         search={search}
@@ -344,7 +396,9 @@ export function CountHistory({ search, onSearchChange }: CountHistoryProps) {
           )}
         </p>
       )}
-      {previousQuery.isPending && <p>Loading previous counts...</p>}
+      {previousQuery.isPending && (
+        <p className="text-slate-500">Loading previous counts...</p>
+      )}
       {previousQuery.isError && (
         <p role="alert">
           {formatApiError(
@@ -354,7 +408,9 @@ export function CountHistory({ search, onSearchChange }: CountHistoryProps) {
         </p>
       )}
       {previousQuery.isSuccess && sessions.length === 0 && (
-        <p>No completed or cancelled counts found.</p>
+        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+          No completed or cancelled counts found.
+        </p>
       )}
       {previousQuery.isSuccess && sessions.length > 0 && (
         <>

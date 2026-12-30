@@ -5,6 +5,7 @@ import {
   OrganizationOnboarding,
   organizationsQueryOptions,
 } from '@organizations/index.js';
+import { AuthLayout } from '@shared/ui/templates/AuthLayout.js';
 
 const onboardingSearchSchema = z.object({
   redirect: z.string().optional(),
@@ -34,13 +35,21 @@ function OnboardingPage() {
   };
 
   return (
-    <main>
-      <h1>Organization onboarding</h1>
+    <AuthLayout
+      width="lg"
+      title="Organization onboarding"
+      description="Choose an existing organization to continue, or create a new one for your team."
+      footer={
+        <nav
+          aria-label="Onboarding links"
+          className="flex flex-wrap items-center justify-between gap-3"
+        >
+          <Link to="/invitations/accept">Accept an invitation</Link>
+          <Link to="/account">Account settings</Link>
+        </nav>
+      }
+    >
       <OrganizationOnboarding onSelected={handleSelected} />
-      <nav aria-label="Onboarding links">
-        <Link to="/invitations/accept">Accept an invitation</Link>
-        <Link to="/account">Account settings</Link>
-      </nav>
-    </main>
+    </AuthLayout>
   );
 }

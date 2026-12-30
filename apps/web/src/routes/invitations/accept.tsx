@@ -4,6 +4,7 @@ import {
   AcceptInvitationForm,
   requireAuthenticated,
 } from '@auth/index.js';
+import { AuthLayout } from '@shared/ui/templates/AuthLayout.js';
 
 const acceptInvitationSearchSchema = z.object({
   token: z.string().optional(),
@@ -21,16 +22,16 @@ function AcceptInvitationPage() {
   const search = Route.useSearch();
 
   return (
-    <main>
-      <h1>Accept organization invitation</h1>
-      <p>
-        Enter the invitation token you received. The invitation email must
-        match your signed-in account.
-      </p>
+    <AuthLayout
+      title="Accept organization invitation"
+      description="Enter the invitation token you received. The invitation email must match your signed-in account."
+      footer={
+        <p>
+          <Link to="/onboarding">Go to organization onboarding</Link>
+        </p>
+      }
+    >
       <AcceptInvitationForm initialToken={search.token ?? ''} />
-      <p>
-        <Link to="/onboarding">Go to organization onboarding</Link>
-      </p>
-    </main>
+    </AuthLayout>
   );
 }

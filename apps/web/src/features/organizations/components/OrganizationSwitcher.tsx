@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSelector } from 'react-redux';
+import { Building2 } from 'lucide-react';
 import { selectActiveOrgId, type SessionState } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import {
   organizationsQueryOptions,
   useSwitchOrganizationMutation,
@@ -35,10 +37,15 @@ export function OrganizationSwitcher() {
     (organizationsQuery.isPending ? 'Loading...' : 'Unknown organization');
 
   return (
-    <section aria-label="Active organization">
-      <p>
-        Active organization:{' '}
-        <strong>{activeOrganizationLabel}</strong>
+    <section aria-label="Active organization" className="space-y-2.5">
+      <p className="flex items-start gap-2 text-xs font-medium text-slate-500">
+        <Building2 aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+        <span>
+          Active organization:{' '}
+          <strong className="block text-sm font-semibold text-slate-900">
+            {activeOrganizationLabel}
+          </strong>
+        </span>
       </p>
 
       {organizationsQuery.isError && (
@@ -47,6 +54,7 @@ export function OrganizationSwitcher() {
 
       {organizations.length > 0 && (
         <form
+          className="flex items-end gap-2 space-y-0"
           onSubmit={(event) => {
             event.preventDefault();
             if (!canSwitch) return;
@@ -56,26 +64,30 @@ export function OrganizationSwitcher() {
             );
           }}
         >
-          <label htmlFor="organization-switcher">Switch organization</label>
-          <select
-            id="organization-switcher"
-            name="organizationId"
-            value={selectedOrgId}
-            disabled={switchMutation.isPending}
-            onChange={(event) => {
-              setRequestedOrgId(event.target.value);
-              switchMutation.reset();
-            }}
-          >
-            {organizations.map((organization) => (
-              <option key={organization.id} value={organization.id}>
-                {organization.name}
-              </option>
-            ))}
-          </select>
-          <button type="submit" disabled={!canSwitch}>
+          <div className="min-w-0 flex-1">
+            <label htmlFor="organization-switcher" className="sr-only">
+              Switch organization
+            </label>
+            <select
+              id="organization-switcher"
+              name="organizationId"
+              value={selectedOrgId}
+              disabled={switchMutation.isPending}
+              onChange={(event) => {
+                setRequestedOrgId(event.target.value);
+                switchMutation.reset();
+              }}
+            >
+              {organizations.map((organization) => (
+                <option key={organization.id} value={organization.id}>
+                  {organization.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Button type="submit" variant="secondary" size="sm" disabled={!canSwitch}>
             {switchMutation.isPending ? 'Switching...' : 'Switch'}
-          </button>
+          </Button>
         </form>
       )}
 

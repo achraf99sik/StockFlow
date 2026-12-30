@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useHasPermission } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import {
   categoriesQueryOptions,
   useArchiveCategoryMutation,
@@ -33,7 +35,10 @@ export function CatalogCategories() {
     <>
       {hasWrite && (
         <section>
-          <h2>New category</h2>
+          <header className="space-y-1">
+            <h2>New category</h2>
+            <p>Group products to make catalog browsing and reporting easier.</p>
+          </header>
           <CategoryForm
             key={createFormVersion}
             idPrefix="create-category"
@@ -58,9 +63,14 @@ export function CatalogCategories() {
       )}
 
       <section>
-        <h2>Categories</h2>
+        <header className="space-y-1">
+          <h2>Categories</h2>
+          <p>All active product categories in the current organization.</p>
+        </header>
         {feedback && <p role="status">{feedback}</p>}
-        {categoriesQuery.isPending && <p>Loading categories...</p>}
+        {categoriesQuery.isPending && (
+          <p className="text-slate-500">Loading categories...</p>
+        )}
         {categoriesQuery.isError && (
           <p role="alert">
             {formatApiError(
@@ -70,51 +80,66 @@ export function CatalogCategories() {
           </p>
         )}
         {categoriesQuery.data && categoriesQuery.data.length === 0 && (
-          <p>No categories yet.</p>
+          <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+            No categories yet.
+          </p>
         )}
         {categoriesQuery.data && categoriesQuery.data.length > 0 && (
-          <ul>
+          <ul className="grid gap-4 md:grid-cols-2">
             {categoriesQuery.data.map((category) => (
-              <li key={category.id}>
-                <h3>{category.name}</h3>
-                <p>{category.description || 'No description.'}</p>
-                {hasWrite && (
-                  <div>
-                    <button
-                      type="button"
-                      aria-label={`Edit ${category.name}`}
-                      onClick={() => {
-                        updateMutation.reset();
-                        setEditingId(category.id);
-                      }}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Archive ${category.name}`}
-                      disabled={archiveMutation.isPending}
-                      onClick={() => {
-                        setFeedback(null);
-                        archiveMutation.mutate(
-                          { categoryId: category.id },
-                          {
-                            onSuccess: () => {
-                              if (editingId === category.id) {
-                                setEditingId(null);
-                              }
-                              setFeedback(
-                                `Category "${category.name}" archived.`,
-                              );
-                            },
-                          },
-                        );
-                      }}
-                    >
-                      Archive
-                    </button>
+              <li
+                key={category.id}
+                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <h3>{category.name}</h3>
+                    <p>{category.description || 'No description.'}</p>
                   </div>
-                )}
+                  {hasWrite && (
+                    <div className="flex shrink-0 items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        aria-label={`Edit ${category.name}`}
+                        onClick={() => {
+                          updateMutation.reset();
+                          setEditingId(category.id);
+                        }}
+                      >
+                        <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
+                        Edit
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="sm"
+                        aria-label={`Archive ${category.name}`}
+                        disabled={archiveMutation.isPending}
+                        onClick={() => {
+                          setFeedback(null);
+                          archiveMutation.mutate(
+                            { categoryId: category.id },
+                            {
+                              onSuccess: () => {
+                                if (editingId === category.id) {
+                                  setEditingId(null);
+                                }
+                                setFeedback(
+                                  `Category "${category.name}" archived.`,
+                                );
+                              },
+                            },
+                          );
+                        }}
+                      >
+                        <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                        Archive
+                      </Button>
+                    </div>
+                  )}
+                </div>
                 {hasWrite && editingId === category.id && (
                   <CategoryForm
                     idPrefix={`edit-category-${category.id}`}

@@ -5,6 +5,7 @@ import {
   countsSearchSchema,
   type CountsSearch,
 } from '@counting/index.js';
+import { PageHeader } from '@shared/ui/PageHeader.js';
 
 export const Route = createFileRoute('/__app/counts')({
   validateSearch: countsSearchSchema,
@@ -24,8 +25,10 @@ function CountsPage() {
 
   return (
     <main>
-      <h1>Counts</h1>
-      <p>Run inventory counts, review differences, and approve adjustments.</p>
+      <PageHeader
+        title="Counts"
+        description="Run inventory counts, review differences, and approve adjustments."
+      />
       <CountingManager
         search={search}
         onSearchChange={handleSearchChange}

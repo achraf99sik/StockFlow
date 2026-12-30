@@ -5,6 +5,7 @@ import {
   redirectIfAuthenticated,
   type LoginResult,
 } from '@auth/index.js';
+import { AuthLayout } from '@shared/ui/templates/AuthLayout.js';
 
 const loginSearchSchema = z.object({
   redirect: z.string().optional(),
@@ -46,12 +47,19 @@ function LoginPage() {
   };
 
   return (
-    <main>
-      <h1>Sign in to StockFlow</h1>
+    <AuthLayout
+      title="Sign in to StockFlow"
+      description="Use your work account to manage inventory, stock movements, and reports."
+      footer={
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link to="/forgot-password">Forgot password?</Link>
+          <span>
+            New to StockFlow? <Link to="/register">Create an account</Link>
+          </span>
+        </div>
+      }
+    >
       <LoginForm onSuccess={handleSuccess} />
-      <p>
-        <Link to="/forgot-password">Forgot password?</Link>
-      </p>
-    </main>
+    </AuthLayout>
   );
 }

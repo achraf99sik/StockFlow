@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet } from '@tanstack/react-router';
 import { requirePermission, useHasPermission } from '@auth/index.js';
+import { PageHeader } from '@shared/ui/PageHeader.js';
 
 export const Route = createFileRoute('/__app/stock')({
   beforeLoad: ({ context }) => {
@@ -8,68 +9,69 @@ export const Route = createFileRoute('/__app/stock')({
   component: StockLayout,
 });
 
+const tabClass =
+  'inline-flex items-center whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 data-[status=active]:bg-teal-600 data-[status=active]:text-white data-[status=active]:shadow-sm';
+
 function StockLayout() {
   const hasWrite = useHasPermission('inventory.write');
 
   return (
     <main>
-      <h1>Stock</h1>
-      <nav aria-label="Stock sections">
-        <ul>
-          <li>
+      <PageHeader
+        title="Stock"
+        description="Monitor balances, review movement history, and record stock movements."
+      />
+      <nav
+        aria-label="Stock sections"
+        className="-mx-1 flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm"
+      >
+        <Link
+          to="/stock"
+          activeOptions={{ exact: true }}
+          activeProps={{ 'aria-current': 'page' }}
+          className={tabClass}
+        >
+          Balances
+        </Link>
+        <Link
+          to="/stock/movements"
+          activeProps={{ 'aria-current': 'page' }}
+          className={tabClass}
+        >
+          Movement history
+        </Link>
+        {hasWrite && (
+          <>
             <Link
-              to="/stock"
-              activeOptions={{ exact: true }}
+              to="/stock/receipts"
               activeProps={{ 'aria-current': 'page' }}
+              className={tabClass}
             >
-              Balances
+              Record receipt
             </Link>
-          </li>
-          <li>
             <Link
-              to="/stock/movements"
+              to="/stock/issues"
               activeProps={{ 'aria-current': 'page' }}
+              className={tabClass}
             >
-              Movement history
+              Record issue
             </Link>
-          </li>
-          {hasWrite && (
-            <>
-              <li>
-                <Link
-                  to="/stock/receipts"
-                  activeProps={{ 'aria-current': 'page' }}
-                >
-                  Record receipt
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/stock/issues"
-                  activeProps={{ 'aria-current': 'page' }}
-                >
-                  Record issue
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/stock/transfers"
-                  activeProps={{ 'aria-current': 'page' }}
-                >
-                  Transfer stock
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/stock/adjustments"
-                  activeProps={{ 'aria-current': 'page' }}
-                >
-                  Adjust stock
-                </Link>
-              </li>
-            </>
-          )}
-        </ul>
+            <Link
+              to="/stock/transfers"
+              activeProps={{ 'aria-current': 'page' }}
+              className={tabClass}
+            >
+              Transfer stock
+            </Link>
+            <Link
+              to="/stock/adjustments"
+              activeProps={{ 'aria-current': 'page' }}
+              className={tabClass}
+            >
+              Adjust stock
+            </Link>
+          </>
+        )}
       </nav>
       <Outlet />
     </main>

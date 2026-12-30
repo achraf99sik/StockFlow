@@ -1,3 +1,5 @@
+import { Button } from './Button.js';
+
 export interface FilterInputProps {
   id: string;
   name: string;
@@ -16,7 +18,7 @@ export function FilterInput({
   type = 'text',
 }: FilterInputProps) {
   return (
-    <div>
+    <div className="space-y-1.5">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
@@ -54,7 +56,7 @@ export function FilterSelect({
   options,
 }: FilterSelectProps) {
   return (
-    <div>
+    <div className="space-y-1.5">
       <label htmlFor={id}>{label}</label>
       <select
         id={id}
@@ -87,13 +89,15 @@ export function FilterActions({
   clearLabel = 'Clear filters',
 }: FilterActionsProps) {
   return (
-    <>
-      <button type="submit">{submitLabel}</button>
+    <div className="flex flex-none items-center gap-2 self-end">
+      <Button type="submit" variant="primary">
+        {submitLabel}
+      </Button>
       {hasFilters && (
-        <button type="button" onClick={onClear}>
+        <Button type="button" variant="ghost" onClick={onClear}>
           {clearLabel}
-        </button>
+        </Button>
       )}
-    </>
+    </div>
   );
 }

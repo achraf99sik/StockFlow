@@ -59,7 +59,7 @@ export function CountingManager({
       ) : (
         <section>
           <h2>Start inventory count</h2>
-          <p>
+          <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-5 text-slate-600">
             You do not have permission to start or record inventory counts.
           </p>
         </section>

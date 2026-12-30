@@ -12,6 +12,9 @@ import type {
 } from '@catalog/api/catalog.queries.js';
 import type { InventoryStockBalance } from '@inventory/api/inventory.queries.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { Badge } from '@shared/ui/Badge.js';
+import { Button } from '@shared/ui/Button.js';
+import { DataTable } from '@shared/ui/DataTable.js';
 import {
   localCachedDataQueryOptions,
   useRefreshCachedDataMutation,
@@ -85,7 +88,22 @@ export function CachedDataPanel({
         cachedProductColumnHelper.display({
           id: 'status',
           header: 'Status',
-          cell: ({ row }) => activeLabel(row.original),
+          cell: ({ row }) => {
+            const label = activeLabel(row.original);
+            return (
+              <Badge
+                tone={
+                  label === 'Active'
+                    ? 'success'
+                    : label === 'Inactive'
+                      ? 'warning'
+                      : 'neutral'
+                }
+              >
+                {label}
+              </Badge>
+            );
+          },
         }),
       ]),
     [],
@@ -112,7 +130,22 @@ export function CachedDataPanel({
         cachedWarehouseColumnHelper.display({
           id: 'status',
           header: 'Status',
-          cell: ({ row }) => activeLabel(row.original),
+          cell: ({ row }) => {
+            const label = activeLabel(row.original);
+            return (
+              <Badge
+                tone={
+                  label === 'Active'
+                    ? 'success'
+                    : label === 'Inactive'
+                      ? 'warning'
+                      : 'neutral'
+                }
+              >
+                {label}
+              </Badge>
+            );
+          },
         }),
       ]),
     [],
@@ -141,10 +174,12 @@ export function CachedDataPanel({
         cachedBalanceColumnHelper.display({
           id: 'quantity',
           header: 'Quantity',
-          cell: ({ row }) =>
-            `${row.original.quantity} ${productUnitLabel(
-              row.original.productUnit,
-            )}`,
+          cell: ({ row }) => (
+            <span className="tabular-nums">
+              {row.original.quantity}{' '}
+              {productUnitLabel(row.original.productUnit)}
+            </span>
+          ),
         }),
         cachedBalanceColumnHelper.display({
           id: 'updatedAt',
@@ -171,51 +206,78 @@ export function CachedDataPanel({
 
   return (
     <section>
-      <h2>Cached reference data</h2>
-      <p>
-        Products, warehouses, and stock balances saved in IndexedDB remain
-        available for offline operation.
-      </p>
-      <dl>
-        <dt>Last cached</dt>
-        <dd>
-          {cachedData ? (
-            <time dateTime={cachedData.cachedAt}>
-              {formatSyncDateTime(cachedData.cachedAt)}
-            </time>
-          ) : (
-            'Never'
-          )}
-        </dd>
-        <dt>Products</dt>
-        <dd>{products.length}</dd>
-        <dt>Warehouses</dt>
-        <dd>{warehouses.length}</dd>
-        <dt>Stock balances</dt>
-        <dd>{stockBalances.length}</dd>
+      <header className="space-y-1">
+        <h2>Cached reference data</h2>
+        <p>
+          Products, warehouses, and stock balances saved in IndexedDB remain
+          available for offline operation.
+        </p>
+      </header>
+      <dl className="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-4">
+        <div>
+          <dt className="text-xs font-medium text-slate-500">Last cached</dt>
+          <dd className="mt-0.5 font-medium">
+            {cachedData ? (
+              <time dateTime={cachedData.cachedAt}>
+                {formatSyncDateTime(cachedData.cachedAt)}
+              </time>
+            ) : (
+              'Never'
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-slate-500">Products</dt>
+          <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+            {products.length}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-slate-500">Warehouses</dt>
+          <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+            {warehouses.length}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-slate-500">
+            Stock balances
+          </dt>
+          <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+            {stockBalances.length}
+          </dd>
+        </div>
       </dl>
 
-      <button
-        type="button"
-        disabled={!online || refreshMutation.isPending}
-        onClick={() => {
-          setFeedback(null);
-          refreshMutation.mutate(undefined, {
-            onSuccess: () => {
-              setFeedback('Cached reference data refreshed.');
-            },
-          });
-        }}
-      >
-        {refreshMutation.isPending
-          ? 'Refreshing cache...'
-          : 'Refresh cached data'}
-      </button>
-      {!online && <p>Connect to the network to refresh cached data.</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          type="button"
+          variant="primary"
+          disabled={!online || refreshMutation.isPending}
+          onClick={() => {
+            setFeedback(null);
+            refreshMutation.mutate(undefined, {
+              onSuccess: () => {
+                setFeedback('Cached reference data refreshed.');
+              },
+            });
+          }}
+        >
+          {refreshMutation.isPending
+            ? 'Refreshing cache...'
+            : 'Refresh cached data'}
+        </Button>
+        {!online && (
+          <p className="text-sm text-amber-700">
+            Connect to the network to refresh cached data.
+          </p>
+        )}
+      </div>
       {feedback && <p role="status">{feedback}</p>}
       {refreshError && <p role="alert">{refreshError}</p>}
 
-      {cachedDataQuery.isPending && <p>Loading cached reference data...</p>}
+      {cachedDataQuery.isPending && (
+        <p className="text-slate-500">Loading cached reference data...</p>
+      )}
       {cachedDataQuery.isError && (
         <p role="alert">
           {formatApiError(
@@ -225,7 +287,7 @@ export function CachedDataPanel({
         </p>
       )}
       {cachedDataQuery.isSuccess && !cachedData && (
-        <p>
+        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-slate-600">
           No cached reference data stored yet. Refresh cached data while online
           to make products and warehouses available offline.
         </p>
@@ -233,101 +295,38 @@ export function CachedDataPanel({
 
       {cachedData && (
         <>
-          <h3>Cached products</h3>
-          {products.length === 0 ? (
-            <p>No cached products.</p>
-          ) : (
-            <table>
-              <thead>
-                {productTable.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th key={header.id} scope="col">
-                        {header.isPlaceholder ? null : (
-                          <productTable.FlexRender header={header} />
-                        )}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody>
-                {productTable.getRowModel().rows.map((row) => (
-                  <tr key={row.id}>
-                    {row.getAllCells().map((cell) => (
-                      <td key={cell.id}>
-                        <productTable.FlexRender cell={cell} />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+          <div className="space-y-2">
+            <h3>Cached products</h3>
+            {products.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+                No cached products.
+              </p>
+            ) : (
+              <DataTable table={productTable} />
+            )}
+          </div>
 
-          <h3>Cached warehouses</h3>
-          {warehouses.length === 0 ? (
-            <p>No cached warehouses.</p>
-          ) : (
-            <table>
-              <thead>
-                {warehouseTable.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th key={header.id} scope="col">
-                        {header.isPlaceholder ? null : (
-                          <warehouseTable.FlexRender header={header} />
-                        )}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody>
-                {warehouseTable.getRowModel().rows.map((row) => (
-                  <tr key={row.id}>
-                    {row.getAllCells().map((cell) => (
-                      <td key={cell.id}>
-                        <warehouseTable.FlexRender cell={cell} />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+          <div className="space-y-2">
+            <h3>Cached warehouses</h3>
+            {warehouses.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+                No cached warehouses.
+              </p>
+            ) : (
+              <DataTable table={warehouseTable} />
+            )}
+          </div>
 
-          <h3>Cached stock balances</h3>
-          {stockBalances.length === 0 ? (
-            <p>No cached stock balances.</p>
-          ) : (
-            <table>
-              <thead>
-                {balanceTable.getHeaderGroups().map((headerGroup) => (
-                  <tr key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <th key={header.id} scope="col">
-                        {header.isPlaceholder ? null : (
-                          <balanceTable.FlexRender header={header} />
-                        )}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody>
-                {balanceTable.getRowModel().rows.map((row) => (
-                  <tr key={row.id}>
-                    {row.getAllCells().map((cell) => (
-                      <td key={cell.id}>
-                        <balanceTable.FlexRender cell={cell} />
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+          <div className="space-y-2">
+            <h3>Cached stock balances</h3>
+            {stockBalances.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+                No cached stock balances.
+              </p>
+            ) : (
+              <DataTable table={balanceTable} />
+            )}
+          </div>
         </>
       )}
     </section>

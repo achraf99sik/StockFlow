@@ -6,6 +6,8 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import { formatApiError } from '@shared/api/errors.js';
+import { Badge } from '@shared/ui/Badge.js';
+import { Button } from '@shared/ui/Button.js';
 import { DataTable } from '@shared/ui/DataTable.js';
 import {
   localChangesQueryOptions,
@@ -56,7 +58,22 @@ export function ChangeFeedPanel({
         changeColumnHelper.display({
           id: 'changeType',
           header: 'Change',
-          cell: ({ row }) => syncChangeTypeLabel(row.original.changeType),
+          cell: ({ row }) => {
+            const label = syncChangeTypeLabel(row.original.changeType);
+            return (
+              <Badge
+                tone={
+                  label === 'Delete'
+                    ? 'danger'
+                    : label === 'Upsert'
+                      ? 'success'
+                      : 'info'
+                }
+              >
+                {label}
+              </Badge>
+            );
+          },
         }),
         changeColumnHelper.display({
           id: 'entityType',
@@ -98,47 +115,72 @@ export function ChangeFeedPanel({
 
   return (
     <section>
-      <h2>Change feed</h2>
-      <p>
-        Pull incremental server changes after the last acknowledged sequence so
-        this device stays up to date.
-      </p>
-      <dl>
-        <dt>Last pulled sequence</dt>
-        <dd>{meta?.lastPulledSequence ?? '0'}</dd>
-        <dt>Recent changes stored</dt>
-        <dd>{changes.length}</dd>
+      <header className="space-y-1">
+        <h2>Change feed</h2>
+        <p>
+          Pull incremental server changes after the last acknowledged sequence
+          so this device stays up to date.
+        </p>
+      </header>
+      <dl className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2">
+        <div>
+          <dt className="text-xs font-medium text-slate-500">
+            Last pulled sequence
+          </dt>
+          <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+            {meta?.lastPulledSequence ?? '0'}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium text-slate-500">
+            Recent changes stored
+          </dt>
+          <dd className="mt-0.5 text-lg font-semibold tabular-nums">
+            {changes.length}
+          </dd>
+        </div>
       </dl>
 
-      <button
-        type="button"
-        disabled={!online || pullMutation.isPending || !meta}
-        onClick={() => {
-          setFeedback(null);
-          pullMutation.mutate(meta?.lastPulledSequence ?? null, {
-            onSuccess: (response) => {
-              const count = response.changes.length;
-              setFeedback(
-                `Pulled ${count} ${count === 1 ? 'change' : 'changes'}. Cursor is now ${response.nextSequence}.`,
-              );
-            },
-          });
-        }}
-      >
-        {pullMutation.isPending ? 'Pulling changes...' : 'Pull changes'}
-      </button>
-      {!online && <p>Connect to the network to pull server changes.</p>}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          type="button"
+          variant="primary"
+          disabled={!online || pullMutation.isPending || !meta}
+          onClick={() => {
+            setFeedback(null);
+            pullMutation.mutate(meta?.lastPulledSequence ?? null, {
+              onSuccess: (response) => {
+                const count = response.changes.length;
+                setFeedback(
+                  `Pulled ${count} ${count === 1 ? 'change' : 'changes'}. Cursor is now ${response.nextSequence}.`,
+                );
+              },
+            });
+          }}
+        >
+          {pullMutation.isPending ? 'Pulling changes...' : 'Pull changes'}
+        </Button>
+        {!online && (
+          <p className="text-sm text-amber-700">
+            Connect to the network to pull server changes.
+          </p>
+        )}
+      </div>
       {feedback && <p role="status">{feedback}</p>}
       {pullError && <p role="alert">{pullError}</p>}
 
-      {changesQuery.isPending && <p>Loading stored changes...</p>}
+      {changesQuery.isPending && (
+        <p className="text-slate-500">Loading stored changes...</p>
+      )}
       {changesQuery.isError && (
         <p role="alert">
           {formatApiError(changesQuery.error, 'Failed to load stored changes.')}
         </p>
       )}
       {changesQuery.isSuccess && changes.length === 0 && (
-        <p>No server changes have been pulled yet.</p>
+        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center text-slate-500">
+          No server changes have been pulled yet.
+        </p>
       )}
       {changesQuery.isSuccess && changes.length > 0 && (
         <DataTable table={table} />

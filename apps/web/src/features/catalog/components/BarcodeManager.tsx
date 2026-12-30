@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useHasPermission } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { formatDateTime } from '@shared/lib/format.js';
+import { Button } from '@shared/ui/Button.js';
 import { TextField } from '@shared/ui/FormFields.js';
 import {
   barcodesQueryOptions,
@@ -57,28 +58,45 @@ export function BarcodeManager({ productId }: BarcodeManagerProps) {
 
   return (
     <section>
-      <h2>Barcodes</h2>
+      <header className="space-y-1">
+        <h2>Barcodes</h2>
+        <p>Assign scannable barcodes to speed up product selection.</p>
+      </header>
 
-      {barcodesQuery.isPending && <p>Loading barcodes...</p>}
+      {barcodesQuery.isPending && (
+        <p className="text-slate-500">Loading barcodes...</p>
+      )}
       {barcodesQuery.isError && (
         <p role="alert">
           {formatApiError(barcodesQuery.error, 'Failed to load barcodes.')}
         </p>
       )}
       {barcodesQuery.data && barcodesQuery.data.length === 0 && (
-        <p>No barcodes recorded for this product.</p>
+        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+          No barcodes recorded for this product.
+        </p>
       )}
       {barcodesQuery.data && barcodesQuery.data.length > 0 && (
-        <ul>
+        <ul className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
           {barcodesQuery.data.map((barcode) => (
-            <li key={barcode.id}>
-              <code>{barcode.barcode}</code>{' '}
-              <time dateTime={barcode.createdAt}>
-                {formatDateTime(barcode.createdAt)}
-              </time>
+            <li
+              key={barcode.id}
+              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+            >
+              <div className="flex flex-wrap items-center gap-3">
+                <code>{barcode.barcode}</code>{' '}
+                <time
+                  dateTime={barcode.createdAt}
+                  className="text-xs text-slate-500"
+                >
+                  {formatDateTime(barcode.createdAt)}
+                </time>
+              </div>
               {hasWrite && (
-                <button
+                <Button
                   type="button"
+                  variant="danger"
+                  size="sm"
                   aria-label={`Delete barcode ${barcode.barcode}`}
                   disabled={deleteMutation.isPending}
                   onClick={() => {
@@ -94,7 +112,7 @@ export function BarcodeManager({ productId }: BarcodeManagerProps) {
                   }}
                 >
                   Delete barcode
-                </button>
+                </Button>
               )}
             </li>
           ))}
@@ -106,6 +124,7 @@ export function BarcodeManager({ productId }: BarcodeManagerProps) {
       {hasWrite && (
         <form
           noValidate
+          className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
           onSubmit={(event) => {
             event.preventDefault();
             void form.handleSubmit();
@@ -126,9 +145,9 @@ export function BarcodeManager({ productId }: BarcodeManagerProps) {
           {createError && <p role="alert">{createError}</p>}
           {feedback && <p role="status">{feedback}</p>}
 
-          <button type="submit" disabled={createMutation.isPending}>
+          <Button type="submit" variant="primary" disabled={createMutation.isPending}>
             {createMutation.isPending ? 'Adding...' : 'Add barcode'}
-          </button>
+          </Button>
         </form>
       )}
     </section>

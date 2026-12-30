@@ -9,6 +9,7 @@ import {
   type SessionState,
 } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import { FormTextField, SimpleForm } from '@shared/ui/FormLayout.js';
 import {
   organizationsQueryOptions,
@@ -66,44 +67,50 @@ function OrganizationSettingsForm({
       isPending={isPending}
       submitLabel="Save organization settings"
     >
-      <FormTextField
-        form={form}
-        id="organization-settings-name"
-        name="name"
-        label="Organization name"
-      />
-      <FormTextField
-        form={form}
-        id="organization-settings-timezone"
-        name="timezone"
-        label="Timezone"
-      />
-      <FormTextField
-        form={form}
-        id="organization-settings-currency"
-        name="defaultCurrency"
-        label="Default currency"
-        maxLength={3}
-        transform={(value) => value.toUpperCase()}
-      />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <FormTextField
+          form={form}
+          id="organization-settings-name"
+          name="name"
+          label="Organization name"
+        />
+        <FormTextField
+          form={form}
+          id="organization-settings-timezone"
+          name="timezone"
+          label="Timezone"
+        />
+        <FormTextField
+          form={form}
+          id="organization-settings-currency"
+          name="defaultCurrency"
+          label="Default currency"
+          maxLength={3}
+          transform={(value) => value.toUpperCase()}
+        />
 
-      <form.Field name="allowNegativeStock">
-        {(field) => (
-          <div>
-            <label htmlFor="organization-settings-negative-stock">
-              <input
-                id="organization-settings-negative-stock"
-                name="allowNegativeStock"
-                type="checkbox"
-                checked={field.state.value}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.checked)}
-              />
-              Allow negative stock
-            </label>
-          </div>
-        )}
-      </form.Field>
+        <div className="flex items-center sm:col-span-2">
+          <form.Field name="allowNegativeStock">
+            {(field) => (
+              <div>
+                <label htmlFor="organization-settings-negative-stock">
+                  <input
+                    id="organization-settings-negative-stock"
+                    name="allowNegativeStock"
+                    type="checkbox"
+                    checked={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(event) =>
+                      field.handleChange(event.target.checked)
+                    }
+                  />
+                  Allow negative stock
+                </label>
+              </div>
+            )}
+          </form.Field>
+        </div>
+      </div>
     </SimpleForm>
   );
 }
@@ -134,11 +141,15 @@ export function OrganizationSettings() {
 
   return (
     <section>
-      <h2>Organization profile</h2>
-      <p>Update the active organization profile and stock preferences.</p>
+      <header className="space-y-1">
+        <h2>Organization profile</h2>
+        <p>Update the active organization profile and stock preferences.</p>
+      </header>
 
       {feedback && <p role="status">{feedback}</p>}
-      {organizationsQuery.isPending && <p>Loading organization settings...</p>}
+      {organizationsQuery.isPending && (
+        <p className="text-slate-500">Loading organization settings...</p>
+      )}
       {organizationsQuery.isError && (
         <p role="alert">
           {formatApiError(
@@ -148,12 +159,14 @@ export function OrganizationSettings() {
         </p>
       )}
       {organizationsQuery.isSuccess && !organization && (
-        <p>Active organization not found.</p>
+        <p className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-slate-500">
+          Active organization not found.
+        </p>
       )}
 
       {organization && (
         <>
-          <p>
+          <p className="text-sm">
             Slug: <code>{organization.slug}</code>
           </p>
 
@@ -182,60 +195,67 @@ export function OrganizationSettings() {
                 }}
               />
 
-              <section>
-                <h3>Deactivate organization</h3>
-                <p>
-                  Deactivating prevents further use of this organization.
-                  Existing records are retained.
-                </p>
+              <section className="border-rose-200 bg-rose-50/60">
+                <div className="space-y-1">
+                  <h3>Deactivate organization</h3>
+                  <p>
+                    Deactivating prevents further use of this organization.
+                    Existing records are retained.
+                  </p>
+                </div>
                 {deactivateError && <p role="alert">{deactivateError}</p>}
                 {!confirmingDeactivation ? (
-                  <button
+                  <Button
                     type="button"
+                    variant="danger"
                     onClick={() => {
                       setFeedback(null);
                       setConfirmingDeactivation(true);
                     }}
                   >
                     Deactivate organization
-                  </button>
+                  </Button>
                 ) : (
-                  <div>
-                    <p>
+                  <div className="space-y-3 rounded-xl border border-rose-200 bg-white p-4">
+                    <p className="font-medium text-rose-800">
                       Are you sure you want to deactivate this organization?
                     </p>
-                    <button
-                      type="button"
-                      disabled={deactivateMutation.isPending}
-                      onClick={() => {
-                        deactivateMutation.mutate(organization.id, {
-                          onSuccess: () => {
-                            setConfirmingDeactivation(false);
-                            setFeedback(
-                              `Organization "${organization.name}" deactivated.`,
-                            );
-                          },
-                        });
-                      }}
-                    >
-                      {deactivateMutation.isPending
-                        ? 'Deactivating...'
-                        : 'Confirm deactivation'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={deactivateMutation.isPending}
-                      onClick={() => setConfirmingDeactivation(false)}
-                    >
-                      Cancel
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="danger"
+                        disabled={deactivateMutation.isPending}
+                        onClick={() => {
+                          deactivateMutation.mutate(organization.id, {
+                            onSuccess: () => {
+                              setConfirmingDeactivation(false);
+                              setFeedback(
+                                `Organization "${organization.name}" deactivated.`,
+                              );
+                            },
+                          });
+                        }}
+                      >
+                        {deactivateMutation.isPending
+                          ? 'Deactivating...'
+                          : 'Confirm deactivation'}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={deactivateMutation.isPending}
+                        onClick={() => setConfirmingDeactivation(false)}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
                   </div>
                 )}
               </section>
             </>
           ) : (
             <>
-              <dl>
+              <dl className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
                 <dt>Name</dt>
                 <dd>{organization.name}</dd>
                 <dt>Timezone</dt>
@@ -245,7 +265,7 @@ export function OrganizationSettings() {
                 <dt>Allow negative stock</dt>
                 <dd>{organization.allowNegativeStock ? 'Yes' : 'No'}</dd>
               </dl>
-              <p>
+              <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-slate-600">
                 Updating organization settings requires org.configure
                 permission.
               </p>

@@ -1,6 +1,7 @@
 import { useForm } from '@tanstack/react-form';
 import { formatApiError } from '@shared/api/errors.js';
 import { formatDateTime } from '@shared/lib/format.js';
+import { Button } from '@shared/ui/Button.js';
 import { TextAreaField } from '@shared/ui/FormFields.js';
 import {
   useReverseStockMovementMutation,
@@ -46,7 +47,7 @@ export function ReverseMovementForm({
   });
 
   return (
-    <section>
+    <section className="border-amber-200 bg-amber-50/70">
       <h3>Reverse movement</h3>
       <p>
         {movementTypeLabel(movement.type)} recorded{' '}
@@ -75,16 +76,23 @@ export function ReverseMovementForm({
 
         {serverError && <p role="alert">{serverError}</p>}
 
-        <button type="submit" disabled={reverseMutation.isPending}>
-          {reverseMutation.isPending ? 'Reversing...' : 'Confirm reversal'}
-        </button>
-        <button
-          type="button"
-          disabled={reverseMutation.isPending}
-          onClick={onCancel}
-        >
-          Cancel
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="submit"
+            variant="danger"
+            disabled={reverseMutation.isPending}
+          >
+            {reverseMutation.isPending ? 'Reversing...' : 'Confirm reversal'}
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={reverseMutation.isPending}
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+        </div>
       </form>
     </section>
   );

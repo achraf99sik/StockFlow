@@ -1,4 +1,5 @@
 import { useForm } from '@tanstack/react-form';
+import { Button } from '@shared/ui/Button.js';
 import {
   NumberField,
   SelectField,
@@ -76,6 +77,7 @@ export function ProductForm({
   return (
     <form
       noValidate
+      className="grid gap-5 sm:grid-cols-2"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -89,8 +91,11 @@ export function ProductForm({
             label="SKU"
             field={field}
           >
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
+              className="mt-2"
               onClick={() => {
                 const productName = form.getFieldValue('name');
                 field.handleChange(generateSku(productName));
@@ -98,7 +103,7 @@ export function ProductForm({
               }}
             >
               Generate SKU
-            </button>
+            </Button>
           </TextField>
         )}
       </form.Field>
@@ -114,16 +119,18 @@ export function ProductForm({
         )}
       </form.Field>
 
-      <form.Field name="description">
-        {(field) => (
-          <TextAreaField
-            id={`${idPrefix}-description`}
-            name="description"
-            label="Description"
-            field={field}
-          />
-        )}
-      </form.Field>
+      <div className="sm:col-span-2">
+        <form.Field name="description">
+          {(field) => (
+            <TextAreaField
+              id={`${idPrefix}-description`}
+              name="description"
+              label="Description"
+              field={field}
+            />
+          )}
+        </form.Field>
+      </div>
 
       <form.Field name="categoryId">
         {(field) => {
@@ -187,27 +194,37 @@ export function ProductForm({
         )}
       </form.Field>
 
-      <form.Field name="isActive">
-        {(field) => (
-          <div>
-            <input
-              id={`${idPrefix}-active`}
-              name="isActive"
-              type="checkbox"
-              checked={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.checked)}
-            />
-            <label htmlFor={`${idPrefix}-active`}>Active product</label>
-          </div>
-        )}
-      </form.Field>
+      <div className="flex items-center sm:col-span-2">
+        <form.Field name="isActive">
+          {(field) => (
+            <div className="flex items-center gap-2">
+              <input
+                id={`${idPrefix}-active`}
+                name="isActive"
+                type="checkbox"
+                checked={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.checked)}
+              />
+              <label htmlFor={`${idPrefix}-active`} className="mb-0">
+                Active product
+              </label>
+            </div>
+          )}
+        </form.Field>
+      </div>
 
-      {serverError && <p role="alert">{serverError}</p>}
+      {serverError && (
+        <p role="alert" className="sm:col-span-2">
+          {serverError}
+        </p>
+      )}
 
-      <button type="submit" disabled={isPending}>
-        {isPending ? pendingLabel : submitLabel}
-      </button>
+      <div className="sm:col-span-2">
+        <Button type="submit" variant="primary" disabled={isPending}>
+          {isPending ? pendingLabel : submitLabel}
+        </Button>
+      </div>
     </form>
   );
 }

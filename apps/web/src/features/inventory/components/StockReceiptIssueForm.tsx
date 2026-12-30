@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { formatApiError } from '@shared/api/errors.js';
+import { Button } from '@shared/ui/Button.js';
 import {
   NumberField,
   TextAreaField,
@@ -63,13 +64,22 @@ function SingleLocationMovementForm({
   return (
     <form
       noValidate
+      className="grid gap-5 sm:grid-cols-2"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
       }}
     >
-      {referenceLoading && <p>Loading products and warehouses...</p>}
-      {referenceError && <p role="alert">{referenceError}</p>}
+      {referenceLoading && (
+        <p className="text-slate-500 sm:col-span-2">
+          Loading products and warehouses...
+        </p>
+      )}
+      {referenceError && (
+        <p role="alert" className="sm:col-span-2">
+          {referenceError}
+        </p>
+      )}
 
       <form.Field name="productId">
         {(field) => (
@@ -139,11 +149,17 @@ function SingleLocationMovementForm({
         )}
       </form.Field>
 
-      {serverError && <p role="alert">{serverError}</p>}
+      {serverError && (
+        <p role="alert" className="sm:col-span-2">
+          {serverError}
+        </p>
+      )}
 
-      <button type="submit" disabled={isPending}>
-        {isPending ? pendingLabel : submitLabel}
-      </button>
+      <div className="sm:col-span-2">
+        <Button type="submit" variant="primary" disabled={isPending}>
+          {isPending ? pendingLabel : submitLabel}
+        </Button>
+      </div>
     </form>
   );
 }
@@ -168,8 +184,10 @@ function SingleLocationMovementSection({
 }: SingleLocationMovementSectionProps) {
   return (
     <section>
-      <h2>{title}</h2>
-      <p>{description}</p>
+      <header className="space-y-1">
+        <h2>{title}</h2>
+        <p>{description}</p>
+      </header>
       {feedback && <p role="status">{feedback}</p>}
       <SingleLocationMovementForm
         key={`${formProps.idPrefix}-${formVersion}`}

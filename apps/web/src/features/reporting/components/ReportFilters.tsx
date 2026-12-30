@@ -123,11 +123,13 @@ export function ReportFilters({ search, onSearchChange }: ReportFiltersProps) {
 
   return (
     <section>
-      <h2>Report filters</h2>
-      <p>
-        Filters apply to the dashboard, inventory report, and inventory CSV
-        export.
-      </p>
+      <header className="space-y-1">
+        <h2>Report filters</h2>
+        <p>
+          Filters apply to the dashboard, inventory report, and inventory CSV
+          export.
+        </p>
+      </header>
       <ReportFilterForm
         key={`${search.warehouseId ?? ''}|${search.from ?? ''}|${
           search.to ?? ''
