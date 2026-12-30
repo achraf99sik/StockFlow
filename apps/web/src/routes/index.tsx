@@ -100,6 +100,10 @@ const marqueeItems = [
   'Complete audit trail',
 ];
 
+// Each half of the marquee repeats the group enough times to always exceed the
+// widest viewport, so the -50% loop never exposes a blank gap on the right.
+const marqueeCopies = [0, 1, 2, 3];
+
 const stagePoints = [
   'Live balances by product and warehouse',
   'Counts, transfers, and adjustments in one trail',
@@ -240,7 +244,7 @@ function PublicHomePage() {
         marqueeTweenRef.current = gsap.fromTo(
           marqueeRef.current,
           { xPercent: 0 },
-          { xPercent: -50, duration: 34, ease: 'none', repeat: -1 },
+          { xPercent: -50, duration: 68, ease: 'none', repeat: -1 },
         );
       }
 
@@ -629,19 +633,23 @@ function PublicHomePage() {
           onMouseLeave={() => marqueeTweenRef.current?.timeScale(1)}
         >
           <div ref={marqueeRef} aria-hidden="true" className="flex w-max">
-            {[0, 1].map((group) => (
-              <div
-                key={group}
-                className="flex shrink-0 items-center gap-10 pr-10"
-              >
-                {marqueeItems.map((item) => (
-                  <span
-                    key={item}
-                    className="flex items-center gap-10 whitespace-nowrap font-display text-lg italic text-ink-800 sm:text-xl"
+            {[0, 1].map((half) => (
+              <div key={half} className="flex shrink-0">
+                {marqueeCopies.map((copy) => (
+                  <div
+                    key={copy}
+                    className="flex shrink-0 items-center gap-10 pr-10"
                   >
-                    {item}
-                    <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
-                  </span>
+                    {marqueeItems.map((item) => (
+                      <span
+                        key={item}
+                        className="flex items-center gap-10 whitespace-nowrap font-display text-lg italic text-ink-800 sm:text-xl"
+                      >
+                        {item}
+                        <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
+                      </span>
+                    ))}
+                  </div>
                 ))}
               </div>
             ))}
