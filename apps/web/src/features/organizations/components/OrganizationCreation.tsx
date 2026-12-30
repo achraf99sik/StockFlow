@@ -27,7 +27,7 @@ export function OrganizationCreation() {
             { organizationId: created.id },
             {
               onSuccess: () => {
-                void navigate({ to: '/home' });
+                void navigate({ to: '/dashboard' });
               },
             },
           );

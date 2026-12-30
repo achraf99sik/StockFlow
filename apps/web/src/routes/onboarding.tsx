@@ -32,7 +32,7 @@ function OnboardingPage() {
       void navigate({ href: target });
       return;
     }
-    void navigate({ to: '/home' });
+    void navigate({ to: '/dashboard' });
   };
 
   return (

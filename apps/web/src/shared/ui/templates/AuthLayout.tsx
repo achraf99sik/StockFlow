@@ -93,7 +93,7 @@ export function AuthLayout({
   return (
     <main
       ref={layoutRef}
-      className="grid min-h-screen w-full max-w-none grid-cols-1 content-stretch gap-0 bg-canvas px-0 py-0 sm:px-0 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:px-0 lg:py-0"
+      className="grid min-h-screen w-full max-w-none grid-cols-1 content-stretch gap-0 px-0 py-0 sm:px-0 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:px-0 lg:py-0"
     >
       <aside className="hero-surface relative hidden overflow-hidden px-10 py-12 text-white lg:flex lg:flex-col lg:justify-between xl:px-16 xl:py-16">
         <div
@@ -127,7 +127,7 @@ export function AuthLayout({
         </div>
 
         <div data-auth-story className="relative max-w-lg space-y-6">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[0.625rem] font-bold uppercase tracking-[0.2em] text-brand-200">
+          <span className="glass-pill inline-flex items-center gap-2 rounded-full px-3 py-1 text-[0.625rem] font-bold uppercase tracking-[0.2em] text-brand-200">
             <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
             Calm inventory operations
           </span>
@@ -144,7 +144,7 @@ export function AuthLayout({
             {promises.map(
               ({ icon: Icon, title: itemTitle, description: detail }) => (
                 <li key={itemTitle} className="flex items-start gap-3.5">
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/15 bg-white/10 text-brand-200">
+                  <span className="glass-pill grid h-9 w-9 shrink-0 place-items-center rounded-full text-brand-200">
                     <Icon aria-hidden="true" className="h-4 w-4" />
                   </span>
                   <span>
@@ -188,7 +188,7 @@ export function AuthLayout({
             </span>
           </div>
 
-          <section data-auth-card className="auth-card space-y-6">
+          <section data-auth-card className="glass auth-card space-y-6">
             <header className="space-y-2.5">
               <span className="eyebrow">Secure workspace access</span>
               <h1 className="text-[1.85rem] leading-tight sm:text-[2.1rem]">

@@ -43,7 +43,7 @@ function LoginPage() {
       return;
     }
 
-    void navigate({ to: '/home' });
+    void navigate({ to: '/dashboard' });
   };
 
   return (

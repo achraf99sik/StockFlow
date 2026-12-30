@@ -19,7 +19,7 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as _appCatalogRouteImport } from './routes/__app/catalog'
 import { Route as _appCountsRouteImport } from './routes/__app/counts'
-import { Route as _appHomeRouteImport } from './routes/__app/home'
+import { Route as _appDashboardRouteImport } from './routes/__app/dashboard'
 import { Route as _appOrganizationRouteImport } from './routes/__app/organization'
 import { Route as _appReportsRouteImport } from './routes/__app/reports'
 import { Route as _appStockRouteImport } from './routes/__app/stock'
@@ -87,9 +87,9 @@ const _appCountsRoute = _appCountsRouteImport.update({
   path: '/counts',
   getParentRoute: () => _appRoute,
 } as any)
-const _appHomeRoute = _appHomeRouteImport.update({
-  id: '/home',
-  path: '/home',
+const _appDashboardRoute = _appDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => _appRoute,
 } as any)
 const _appOrganizationRoute = _appOrganizationRouteImport.update({
@@ -190,7 +190,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/catalog': typeof _appCatalogRouteWithChildren
   '/counts': typeof _appCountsRoute
-  '/home': typeof _appHomeRoute
+  '/dashboard': typeof _appDashboardRoute
   '/organization': typeof _appOrganizationRoute
   '/reports': typeof _appReportsRoute
   '/stock': typeof _appStockRouteWithChildren
@@ -218,7 +218,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/counts': typeof _appCountsRoute
-  '/home': typeof _appHomeRoute
+  '/dashboard': typeof _appDashboardRoute
   '/organization': typeof _appOrganizationRoute
   '/reports': typeof _appReportsRoute
   '/sync': typeof _appSyncRoute
@@ -248,7 +248,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/__app/catalog': typeof _appCatalogRouteWithChildren
   '/__app/counts': typeof _appCountsRoute
-  '/__app/home': typeof _appHomeRoute
+  '/__app/dashboard': typeof _appDashboardRoute
   '/__app/organization': typeof _appOrganizationRoute
   '/__app/reports': typeof _appReportsRoute
   '/__app/stock': typeof _appStockRouteWithChildren
@@ -279,7 +279,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/catalog'
     | '/counts'
-    | '/home'
+    | '/dashboard'
     | '/organization'
     | '/reports'
     | '/stock'
@@ -307,7 +307,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/reset-password'
     | '/counts'
-    | '/home'
+    | '/dashboard'
     | '/organization'
     | '/reports'
     | '/sync'
@@ -336,7 +336,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/__app/catalog'
     | '/__app/counts'
-    | '/__app/home'
+    | '/__app/dashboard'
     | '/__app/organization'
     | '/__app/reports'
     | '/__app/stock'
@@ -440,11 +440,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof _appCountsRouteImport
       parentRoute: typeof _appRoute
     }
-    '/__app/home': {
-      id: '/__app/home'
-      path: '/home'
-      fullPath: '/home'
-      preLoaderRoute: typeof _appHomeRouteImport
+    '/__app/dashboard': {
+      id: '/__app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof _appDashboardRouteImport
       parentRoute: typeof _appRoute
     }
     '/__app/organization': {
@@ -625,7 +625,7 @@ const _appStockRouteWithChildren = _appStockRoute._addFileChildren(
 interface _appRouteChildren {
   _appCatalogRoute: typeof _appCatalogRouteWithChildren
   _appCountsRoute: typeof _appCountsRoute
-  _appHomeRoute: typeof _appHomeRoute
+  _appDashboardRoute: typeof _appDashboardRoute
   _appOrganizationRoute: typeof _appOrganizationRoute
   _appReportsRoute: typeof _appReportsRoute
   _appStockRoute: typeof _appStockRouteWithChildren
@@ -636,7 +636,7 @@ interface _appRouteChildren {
 const _appRouteChildren: _appRouteChildren = {
   _appCatalogRoute: _appCatalogRouteWithChildren,
   _appCountsRoute: _appCountsRoute,
-  _appHomeRoute: _appHomeRoute,
+  _appDashboardRoute: _appDashboardRoute,
   _appOrganizationRoute: _appOrganizationRoute,
   _appReportsRoute: _appReportsRoute,
   _appStockRoute: _appStockRouteWithChildren,

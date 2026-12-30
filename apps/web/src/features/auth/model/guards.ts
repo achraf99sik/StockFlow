@@ -34,7 +34,7 @@ export function requireActiveOrganization(
 
 export function redirectIfAuthenticated(
   session: SessionState,
-  targetTo: '/home' | '/onboarding' = '/home',
+  targetTo: '/dashboard' | '/onboarding' = '/dashboard',
 ): void {
   if (session.accessToken && session.status === 'authenticated') {
     throw redirect({
@@ -54,6 +54,6 @@ export function hasPermission(session: SessionState, permission: string): boolea
 
 export function requirePermission(session: SessionState, permission: string): void {
   if (!hasPermission(session, permission)) {
-    throw redirect({ to: '/home' });
+    throw redirect({ to: '/dashboard' });
   }
 }

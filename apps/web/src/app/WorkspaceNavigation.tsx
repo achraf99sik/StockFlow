@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useSelector } from 'react-redux';
-import { Building2, House } from 'lucide-react';
+import { Building2, Gauge } from 'lucide-react';
 import {
   selectActiveMembership,
   type SessionState,
@@ -9,7 +9,7 @@ import { visibleWorkspaceNavigation } from './navigation.js';
 import { WorkspaceIcon } from './WorkspaceIcon.js';
 
 const linkClass =
-  'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/75 no-underline transition duration-150 hover:bg-white/10 hover:text-white hover:no-underline data-[status=active]:bg-white data-[status=active]:text-brand-800 data-[status=active]:shadow-[0_16px_32px_-20px_rgb(0_0_0/0.7)]';
+  'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/75 no-underline transition duration-150 hover:bg-white/10 hover:text-white hover:no-underline data-[status=active]:bg-white/90 data-[status=active]:text-brand-800 data-[status=active]:shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_16px_32px_-20px_rgb(0_0_0/0.7)] data-[status=active]:backdrop-blur-xl';
 
 const iconWrapClass =
   'grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/10 text-white/80 transition group-data-[status=active]:bg-brand-700 group-data-[status=active]:text-white';
@@ -26,15 +26,15 @@ export function WorkspaceNavigation() {
       <ul className="mb-5 space-y-1">
         <li>
           <Link
-            to="/home"
+            to="/dashboard"
             activeOptions={{ exact: true }}
             activeProps={{ 'aria-current': 'page' }}
             className={linkClass}
           >
             <span className={iconWrapClass}>
-              <House aria-hidden="true" className="h-4 w-4" />
+              <Gauge aria-hidden="true" className="h-4 w-4" />
             </span>
-            Home
+            Dashboard
           </Link>
         </li>
       </ul>

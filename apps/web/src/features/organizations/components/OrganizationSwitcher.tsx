@@ -62,7 +62,7 @@ export function OrganizationSwitcher() {
 
       {organizations.length > 0 && (
         <form
-          className="flex items-end gap-2 space-y-0"
+          className="grid gap-2 space-y-0"
           onSubmit={(event) => {
             event.preventDefault();
             if (!canSwitch) return;
@@ -81,7 +81,7 @@ export function OrganizationSwitcher() {
               name="organizationId"
               value={selectedOrgId}
               disabled={switchMutation.isPending}
-              className="border-white/20 bg-white/95 py-2 text-xs text-ink-900"
+              className="truncate border-white/20 bg-white/95 py-1.5 text-xs text-ink-900"
               onChange={(event) => {
                 setRequestedOrgId(event.target.value);
                 switchMutation.reset();
@@ -96,9 +96,9 @@ export function OrganizationSwitcher() {
           </div>
           <Button
             type="submit"
-            variant="secondary"
+            variant="sidebar"
             size="sm"
-            className="shrink-0"
+            className="w-full"
             disabled={!canSwitch}
           >
             {switchMutation.isPending ? 'Switching...' : 'Switch'}

@@ -300,7 +300,7 @@ function PublicHomePage() {
   return (
     <div
       ref={pageRef}
-      className="relative min-h-screen overflow-x-clip bg-canvas"
+      className="relative min-h-screen overflow-x-clip"
     >
       <div
         ref={progressRef}
@@ -317,7 +317,7 @@ function PublicHomePage() {
 
       <header
         data-landing-nav
-        className="sticky top-0 z-40 border-b border-brand-100/70 bg-canvas/85 backdrop-blur-xl"
+        className="glass-bar sticky top-0 z-40 border-b border-white/70"
       >
         <nav
           aria-label="Main navigation"
@@ -628,7 +628,7 @@ function PublicHomePage() {
         </section>
 
         <div
-          className="relative mt-12 overflow-hidden border-y border-brand-100/80 bg-white py-4 sm:mt-16"
+          className="glass relative mt-12 overflow-hidden border-y border-white/70 py-4 sm:mt-16"
           onMouseEnter={() => marqueeTweenRef.current?.timeScale(0)}
           onMouseLeave={() => marqueeTweenRef.current?.timeScale(1)}
         >
@@ -775,7 +775,7 @@ function PublicHomePage() {
                       className="absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-brand-500 transition-transform duration-500 group-hover:scale-x-100"
                     />
                     <div className="flex items-start justify-between gap-3">
-                      <span className="grid h-11 w-11 place-items-center rounded-full border border-white/15 text-brand-300 transition duration-300 group-hover:border-brand-500 group-hover:bg-brand-500 group-hover:text-white">
+                      <span className="glass-pill grid h-11 w-11 place-items-center rounded-full text-brand-300 transition duration-300 group-hover:border-brand-500 group-hover:bg-brand-500 group-hover:text-white">
                         <Icon aria-hidden="true" className="h-5 w-5" />
                       </span>
                       <span className="font-display text-2xl font-medium text-white/20 transition group-hover:text-brand-300/70">
@@ -836,7 +836,7 @@ function PublicHomePage() {
               </div>
               {steps.map((step) => (
                 <article key={step.number} data-reveal className="relative">
-                  <span className="relative z-10 inline-grid h-14 w-14 place-items-center rounded-full border border-brand-200 bg-white font-display text-lg font-semibold text-brand-700 shadow-[0_14px_28px_-20px_rgb(0_0_0/0.35)]">
+                  <span className="glass relative z-10 inline-grid h-14 w-14 place-items-center rounded-full font-display text-lg font-semibold text-brand-700">
                     {step.number}
                   </span>
                   <h3 className="font-display mt-6 text-2xl font-semibold tracking-tight text-ink-950">

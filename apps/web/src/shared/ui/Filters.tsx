@@ -19,7 +19,7 @@ export function FilterInput({
   type = 'text',
 }: FilterInputProps) {
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-44 flex-1 basis-48">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
@@ -57,7 +57,7 @@ export function FilterSelect({
   options,
 }: FilterSelectProps) {
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-44 flex-1 basis-48">
       <label htmlFor={id}>{label}</label>
       <SelectControl
         id={id}
