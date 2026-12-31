@@ -103,6 +103,7 @@ export class ReportingAuditController {
       requireOrganizationContext(user),
       {
         memberId: dto.memberId,
+        memberName: dto.memberName,
         action: dto.action,
         entityType: dto.entityType,
         from: parseOptionalIsoDate(dto.from),

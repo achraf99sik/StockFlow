@@ -221,6 +221,25 @@ export class PrismaReportingAuditRepository implements ReportingAuditRepositoryP
       organizationId: filter.organizationId,
     };
     if (filter.memberId) where.memberId = filter.memberId;
+    if (filter.memberName) {
+      const terms = filter.memberName
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+      if (terms.length > 0) {
+        where.member = {
+          user: {
+            AND: terms.map((term) => ({
+              OR: [
+                { firstName: { contains: term, mode: 'insensitive' } },
+                { lastName: { contains: term, mode: 'insensitive' } },
+                { email: { contains: term, mode: 'insensitive' } },
+              ],
+            })),
+          },
+        };
+      }
+    }
     if (filter.action)
       where.action = { contains: filter.action, mode: 'insensitive' };
     if (filter.entityType) {

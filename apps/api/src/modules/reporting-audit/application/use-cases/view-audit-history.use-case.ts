@@ -13,6 +13,7 @@ import { validateReportingDateRange } from '@reporting-audit/application/service
 
 export interface ViewAuditHistoryInput {
   memberId?: string;
+  memberName?: string;
   action?: string;
   entityType?: string;
   from?: Date;
@@ -41,6 +42,7 @@ export class ViewAuditHistoryUseCase {
     return this.reportingRepository.listAuditHistory({
       organizationId: context.organizationId,
       memberId: input.memberId,
+      memberName: input.memberName,
       action: input.action,
       entityType: input.entityType,
       from: input.from,

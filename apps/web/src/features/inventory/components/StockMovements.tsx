@@ -260,10 +260,10 @@ export function StockMovements({
                 const warehouse = warehousesById.get(entry.warehouseId);
                 const productLabel = product
                   ? `${product.name} (${product.sku})`
-                  : `Product ${entry.productId}`;
+                  : 'Unknown product';
                 const warehouseLabel = warehouse
                   ? `${warehouse.name} (${warehouse.code})`
-                  : `Warehouse ${entry.warehouseId}`;
+                  : 'Unknown warehouse';
                 const unit = product
                   ? ` ${productUnitLabel(product.unit)}`
                   : '';
@@ -322,7 +322,9 @@ export function StockMovements({
                       type="button"
                       variant="secondary"
                       size="sm"
-                      aria-label={`Reverse movement ${movement.id}`}
+                      aria-label={`Reverse movement from ${formatDateTime(
+                        movement.occurredAt,
+                      )}`}
                       onClick={() => {
                         setFeedback(null);
                         setSelectedMovementId(movement.id);

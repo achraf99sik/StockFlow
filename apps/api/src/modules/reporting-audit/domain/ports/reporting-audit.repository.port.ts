@@ -77,6 +77,7 @@ export interface AuditLogRecord {
 export interface AuditHistoryFilter {
   organizationId: string;
   memberId?: string;
+  memberName?: string;
   action?: string;
   entityType?: string;
   from?: Date;

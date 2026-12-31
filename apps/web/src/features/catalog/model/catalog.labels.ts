@@ -9,7 +9,7 @@ export function productLabel(
   productId: string,
 ): string {
   const product = productsById.get(productId);
-  return product ? `${product.name} (${product.sku})` : `Product ${productId}`;
+  return product ? `${product.name} (${product.sku})` : 'Unknown product';
 }
 
 export function productUnit(
@@ -27,5 +27,5 @@ export function warehouseLabel(
   const warehouse = warehousesById.get(warehouseId);
   return warehouse
     ? `${warehouse.name} (${warehouse.code})`
-    : `Warehouse ${warehouseId}`;
+    : 'Unknown warehouse';
 }

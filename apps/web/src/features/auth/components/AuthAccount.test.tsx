@@ -26,7 +26,9 @@ const expiresAt = '2026-03-01T09:00:00.000Z';
 const firstSession: ActiveSession = {
   id: sessionId,
   organizationId,
+  organizationName: 'Alpha Supplies',
   deviceId: null,
+  deviceName: null,
   expiresAt,
   createdAt,
   lastUsedAt: '2026-02-01T10:00:00.000Z',
@@ -35,7 +37,9 @@ const firstSession: ActiveSession = {
 const secondSession: ActiveSession = {
   id: secondSessionId,
   organizationId: secondOrganizationId,
+  organizationName: 'Beta Supplies',
   deviceId,
+  deviceName: 'Warehouse tablet',
   expiresAt,
   createdAt,
   lastUsedAt: null,
@@ -144,7 +148,7 @@ describe('password recovery forms', () => {
 });
 
 describe('AcceptInvitationForm', () => {
-  it('accepts an invitation and shows the accepted membership identifiers', async () => {
+  it('accepts an invitation and shows the accepted organization and member names', async () => {
     const user = userEvent.setup();
     configureClient();
     let body: unknown;
@@ -152,7 +156,12 @@ describe('AcceptInvitationForm', () => {
     server.use(
       http.post(`${API_BASE}/auth/invitations/accept`, async ({ request }) => {
         body = await request.json();
-        return HttpResponse.json({ organizationId, memberId });
+        return HttpResponse.json({
+          organizationId,
+          organizationName: 'Alpha Supplies',
+          memberId,
+          memberName: 'Ada Lovelace',
+        });
       }),
     );
 
@@ -170,8 +179,10 @@ describe('AcceptInvitationForm', () => {
     expect(
       await screen.findByText('Invitation accepted.'),
     ).toBeInTheDocument();
-    expect(screen.getByText(organizationId)).toBeInTheDocument();
-    expect(screen.getByText(memberId)).toBeInTheDocument();
+    expect(screen.getByText('Alpha Supplies')).toBeInTheDocument();
+    expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
+    expect(screen.queryByText(organizationId)).not.toBeInTheDocument();
+    expect(screen.queryByText(memberId)).not.toBeInTheDocument();
     expect(body).toEqual({ token: 'invite-token' });
   });
 });
@@ -196,25 +207,30 @@ describe('AccountSessions', () => {
 
     renderWithQueryClient(<AccountSessions />);
 
-    expect(await screen.findByText(organizationId)).toBeInTheDocument();
-    expect(screen.getByText(secondOrganizationId)).toBeInTheDocument();
-    expect(screen.getByText(deviceId)).toBeInTheDocument();
+    expect(await screen.findByText('Alpha Supplies')).toBeInTheDocument();
+    expect(screen.getByText('Beta Supplies')).toBeInTheDocument();
+    expect(screen.getByText('Warehouse tablet')).toBeInTheDocument();
+    expect(screen.queryByText(organizationId)).not.toBeInTheDocument();
+    expect(screen.queryByText(secondOrganizationId)).not.toBeInTheDocument();
+    expect(screen.queryByText(deviceId)).not.toBeInTheDocument();
     expect(
       screen.getAllByText(new Date(createdAt).toLocaleString()),
     ).toHaveLength(2);
     expect(screen.getByText('Never')).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole('button', { name: `Revoke session ${sessionId}` }),
+      screen.getByRole('button', {
+        name: 'Revoke session for Alpha Supplies',
+      }),
     );
 
     await waitFor(() => {
-      expect(screen.queryByText(organizationId)).not.toBeInTheDocument();
+      expect(screen.queryByText('Alpha Supplies')).not.toBeInTheDocument();
     });
     expect(revokedSessionId).toBe(sessionId);
     expect(
       screen.getByText('Session revoked.'),
     ).toBeInTheDocument();
-    expect(screen.getByText(secondOrganizationId)).toBeInTheDocument();
+    expect(screen.getByText('Beta Supplies')).toBeInTheDocument();
   });
 });

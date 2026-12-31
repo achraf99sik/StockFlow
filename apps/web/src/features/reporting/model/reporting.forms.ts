@@ -1,3 +1,4 @@
+import { hideUuidValues } from '@shared/lib/format.js';
 import type { AuditLog } from '../api/reporting.queries.js';
 
 export function formatReportDateTime(value: string | null | undefined): string {
@@ -12,7 +13,7 @@ export function auditActorLabel(
 ): string {
   const name = log.memberName?.trim();
   if (name) return name;
-  if (log.memberId) return `Member ${log.memberId}`;
+  if (log.memberId) return 'Unknown member';
   return 'System';
 }
 
@@ -20,7 +21,7 @@ export function formatAuditPayload(
   payload: Record<string, unknown> | null,
 ): string {
   if (!payload) return 'No data recorded.';
-  return JSON.stringify(payload, null, 2);
+  return JSON.stringify(hideUuidValues(payload), null, 2);
 }
 
 export function reportStockStatusLabel(isLowStock: boolean): string {

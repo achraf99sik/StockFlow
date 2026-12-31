@@ -176,7 +176,7 @@ export function OfflineOperationsQueue({
                         type="button"
                         variant="secondary"
                         size="sm"
-                        aria-label={`Retry conflicted operation ${operation.operationId}`}
+                        aria-label="Retry conflicted operation"
                         disabled={!online || isResolving}
                         onClick={() =>
                           resolveConflict(operation.operationId, 'RETRY')
@@ -188,7 +188,7 @@ export function OfflineOperationsQueue({
                         type="button"
                         variant="danger"
                         size="sm"
-                        aria-label={`Reject conflicted operation ${operation.operationId}`}
+                        aria-label="Reject conflicted operation"
                         disabled={!online || isResolving}
                         onClick={() =>
                           resolveConflict(operation.operationId, 'REJECTED')

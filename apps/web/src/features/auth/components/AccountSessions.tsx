@@ -35,13 +35,12 @@ export function AccountSessions() {
         sessionColumnHelper.display({
           id: 'organization',
           header: 'Organization',
-          cell: ({ row }) => <code>{row.original.organizationId}</code>,
+          cell: ({ row }) => row.original.organizationName,
         }),
         sessionColumnHelper.display({
           id: 'device',
           header: 'Device',
-          cell: ({ row }) =>
-            row.original.deviceId ? <code>{row.original.deviceId}</code> : '—',
+          cell: ({ row }) => row.original.deviceName ?? '—',
         }),
         sessionColumnHelper.display({
           id: 'createdAt',
@@ -81,7 +80,13 @@ export function AccountSessions() {
               type="button"
               variant="danger"
               size="sm"
-              aria-label={`Revoke session ${row.original.id}`}
+              aria-label={`Revoke session for ${
+                row.original.organizationName
+              }${
+                row.original.deviceName
+                  ? ` on ${row.original.deviceName}`
+                  : ''
+              }`}
               disabled={revokeMutation.isPending}
               onClick={() => {
                 setFeedback(null);

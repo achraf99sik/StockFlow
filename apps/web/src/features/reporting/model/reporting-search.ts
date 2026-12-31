@@ -26,7 +26,7 @@ export const reportingSearchSchema = z.object({
   from: optionalDateTime,
   to: optionalDateTime,
   page: z.coerce.number().int().min(1).optional().catch(undefined),
-  auditMemberId: UUIDSchema.optional().catch(undefined),
+  auditMemberName: optionalTextFilter,
   auditAction: optionalTextFilter,
   auditEntityType: optionalTextFilter,
   auditFrom: optionalDateTime,
@@ -59,7 +59,7 @@ export function auditHistorySearchToQuery(
   search: ReportingSearch,
 ): AuditHistoryQuery {
   return {
-    memberId: search.auditMemberId,
+    memberName: search.auditMemberName,
     action: search.auditAction,
     entityType: search.auditEntityType,
     from: search.auditFrom,
@@ -75,7 +75,7 @@ export function hasReportFilters(search: ReportingSearch): boolean {
 
 export function hasAuditFilters(search: ReportingSearch): boolean {
   return Boolean(
-    search.auditMemberId ||
+    search.auditMemberName ||
       search.auditAction ||
       search.auditEntityType ||
       search.auditFrom ||
@@ -98,7 +98,7 @@ export function clearAuditFiltersSearch(
   search: ReportingSearch,
 ): ReportingSearch {
   const next: ReportingSearch = { ...search };
-  delete next.auditMemberId;
+  delete next.auditMemberName;
   delete next.auditAction;
   delete next.auditEntityType;
   delete next.auditFrom;

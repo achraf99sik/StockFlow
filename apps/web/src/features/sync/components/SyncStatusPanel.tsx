@@ -214,10 +214,6 @@ export function SyncStatusPanel({
         <dl className="rounded-xl border border-ink-200 bg-ink-50/70 p-4">
           <dt>Device</dt>
           <dd>{meta.deviceName}</dd>
-          <dt>Device ID</dt>
-          <dd>
-            <code>{meta.deviceId}</code>
-          </dd>
           <dt>Registration</dt>
           <dd>
             {meta.deviceRegistered

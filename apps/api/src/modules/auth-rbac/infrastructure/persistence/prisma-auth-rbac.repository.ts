@@ -4,6 +4,7 @@ import {
   type AuthUserRecord,
   type AuthUserWithPasswordRecord,
   type ActiveRefreshSessionRecord,
+  type AcceptedInvitationRecord,
   type CreateRefreshSessionInput,
   type CreateAuthUserInput,
   type InvitationRecord,
@@ -305,7 +306,7 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
   async listActiveRefreshSessions(
     userId: string,
   ): Promise<ActiveRefreshSessionRecord[]> {
-    return this.prisma.refreshSession.findMany({
+    const rows = await this.prisma.refreshSession.findMany({
       where: {
         userId,
         revokedAt: null,
@@ -315,13 +316,26 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
       select: {
         id: true,
         organizationId: true,
+        organization: { select: { name: true } },
         deviceId: true,
+        device: { select: { name: true } },
         expiresAt: true,
         createdAt: true,
         lastUsedAt: true,
       },
       orderBy: { createdAt: 'desc' },
     });
+
+    return rows.map((row) => ({
+      id: row.id,
+      organizationId: row.organizationId,
+      organizationName: row.organization.name,
+      deviceId: row.deviceId,
+      deviceName: row.device?.name ?? null,
+      expiresAt: row.expiresAt,
+      createdAt: row.createdAt,
+      lastUsedAt: row.lastUsedAt,
+    }));
   }
 
   async createPasswordResetToken(
@@ -394,7 +408,7 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
   async acceptInvitation(
     tokenHash: string,
     userId: string,
-  ): Promise<OrganizationMembershipRecord> {
+  ): Promise<AcceptedInvitationRecord> {
     return this.prisma.$transaction(async (tx) => {
       const invitation = await tx.invitation.findUnique({
         where: { tokenHash },
@@ -485,6 +499,8 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
           status: 'ACTIVE',
         },
         include: {
+          organization: { select: { name: true } },
+          user: { select: { firstName: true, lastName: true } },
           roles: {
             include: {
               role: {
@@ -502,7 +518,12 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
       if (!membership) {
         throw new AuthInvitationInvalidError();
       }
-      return mapMembership(membership);
+      return {
+        ...mapMembership(membership),
+        organizationName: membership.organization.name,
+        memberName:
+          `${membership.user.firstName} ${membership.user.lastName}`.trim(),
+      };
     });
   }
 

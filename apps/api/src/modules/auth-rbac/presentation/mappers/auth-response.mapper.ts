@@ -78,7 +78,9 @@ export function toActiveSessionDto(
   return {
     id: session.id,
     organizationId: session.organizationId,
+    organizationName: session.organizationName,
     deviceId: session.deviceId,
+    deviceName: session.deviceName,
     expiresAt: session.expiresAt.toISOString(),
     createdAt: session.createdAt.toISOString(),
     lastUsedAt: session.lastUsedAt?.toISOString() ?? null,

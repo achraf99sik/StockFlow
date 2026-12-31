@@ -32,14 +32,10 @@ export function AcceptInvitationForm({
       <section className="shadow-none">
         <p role="status">Invitation accepted.</p>
         <dl>
-          <dt>Organization ID</dt>
-          <dd>
-            <code>{acceptInvitation.data.organizationId}</code>
-          </dd>
-          <dt>Member ID</dt>
-          <dd>
-            <code>{acceptInvitation.data.memberId}</code>
-          </dd>
+          <dt>Organization</dt>
+          <dd>{acceptInvitation.data.organizationName}</dd>
+          <dt>Member</dt>
+          <dd>{acceptInvitation.data.memberName}</dd>
         </dl>
         <p>
           Return to organization onboarding to switch into the organization.

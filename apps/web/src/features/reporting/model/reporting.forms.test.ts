@@ -25,7 +25,7 @@ describe('reporting search helpers', () => {
       warehouseId: 'not-a-uuid',
       from: '2026-02-01T09:00:00.000Z',
       page: '2',
-      auditMemberId: memberId,
+      auditMemberName: ' Ada Lovelace ',
       auditAction: ' stock ',
       auditEntityType: ' STOCK_MOVEMENT ',
       auditTo: 'invalid-date',
@@ -37,7 +37,7 @@ describe('reporting search helpers', () => {
       from: '2026-02-01T09:00:00.000Z',
       to: undefined,
       page: 2,
-      auditMemberId: memberId,
+      auditMemberName: 'Ada Lovelace',
       auditAction: 'stock',
       auditEntityType: 'STOCK_MOVEMENT',
       auditFrom: undefined,
@@ -52,7 +52,7 @@ describe('reporting search helpers', () => {
       from: '2026-02-01T09:00:00.000Z',
       to: '2026-02-02T09:00:00.000Z',
       page: '2',
-      auditMemberId: memberId,
+      auditMemberName: 'Ada Lovelace',
       auditAction: 'stock',
       auditEntityType: 'STOCK_MOVEMENT',
       auditPage: '4',
@@ -71,7 +71,7 @@ describe('reporting search helpers', () => {
       limit: 20,
     });
     expect(auditHistorySearchToQuery(search)).toEqual({
-      memberId,
+      memberName: 'Ada Lovelace',
       action: 'stock',
       entityType: 'STOCK_MOVEMENT',
       from: undefined,
@@ -85,7 +85,7 @@ describe('reporting search helpers', () => {
     const search = reportingSearchSchema.parse({
       warehouseId,
       page: '2',
-      auditMemberId: memberId,
+      auditMemberName: 'Ada Lovelace',
       auditAction: 'stock',
       auditPage: '3',
     });
@@ -94,7 +94,7 @@ describe('reporting search helpers', () => {
     expect(hasAuditFilters(search)).toBe(true);
 
     expect(clearReportFiltersSearch(search)).toEqual({
-      auditMemberId: memberId,
+      auditMemberName: 'Ada Lovelace',
       auditAction: 'stock',
       auditPage: 3,
     });
@@ -122,7 +122,7 @@ describe('reporting formatting helpers', () => {
       auditActorLabel({ memberId, memberName: 'Ada Lovelace' }),
     ).toBe('Ada Lovelace');
     expect(auditActorLabel({ memberId, memberName: null })).toBe(
-      `Member ${memberId}`,
+      'Unknown member',
     );
     expect(auditActorLabel({ memberId: null, memberName: null })).toBe(
       'System',
@@ -131,6 +131,24 @@ describe('reporting formatting helpers', () => {
     expect(formatAuditPayload(null)).toBe('No data recorded.');
     expect(formatAuditPayload({ quantity: 5 })).toBe(
       JSON.stringify({ quantity: 5 }, null, 2),
+    );
+    expect(
+      formatAuditPayload({
+        movementId: memberId,
+        quantity: 5,
+        message: `Failed for ${memberId}`,
+        nested: { productId: memberId, name: 'Widget' },
+      }),
+    ).toBe(
+      JSON.stringify(
+        {
+          quantity: 5,
+          message: 'Failed for [hidden]',
+          nested: { name: 'Widget' },
+        },
+        null,
+        2,
+      ),
     );
     expect(reportStockStatusLabel(true)).toBe('Low stock');
     expect(reportStockStatusLabel(false)).toBe('Normal');

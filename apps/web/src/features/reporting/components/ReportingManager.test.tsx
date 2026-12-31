@@ -394,6 +394,9 @@ describe('ReportingManager', () => {
       within(auditSection).getByText('STOCK_MOVEMENT'),
     ).toBeInTheDocument();
     expect(
+      within(auditSection).queryByText(movementId),
+    ).not.toBeInTheDocument();
+    expect(
       within(auditSection).getByText(
         'Showing 1-20 of 25 audit entries.',
       ),
@@ -404,32 +407,22 @@ describe('ReportingManager', () => {
     );
     expect(within(auditSection).getByText('127.0.0.1')).toBeInTheDocument();
     expect(
-      within(auditSection).getByText(/"movementId": "0190f1b2/),
-    ).toBeInTheDocument();
+      within(auditSection).queryByText(/movementId|0190f1b2/),
+    ).not.toBeInTheDocument();
     expect(
       within(auditSection).getByText(/"source": "web"/),
     ).toBeInTheDocument();
 
-    await user.type(
-      within(auditSection).getByLabelText('Member ID'),
-      'not-a-uuid',
-    );
-    await user.click(
-      within(auditSection).getByRole('button', {
-        name: 'Apply audit filters',
-      }),
-    );
     expect(
-      await within(auditSection).findByText(
-        'Member ID must be a valid UUID.',
-      ),
-    ).toBeInTheDocument();
-    expect(auditUrls).toHaveLength(1);
+      within(auditSection).queryByText(/Request ID/),
+    ).not.toBeInTheDocument();
+    expect(
+      within(auditSection).queryByLabelText('Member ID'),
+    ).not.toBeInTheDocument();
 
-    await user.clear(within(auditSection).getByLabelText('Member ID'));
     await user.type(
-      within(auditSection).getByLabelText('Member ID'),
-      memberId,
+      within(auditSection).getByLabelText('Member name'),
+      ' Ada Lovelace ',
     );
     await user.type(
       within(auditSection).getByLabelText('Action'),
@@ -449,7 +442,7 @@ describe('ReportingManager', () => {
       expect(
         auditUrls.some(
           (url) =>
-            url.searchParams.get('memberId') === memberId &&
+            url.searchParams.get('memberName') === 'Ada Lovelace' &&
             url.searchParams.get('action') === 'stock' &&
             url.searchParams.get('entityType') === 'STOCK_MOVEMENT' &&
             url.searchParams.get('page') === '1',
@@ -464,7 +457,7 @@ describe('ReportingManager', () => {
       expect(
         auditUrls.some(
           (url) =>
-            url.searchParams.get('memberId') === memberId &&
+            url.searchParams.get('memberName') === 'Ada Lovelace' &&
             url.searchParams.get('action') === 'stock' &&
             url.searchParams.get('page') === '2',
         ),
@@ -484,7 +477,7 @@ describe('ReportingManager', () => {
       expect(
         auditUrls.some(
           (url) =>
-            !url.searchParams.has('memberId') &&
+            !url.searchParams.has('memberName') &&
             !url.searchParams.has('action') &&
             !url.searchParams.has('entityType') &&
             url.searchParams.get('page') === '1',

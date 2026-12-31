@@ -14,7 +14,7 @@ import type {
   CatalogProduct,
   CatalogWarehouse,
 } from '@catalog/api/catalog.queries.js';
-import { formatDateTime } from '@shared/lib/format.js';
+import { formatDateTime, hideUuidValues } from '@shared/lib/format.js';
 import {
   ADJUSTMENT_REASON_OPTIONS,
   datetimeLocalToIso,
@@ -428,9 +428,7 @@ export function describeOfflineMovementPayload(
   const product = productId ? productsById.get(productId) : undefined;
   const productLabel = product
     ? `${product.name} (${product.sku})`
-    : productId
-      ? `Product ${productId}`
-      : 'Unknown product';
+    : 'Unknown product';
   const quantity = numberField(payload, 'quantity');
   const unit = product ? productUnitLabel(product.unit) : '';
   const quantityLabel =
@@ -441,7 +439,7 @@ export function describeOfflineMovementPayload(
     const warehouse = warehousesById.get(warehouseId);
     return warehouse
       ? `${warehouse.name} (${warehouse.code})`
-      : `Warehouse ${warehouseId}`;
+      : 'Unknown warehouse';
   };
 
   let locationLabel: string;
@@ -492,7 +490,7 @@ export function describeSyncChange(change: SyncChange): string {
     }`;
   }
 
-  const serialized = JSON.stringify(payload);
+  const serialized = JSON.stringify(hideUuidValues(payload));
   return serialized.length > 80 ? `${serialized.slice(0, 77)}...` : serialized;
 }
 
@@ -500,5 +498,5 @@ export function formatChangePayload(
   payload: Record<string, unknown> | null,
 ): string {
   if (!payload) return 'No payload';
-  return JSON.stringify(payload, null, 2);
+  return JSON.stringify(hideUuidValues(payload), null, 2);
 }

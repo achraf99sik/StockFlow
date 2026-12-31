@@ -162,7 +162,9 @@ describe('AcceptInvitationUseCase validation', () => {
     const repository = {
       acceptInvitation: vi.fn(async () => ({
         organizationId: 'organization-id',
+        organizationName: 'Acme',
         memberId: 'member-id',
+        memberName: 'Ada Lovelace',
         roles: [],
         permissions: [],
       })),

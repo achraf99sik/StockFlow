@@ -431,7 +431,7 @@ describe('SyncManager', () => {
 
     await user.click(
       within(queueSection).getByRole('button', {
-        name: `Retry conflicted operation ${conflictOperation.operationId}`,
+        name: 'Retry conflicted operation',
       }),
     );
 

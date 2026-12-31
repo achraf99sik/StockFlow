@@ -148,14 +148,21 @@ export class AuthRbacController {
     @CurrentUser() user: JwtAuthUser,
     @ContractBody(AcceptInvitationRequestSchema)
     dto: AcceptInvitationRequest,
-  ): Promise<{ organizationId: string; memberId: string }> {
+  ): Promise<{
+    organizationId: string;
+    organizationName: string;
+    memberId: string;
+    memberName: string;
+  }> {
     const membership = await this.acceptInvitationUseCase.execute({
       token: dto.token,
       userId: user.userId,
     });
     return {
       organizationId: membership.organizationId,
+      organizationName: membership.organizationName,
       memberId: membership.memberId,
+      memberName: membership.memberName,
     };
   }
 

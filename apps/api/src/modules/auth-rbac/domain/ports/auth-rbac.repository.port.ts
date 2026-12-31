@@ -28,6 +28,11 @@ export interface OrganizationMembershipRecord {
   permissions: string[];
 }
 
+export interface AcceptedInvitationRecord extends OrganizationMembershipRecord {
+  organizationName: string;
+  memberName: string;
+}
+
 export interface MemberAuthorizationRecord extends OrganizationMembershipRecord {
   userId: string;
   status: 'ACTIVE' | 'INVITED' | 'SUSPENDED';
@@ -66,7 +71,9 @@ export interface RefreshSessionRecord {
 export interface ActiveRefreshSessionRecord {
   id: string;
   organizationId: string;
+  organizationName: string;
   deviceId: string | null;
+  deviceName: string | null;
   expiresAt: Date;
   createdAt: Date;
   lastUsedAt: Date | null;
@@ -138,7 +145,7 @@ export interface AuthRbacRepositoryPort {
   acceptInvitation(
     tokenHash: string,
     userId: string,
-  ): Promise<OrganizationMembershipRecord>;
+  ): Promise<AcceptedInvitationRecord>;
   getMemberAuthorization(
     organizationId: string,
     memberId: string,

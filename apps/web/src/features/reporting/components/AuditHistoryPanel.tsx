@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { UUIDSchema } from '@stockflow/contracts';
 import {
   createColumnHelper,
   tableFeatures,
@@ -51,8 +50,8 @@ function AuditFilterForm({
   hasFilters,
   onSearchChange,
 }: AuditFilterFormProps) {
-  const [draftMemberId, setDraftMemberId] = useState(
-    search.auditMemberId ?? '',
+  const [draftMemberName, setDraftMemberName] = useState(
+    search.auditMemberName ?? '',
   );
   const [draftAction, setDraftAction] = useState(search.auditAction ?? '');
   const [draftEntityType, setDraftEntityType] = useState(
@@ -69,11 +68,7 @@ function AuditFilterForm({
       role="search"
       onSubmit={(event) => {
         event.preventDefault();
-        const memberId = draftMemberId.trim();
-        if (memberId && !UUIDSchema.safeParse(memberId).success) {
-          setFilterError('Member ID must be a valid UUID.');
-          return;
-        }
+        const memberName = draftMemberName.trim();
         const action = draftAction.trim();
         const entityType = draftEntityType.trim();
         const from = datetimeLocalToIso(draftFrom);
@@ -86,7 +81,7 @@ function AuditFilterForm({
         const nextSearch = clearAuditFiltersSearch(search);
         onSearchChange({
           ...nextSearch,
-          ...(memberId ? { auditMemberId: memberId } : {}),
+          ...(memberName ? { auditMemberName: memberName } : {}),
           ...(action ? { auditAction: action } : {}),
           ...(entityType ? { auditEntityType: entityType } : {}),
           ...(from ? { auditFrom: from } : {}),
@@ -96,10 +91,10 @@ function AuditFilterForm({
     >
       <FilterInput
         id="audit-filter-member"
-        name="memberId"
-        label="Member ID"
-        value={draftMemberId}
-        onChange={setDraftMemberId}
+        name="memberName"
+        label="Member name"
+        value={draftMemberName}
+        onChange={setDraftMemberName}
       />
 
       <FilterInput
@@ -142,7 +137,7 @@ function AuditFilterForm({
         clearLabel="Clear audit filters"
         hasFilters={hasFilters}
         onClear={() => {
-          setDraftMemberId('');
+          setDraftMemberName('');
           setDraftAction('');
           setDraftEntityType('');
           setDraftFrom('');
@@ -201,17 +196,7 @@ export function AuditHistoryPanel({
         auditColumnHelper.display({
           id: 'entity',
           header: 'Entity',
-          cell: ({ row }) => (
-            <>
-              <code>{row.original.entityType}</code>
-              {row.original.entityId ? (
-                <>
-                  {' '}
-                  <code>{row.original.entityId}</code>
-                </>
-              ) : null}
-            </>
-          ),
+          cell: ({ row }) => <code>{row.original.entityType}</code>,
         }),
         auditColumnHelper.display({
           id: 'details',
@@ -222,8 +207,6 @@ export function AuditHistoryPanel({
               <details>
                 <summary>Inspect audit entry</summary>
                 <dl>
-                  <dt>Request ID</dt>
-                  <dd>{log.requestId ?? '—'}</dd>
                   <dt>IP address</dt>
                   <dd>{log.ipAddress ?? '—'}</dd>
                   <dt>User agent</dt>
@@ -268,7 +251,7 @@ export function AuditHistoryPanel({
         </p>
       </header>
       <AuditFilterForm
-        key={`${search.auditMemberId ?? ''}|${search.auditAction ?? ''}|${
+        key={`${search.auditMemberName ?? ''}|${search.auditAction ?? ''}|${
           search.auditEntityType ?? ''
         }|${search.auditFrom ?? ''}|${search.auditTo ?? ''}`}
         search={search}

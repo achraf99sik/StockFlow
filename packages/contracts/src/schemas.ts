@@ -395,7 +395,9 @@ export const RefreshResponseSchema = z.strictObject({
 export const ActiveSessionSchema = z.strictObject({
   id: UUIDSchema,
   organizationId: UUIDSchema,
+  organizationName: z.string(),
   deviceId: UUIDSchema.nullable(),
+  deviceName: z.string().nullable(),
   expiresAt: DateTimeSchema,
   createdAt: DateTimeSchema,
   lastUsedAt: DateTimeSchema.nullable(),
@@ -407,7 +409,9 @@ export const AcceptInvitationRequestSchema = requestBody({
 
 export const AcceptInvitationResponseSchema = z.strictObject({
   organizationId: UUIDSchema,
+  organizationName: z.string(),
   memberId: UUIDSchema,
+  memberName: z.string(),
 });
 
 export const AssignRoleRequestSchema = requestBody({ roleId: UUIDSchema });
@@ -1073,6 +1077,7 @@ export const ExportInventoryReportQuerySchema = withDateRange(
 export const ViewAuditHistoryQuerySchema = withDateRange(
   queryParams({
     memberId: optionalUuid,
+    memberName: optionalText('Member name', 120),
     action: optionalText('Action', 100),
     entityType: optionalText('Entity type', 100),
     from: optionalDateTime,

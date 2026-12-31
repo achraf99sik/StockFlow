@@ -163,7 +163,7 @@ describe('StockMovements', () => {
     expect(within(table).getByText(/\+5/)).toBeInTheDocument();
     expect(within(table).getByText('PO-1')).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: `Reverse movement ${movementId}` }),
+      screen.queryByRole('button', { name: /Reverse movement from/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -219,7 +219,7 @@ describe('StockMovements', () => {
 
     await user.click(
       await screen.findByRole('button', {
-        name: `Reverse movement ${movementId}`,
+        name: /Reverse movement from/,
       }),
     );
     expect(

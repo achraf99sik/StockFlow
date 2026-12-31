@@ -30,6 +30,7 @@ describe('Audit rejected synchronization', () => {
     expect(repository.listAuditHistory).toHaveBeenCalledWith({
       organizationId: 'organization-id',
       memberId: undefined,
+      memberName: undefined,
       action: 'sync.rejected',
       entityType: undefined,
       from: undefined,
