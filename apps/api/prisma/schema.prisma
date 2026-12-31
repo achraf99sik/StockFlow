@@ -86,7 +86,7 @@ enum ProductUnit {
 // ───────────────────── Tenancy & identity ─────────────────────
 
 model Organization {
-  id                 String    @id @default(uuid(7)) @db.Uuid
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name               String
   slug               String    @unique
   timezone           String    @default("Africa/Casablanca")
@@ -118,7 +118,7 @@ model Organization {
 }
 
 model User {
-  id              String    @id @default(uuid(7)) @db.Uuid
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email           String    @unique
   passwordHash    String
   firstName       String
@@ -135,7 +135,7 @@ model User {
 }
 
 model OrganizationMember {
-  id             String       @id @default(uuid(7)) @db.Uuid
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String       @db.Uuid
   userId         String       @db.Uuid
   status         MemberStatus @default(ACTIVE)
@@ -164,7 +164,7 @@ model OrganizationMember {
 }
 
 model Role {
-  id             String   @id @default(uuid(7)) @db.Uuid
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String   @db.Uuid
   name           String
   key            String
@@ -183,7 +183,7 @@ model Role {
 }
 
 model Permission {
-  id          String  @id @default(uuid(7)) @db.Uuid
+  id          String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   key         String  @unique
   description String?
 
@@ -215,7 +215,7 @@ model RolePermission {
 }
 
 model Invitation {
-  id                String    @id @default(uuid(7)) @db.Uuid
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId    String    @db.Uuid
   invitedByMemberId String    @db.Uuid
   roleId            String?   @db.Uuid
@@ -235,7 +235,7 @@ model Invitation {
 }
 
 model RefreshSession {
-  id             String    @id @default(uuid(7)) @db.Uuid
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String    @db.Uuid
   userId         String    @db.Uuid
   tokenHash      String    @unique
@@ -258,7 +258,7 @@ model RefreshSession {
 
 // Reset tokens belong to the (global) user, not to an organization.
 model PasswordResetToken {
-  id        String    @id @default(uuid(7)) @db.Uuid
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId    String    @db.Uuid
   tokenHash String    @unique
   expiresAt DateTime  @db.Timestamptz(3)
@@ -274,7 +274,7 @@ model PasswordResetToken {
 // ───────────────────────── Catalog ─────────────────────────
 
 model Warehouse {
-  id             String    @id @default(uuid(7)) @db.Uuid
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String    @db.Uuid
   code           String
   name           String
@@ -296,7 +296,7 @@ model Warehouse {
 }
 
 model Category {
-  id             String    @id @default(uuid(7)) @db.Uuid
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String    @db.Uuid
   name           String
   description    String?
@@ -313,7 +313,7 @@ model Category {
 }
 
 model Product {
-  id             String      @id @default(uuid(7)) @db.Uuid
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String      @db.Uuid
   categoryId     String?     @db.Uuid
   sku            String
@@ -344,7 +344,7 @@ model Product {
 }
 
 model ProductBarcode {
-  id             String   @id @default(uuid(7)) @db.Uuid
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String   @db.Uuid
   productId      String   @db.Uuid
   barcode        String
@@ -361,7 +361,7 @@ model ProductBarcode {
 
 // Projection of StockLedgerEntry. Never write to it outside the posting service.
 model StockBalance {
-  id             String   @id @default(uuid(7)) @db.Uuid
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String   @db.Uuid
   productId      String   @db.Uuid
   warehouseId    String   @db.Uuid
@@ -379,7 +379,7 @@ model StockBalance {
 
 // Movement header. Append-only (trigger in init-extras.sql).
 model StockMovement {
-  id                 String            @id @default(uuid(7)) @db.Uuid
+  id                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId     String            @db.Uuid
   createdByMemberId  String            @db.Uuid
   inventorySessionId String?           @db.Uuid
@@ -412,7 +412,7 @@ model StockMovement {
 // One signed delta on one warehouse. A transfer is two entries (-q, +q).
 // Append-only (trigger in init-extras.sql).
 model StockLedgerEntry {
-  id             String   @id @default(uuid(7)) @db.Uuid
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String   @db.Uuid
   movementId     String   @db.Uuid
   productId      String   @db.Uuid
@@ -435,7 +435,7 @@ model StockLedgerEntry {
 // ───────────────────────── Inventory counts ─────────────────────────
 
 model InventorySession {
-  id                  String          @id @default(uuid(7)) @db.Uuid
+  id                  String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId      String          @db.Uuid
   warehouseId         String          @db.Uuid
   createdByMemberId   String          @db.Uuid
@@ -465,7 +465,7 @@ model InventorySession {
 }
 
 model InventoryItem {
-  id               String   @id @default(uuid(7)) @db.Uuid
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId   String   @db.Uuid
   sessionId        String   @db.Uuid
   productId        String   @db.Uuid
@@ -484,7 +484,7 @@ model InventoryItem {
 }
 
 model InventoryCountAttempt {
-  id                String   @id @default(uuid(7)) @db.Uuid
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId    String   @db.Uuid
   inventoryItemId   String   @db.Uuid
   countedByMemberId String   @db.Uuid
@@ -505,7 +505,7 @@ model InventoryCountAttempt {
 // ───────────────────────── Offline sync ─────────────────────────
 
 model Device {
-  id             String    @id @default(uuid(7)) @db.Uuid
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String    @db.Uuid
   memberId       String    @db.Uuid
   name           String
@@ -526,7 +526,7 @@ model Device {
 }
 
 model SyncOperation {
-  id              String            @id @default(uuid(7)) @db.Uuid
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId  String            @db.Uuid
   deviceId        String            @db.Uuid
   operationId     String
@@ -556,7 +556,7 @@ model SyncOperation {
 
 // Per-org monotonic change feed for pull sync. DELETE rows are tombstones.
 model SyncChange {
-  id             String         @id @default(uuid(7)) @db.Uuid
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String         @db.Uuid
   sequence       BigInt
   entityType     SyncEntityType
@@ -575,7 +575,7 @@ model SyncChange {
 
 // Append-only (trigger in init-extras.sql).
 model AuditLog {
-  id             String   @id @default(uuid(7)) @db.Uuid
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   organizationId String   @db.Uuid
   memberId       String?  @db.Uuid
   requestId      String?

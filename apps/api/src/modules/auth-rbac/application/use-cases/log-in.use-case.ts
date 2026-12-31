@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import {
   AUTH_RBAC_REPOSITORY_PORT,
   type AuthRbacRepositoryPort,
@@ -47,6 +46,7 @@ export class LogInUseCase {
       AuthRbacRepositoryPort,
       | 'findUserForLogin'
       | 'findActiveMembershipsForUser'
+      | 'generateRefreshSessionId'
       | 'createRefreshSession'
     >,
     @Inject(PASSWORD_HASHER_PORT)
@@ -92,7 +92,7 @@ export class LogInUseCase {
 
     let refreshToken: string | undefined;
     if (membership) {
-      const sessionId = randomUUID();
+      const sessionId = await this.authRepository.generateRefreshSessionId();
       refreshToken = this.tokenService.issueRefreshToken({
         userId: user.id,
         sessionId,

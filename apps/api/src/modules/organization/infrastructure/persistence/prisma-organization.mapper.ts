@@ -22,7 +22,7 @@ export class PrismaOrganizationMapper {
   }
   static toCreateInput(org: Organization): OrganizationCreateInput {
     return {
-      id: org.id,
+      ...(org.id ? { id: org.id } : {}),
       name: org.name,
       slug: org.slug,
       timezone: org.timezone,

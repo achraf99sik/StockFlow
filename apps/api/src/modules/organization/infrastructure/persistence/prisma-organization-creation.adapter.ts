@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { PrismaService } from '@prisma/prisma.service.js';
 import { Organization } from '@organization/domain/entities/organization.entity.js';
 import type { CreateOrganizationMemberInput } from '@organization/domain/ports/organization.member.repository.port.js';
@@ -36,11 +35,8 @@ export class PrismaOrganizationCreationAdapter
         createdOrgRow.id,
       );
 
-      const memberId = input.ownerMember.id || randomUUID();
-
-      await tx.organizationMember.create({
+      const createdMember = await tx.organizationMember.create({
         data: {
-          id: memberId,
           organizationId: createdOrgRow.id,
           userId: input.ownerMember.userId,
           status: 'ACTIVE',
@@ -49,12 +45,13 @@ export class PrismaOrganizationCreationAdapter
           updatedAt: now,
           deletedAt: null,
         },
+        select: { id: true },
       });
 
       await tx.memberRole.create({
         data: {
           organizationId: createdOrgRow.id,
-          memberId,
+          memberId: createdMember.id,
           roleId: ownerRoleId,
         },
       });

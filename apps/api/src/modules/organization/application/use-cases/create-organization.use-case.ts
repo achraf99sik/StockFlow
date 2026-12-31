@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { Organization } from '@organization/domain/entities/organization.entity.js';
 import {
   ORGANIZATION_REPOSITORY,
@@ -38,7 +37,6 @@ export class CreateOrganizationUseCase {
     }
 
     const organization = Organization.create({
-      id: randomUUID(),
       name: command.name,
       slug: normalizedSlug,
       timezone: command.timezone ?? 'Africa/Casablanca',
@@ -50,8 +48,6 @@ export class CreateOrganizationUseCase {
       return await this.organizationCreation.createWithInitialOwner({
         organization,
         ownerMember: {
-          id: randomUUID(),
-          organizationId: organization.id,
           userId: command.actorUserId,
         },
       });

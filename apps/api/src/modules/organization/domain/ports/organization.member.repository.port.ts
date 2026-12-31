@@ -1,8 +1,6 @@
 const ORGANIZATION_MEMBER_REPOSITORY = Symbol('ORGANIZATION_MEMBER_REPOSITORY');
 
 export interface CreateOrganizationMemberInput {
-  id?: string;
-  organizationId: string;
   userId: string;
 }
 

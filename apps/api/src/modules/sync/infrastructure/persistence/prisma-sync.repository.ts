@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { Prisma } from '@prisma/types/client.js';
 import { PrismaService } from '@prisma/prisma.service.js';
@@ -55,7 +54,6 @@ export class PrismaSyncRepository implements SyncRepositoryPort {
           },
         },
         create: {
-          id: randomUUID(),
           organizationId: input.organizationId,
           deviceId: input.deviceId,
           operationId: operation.operationId,
@@ -377,7 +375,6 @@ export class PrismaSyncRepository implements SyncRepositoryPort {
       });
       const row = await tx.syncChange.create({
         data: {
-          id: randomUUID(),
           organizationId,
           sequence: organization.nextChangeSequence,
           entityType,

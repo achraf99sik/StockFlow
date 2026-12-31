@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/types/client.js';
 import type {
   ProvisionedOrganizationRoles,
@@ -35,18 +34,20 @@ export class PrismaRoleProvisioningAdapter implements RoleProvisioningPort {
       );
     }
 
-    const rolesToInsert = DEFAULT_SYSTEM_ROLES.map((role) => ({
-      id: randomUUID(),
-      organizationId,
-      key: role.key,
-      name: role.name,
-      description: role.description,
-      isSystem: true,
-    }));
+    const createdRoles = await tx.role.createManyAndReturn({
+      data: DEFAULT_SYSTEM_ROLES.map((role) => ({
+        organizationId,
+        key: role.key,
+        name: role.name,
+        description: role.description,
+        isSystem: true,
+      })),
+      select: { id: true, key: true },
+    });
 
-    await tx.role.createMany({ data: rolesToInsert });
-
-    const roleIdByKey = new Map(rolesToInsert.map((r) => [r.key, r.id]));
+    const roleIdByKey = new Map(
+      createdRoles.map((role) => [role.key, role.id]),
+    );
     const ownerRoleId = roleIdByKey.get('OWNER');
     if (!ownerRoleId) {
       throw new Error(

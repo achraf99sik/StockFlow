@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/types/client.js';
 import { PrismaService } from '@prisma/prisma.service.js';
 import {
@@ -77,7 +76,6 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
 
       const session = await tx.inventorySession.create({
         data: {
-          id: randomUUID(),
           organizationId: input.organizationId,
           warehouseId: input.warehouseId,
           createdByMemberId: input.createdByMemberId,
@@ -104,7 +102,6 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
 
       await tx.inventoryItem.createMany({
         data: balances.map((balance) => ({
-          id: randomUUID(),
           organizationId: input.organizationId,
           sessionId: session.id,
           productId: balance.productId,
@@ -197,7 +194,6 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
 
       const attempt = await tx.inventoryCountAttempt.create({
         data: {
-          id: randomUUID(),
           organizationId: input.organizationId,
           inventoryItemId: input.itemId,
           countedByMemberId: input.countedByMemberId,
@@ -321,7 +317,6 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
       if (differences.length > 0) {
         await tx.stockMovement.create({
           data: {
-            id: randomUUID(),
             organizationId: input.organizationId,
             createdByMemberId: input.approvedByMemberId,
             inventorySessionId: session.id,
@@ -330,7 +325,6 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
             idempotencyKey: `count:${session.id}`,
             entries: {
               create: differences.map((difference) => ({
-                id: randomUUID(),
                 productId: difference.productId,
                 warehouseId: difference.warehouseId,
                 delta: difference.delta,

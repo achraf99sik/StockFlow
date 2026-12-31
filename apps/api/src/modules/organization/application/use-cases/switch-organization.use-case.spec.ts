@@ -26,10 +26,13 @@ describe('SwitchOrganizationUseCase', () => {
         roles: ['MANAGER'],
         permissions: ['inventory.read'],
       })),
+      generateRefreshSessionId: vi.fn(async () => 'session-id'),
       createRefreshSession: vi.fn(async () => undefined),
     } satisfies Pick<
       AuthRbacRepositoryPort,
-      'findActiveMembership' | 'createRefreshSession'
+      | 'findActiveMembership'
+      | 'generateRefreshSessionId'
+      | 'createRefreshSession'
     >;
     const tokenService = {
       issueAccessToken: vi.fn(() => 'access-token'),
@@ -65,13 +68,13 @@ describe('SwitchOrganizationUseCase', () => {
     });
     expect(tokenService.issueRefreshToken).toHaveBeenCalledWith({
       userId: 'user-id',
-      sessionId: expect.any(String),
+      sessionId: 'session-id',
       organizationId: 'organization-id',
       deviceId: 'device-id',
     });
     expect(passwordHasher.hash).toHaveBeenCalledWith('refresh-token');
     expect(authRepository.createRefreshSession).toHaveBeenCalledWith({
-      id: expect.any(String),
+      id: 'session-id',
       organizationId: 'organization-id',
       userId: 'user-id',
       deviceId: 'device-id',

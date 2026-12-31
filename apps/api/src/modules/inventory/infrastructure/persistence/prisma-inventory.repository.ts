@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/types/client.js';
 import { PrismaService } from '@prisma/prisma.service.js';
 import {
@@ -72,7 +71,6 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
 
         const movement = await tx.stockMovement.create({
           data: {
-            id: randomUUID(),
             organizationId: input.organizationId,
             createdByMemberId: input.createdByMemberId,
             type: input.type,
@@ -85,7 +83,6 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
             occurredAt: input.occurredAt ?? new Date(),
             entries: {
               create: input.entries.map((entry) => ({
-                id: randomUUID(),
                 productId: entry.productId,
                 warehouseId: entry.warehouseId,
                 delta: new Prisma.Decimal(entry.delta),

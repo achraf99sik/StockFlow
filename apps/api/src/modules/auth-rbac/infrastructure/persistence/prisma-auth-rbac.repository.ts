@@ -206,6 +206,17 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
     return row ? mapMembership(row) : null;
   }
 
+  async generateRefreshSessionId(): Promise<string> {
+    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT gen_random_uuid()::text AS id
+    `;
+    const id = rows[0]?.id;
+    if (!id) {
+      throw new Error('PostgreSQL did not return a generated UUID.');
+    }
+    return id;
+  }
+
   async createRefreshSession(input: CreateRefreshSessionInput): Promise<void> {
     await this.prisma.refreshSession.create({
       data: {

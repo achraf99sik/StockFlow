@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { Organization } from '@organization/domain/entities/organization.entity.js';
 import {
   ORGANIZATION_REPOSITORY,
@@ -50,7 +49,9 @@ export class SwitchOrganizationUseCase {
     @Inject(AUTH_RBAC_REPOSITORY_PORT)
     private readonly authRepository: Pick<
       AuthRbacRepositoryPort,
-      'findActiveMembership' | 'createRefreshSession'
+      | 'findActiveMembership'
+      | 'generateRefreshSessionId'
+      | 'createRefreshSession'
     >,
     @Inject(AUTH_TOKEN_SERVICE_PORT)
     private readonly tokenService: AuthTokenServicePort,
@@ -77,7 +78,7 @@ export class SwitchOrganizationUseCase {
       );
     }
 
-    const sessionId = randomUUID();
+    const sessionId = await this.authRepository.generateRefreshSessionId();
     const accessToken = this.tokenService.issueAccessToken({
       userId: input.userId,
       organizationId: membership.organizationId,

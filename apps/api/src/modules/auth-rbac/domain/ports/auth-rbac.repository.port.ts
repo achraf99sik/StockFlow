@@ -113,6 +113,7 @@ export interface AuthRbacRepositoryPort {
     userId: string,
     organizationId: string,
   ): Promise<OrganizationMembershipRecord | null>;
+  generateRefreshSessionId(): Promise<string>;
   createRefreshSession(input: CreateRefreshSessionInput): Promise<void>;
   findRefreshSessionById(
     sessionId: string,

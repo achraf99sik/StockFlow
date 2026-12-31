@@ -50,8 +50,9 @@ export class Organization {
   static create(
     input: Omit<
       OrganizationProps,
-      'nextChangeSequence' | 'createdAt' | 'updatedAt' | 'deletedAt'
+      'id' | 'nextChangeSequence' | 'createdAt' | 'updatedAt' | 'deletedAt'
     > & {
+      id?: string;
       nextChangeSequence?: bigint;
     },
   ): Organization {
@@ -66,6 +67,7 @@ export class Organization {
     );
     return new Organization({
       ...input,
+      id: input.id ?? '',
       name,
       slug,
       timezone,

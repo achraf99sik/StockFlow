@@ -32,10 +32,14 @@ function createDependencies(
   const repository = {
     findUserForLogin: vi.fn(async () => user),
     findActiveMembershipsForUser: vi.fn(async () => memberships),
+    generateRefreshSessionId: vi.fn(async () => 'session-id'),
     createRefreshSession: vi.fn(async () => undefined),
   } satisfies Pick<
     AuthRbacRepositoryPort,
-    'findUserForLogin' | 'findActiveMembershipsForUser' | 'createRefreshSession'
+    | 'findUserForLogin'
+    | 'findActiveMembershipsForUser'
+    | 'generateRefreshSessionId'
+    | 'createRefreshSession'
   >;
 
   const passwordHasher = {

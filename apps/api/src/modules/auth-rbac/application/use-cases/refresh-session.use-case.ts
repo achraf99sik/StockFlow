@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import {
   AUTH_RBAC_REPOSITORY_PORT,
   type AuthRbacRepositoryPort,
@@ -35,7 +34,10 @@ export class RefreshSessionUseCase {
     @Inject(AUTH_RBAC_REPOSITORY_PORT)
     private readonly authRepository: Pick<
       AuthRbacRepositoryPort,
-      'findRefreshSessionById' | 'findActiveMembership' | 'rotateRefreshSession'
+      | 'findRefreshSessionById'
+      | 'findActiveMembership'
+      | 'generateRefreshSessionId'
+      | 'rotateRefreshSession'
     >,
     @Inject(PASSWORD_HASHER_PORT)
     private readonly passwordHasher: PasswordHasherPort,
@@ -61,7 +63,7 @@ export class RefreshSessionUseCase {
       throw new InvalidCredentialsError();
     }
 
-    const nextSessionId = randomUUID();
+    const nextSessionId = await this.authRepository.generateRefreshSessionId();
     const accessToken = this.tokenService.issueAccessToken({
       userId: payload.sub,
       organizationId: membership.organizationId,
