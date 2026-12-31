@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useSelector } from 'react-redux';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import {
   ArrowRight,
@@ -19,6 +20,8 @@ import {
   useGSAP,
   useScrollReveal,
 } from '@shared/lib/motion.js';
+import type { SessionState } from '@auth/index.js';
+import { getHomeNavigationMode } from '../app/navigation.js';
 import { BrandMark } from '@shared/ui/BrandMark.js';
 import { Magnetic } from '@shared/ui/Magnetic.js';
 
@@ -111,6 +114,9 @@ const stagePoints = [
 ];
 
 function PublicHomePage() {
+  const homeNavigationMode = useSelector((state: { session: SessionState }) =>
+    getHomeNavigationMode(state.session),
+  );
   const pageRef = useRef<HTMLDivElement>(null);
   const marqueeRef = useRef<HTMLDivElement>(null);
   const marqueeTweenRef = useRef<{ timeScale: (value: number) => unknown } | null>(
@@ -359,21 +365,41 @@ function PublicHomePage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <Link
-              to="/login"
-              className="rounded-full px-3.5 py-2 text-sm font-semibold text-ink-700 no-underline transition hover:bg-brand-50 hover:text-brand-800 hover:no-underline"
-            >
-              Sign in
-            </Link>
-            <Magnetic strength={0.12}>
-              <Link
-                to="/register"
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand-700 px-4 py-2 text-sm font-semibold text-white no-underline shadow-[0_14px_28px_-16px_rgb(0_0_0/0.35)] transition hover:bg-brand-800 hover:no-underline"
-              >
-                Get started
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </Link>
-            </Magnetic>
+            {homeNavigationMode === 'anonymous' ? (
+              <>
+                <Link
+                  to="/login"
+                  className="rounded-full px-3.5 py-2 text-sm font-semibold text-ink-700 no-underline transition hover:bg-brand-50 hover:text-brand-800 hover:no-underline"
+                >
+                  Sign in
+                </Link>
+                <Magnetic strength={0.12}>
+                  <Link
+                    to="/register"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-brand-700 px-4 py-2 text-sm font-semibold text-white no-underline shadow-[0_14px_28px_-16px_rgb(0_0_0/0.35)] transition hover:bg-brand-800 hover:no-underline"
+                  >
+                    Get started
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </Link>
+                </Magnetic>
+              </>
+            ) : (
+              <Magnetic strength={0.12}>
+                <Link
+                  to={
+                    homeNavigationMode === 'workspace'
+                      ? '/dashboard'
+                      : '/onboarding'
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-700 px-4 py-2 text-sm font-semibold text-white no-underline shadow-[0_14px_28px_-16px_rgb(0_0_0/0.35)] transition hover:bg-brand-800 hover:no-underline"
+                >
+                  {homeNavigationMode === 'workspace'
+                    ? 'Open dashboard'
+                    : 'Finish setup'}
+                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                </Link>
+              </Magnetic>
+            )}
           </div>
         </nav>
       </header>

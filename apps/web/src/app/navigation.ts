@@ -1,3 +1,5 @@
+import type { SessionState } from '@auth/index.js';
+
 export type WorkspaceRoute =
   | '/catalog'
   | '/stock'
@@ -69,4 +71,15 @@ export function visibleWorkspaceNavigation(
   return workspaceNavigation.filter((item) =>
     permissions.includes(item.permission),
   );
+}
+
+export type HomeNavigationMode = 'anonymous' | 'onboarding' | 'workspace';
+
+export function getHomeNavigationMode(
+  session: Pick<SessionState, 'accessToken' | 'activeOrgId' | 'status'>,
+): HomeNavigationMode {
+  if (session.status !== 'authenticated' || !session.accessToken) {
+    return 'anonymous';
+  }
+  return session.activeOrgId ? 'workspace' : 'onboarding';
 }
