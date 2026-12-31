@@ -91,6 +91,7 @@ export function parseCatalogCsv(csv: string): ImportProductRow[] {
   const nameIndex = indexOf('name');
   const skuIndex = indexOf('sku');
   const unitIndex = indexOf('unit');
+  const unitCostIndex = indexOf('unitcost');
   const descriptionIndex = indexOf('description');
   const categoryIndex =
     indexOf('category') >= 0 ? indexOf('category') : indexOf('categoryname');
@@ -138,6 +139,10 @@ export function parseCatalogCsv(csv: string): ImportProductRow[] {
           ? row[categoryIndex]?.trim() || undefined
           : undefined,
       reorderLevel: rawReorderLevel || undefined,
+      unitCost:
+        unitCostIndex >= 0
+          ? row[unitCostIndex]?.trim() || undefined
+          : undefined,
     };
   });
 }

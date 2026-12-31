@@ -122,6 +122,7 @@ export interface ImportProductRow {
   unit: ProductUnit;
   categoryName?: string;
   reorderLevel?: string;
+  unitCost?: string | null;
 }
 
 export interface ImportProductsInput {
