@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { Prisma } from '@prisma/types/client.js';
 import { PrismaService } from '@prisma/prisma.service.js';
 import {
@@ -10,7 +11,8 @@ import {
 } from '@sync/domain/ports/sync.repository.port.js';
 import {
   SyncConflictError,
-  SyncNotFoundError,
+  SyncDeviceNotFoundError,
+  SyncOperationNotConflictedError,
 } from '@sync/domain/errors/sync-domain.errors.js';
 import { PrismaSyncMapper } from './prisma-sync.mapper.js';
 
@@ -68,7 +70,24 @@ export class PrismaSyncRepository implements SyncRepositoryPort {
         },
         update: {},
       });
-      rows.push(PrismaSyncMapper.toOperation(row));
+      const mapped = PrismaSyncMapper.toOperation(row);
+      const sameOperation =
+        mapped.deviceId === input.deviceId &&
+        mapped.operationType === operation.operationType &&
+        mapped.entityType === operation.entityType &&
+        (mapped.entityId ?? null) === (operation.entityId ?? null) &&
+        (mapped.baseVersion ?? null) === (operation.baseVersion ?? null) &&
+        (mapped.clientCreatedAt?.getTime() ?? null) ===
+          (operation.clientCreatedAt?.getTime() ?? null) &&
+        isDeepStrictEqual(mapped.payload, operation.payload);
+      if (!sameOperation) {
+        throw new SyncConflictError(
+          'The operation ID was already used with a different payload.',
+          { operationId: operation.operationId },
+          'SYNC_IDEMPOTENCY_CONFLICT',
+        );
+      }
+      rows.push(mapped);
     }
     return rows;
   }
@@ -243,7 +262,7 @@ export class PrismaSyncRepository implements SyncRepositoryPort {
       }),
     ]);
     if (!device) {
-      throw new SyncNotFoundError('Device');
+      throw new SyncDeviceNotFoundError(deviceId);
     }
 
     const counts = {
@@ -284,10 +303,11 @@ export class PrismaSyncRepository implements SyncRepositoryPort {
         },
       },
     });
-    if (!operation || operation.status !== 'CONFLICT') {
-      throw new SyncConflictError(
-        'Only a conflicted operation can be resolved.',
-      );
+    if (!operation) {
+      throw new SyncOperationNotConflictedError(operationId);
+    }
+    if (operation.status !== 'CONFLICT') {
+      throw new SyncOperationNotConflictedError(operationId, operation.status);
     }
 
     const row = await this.prisma.syncOperation.update({

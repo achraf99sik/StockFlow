@@ -29,6 +29,9 @@ export type StockBalancesQuery = ApiQueryOf<
 export type MovementHistoryQuery = ApiQueryOf<
   typeof apiContract.inventory.listMovements
 >;
+export type MovementExportQuery = ApiQueryOf<
+  typeof apiContract.inventory.exportMovements
+>;
 export type RecordReceiptBody = ApiBodyOf<
   typeof apiContract.inventory.recordReceipt
 >;
@@ -169,7 +172,7 @@ export function useReverseStockMovementMutation() {
 
 export function useExportMovementsMutation() {
   return useMutation({
-    mutationFn: (query: MovementHistoryQuery) =>
+    mutationFn: (query: MovementExportQuery) =>
       api.request(apiContract.inventory.exportMovements, { query }),
   });
 }

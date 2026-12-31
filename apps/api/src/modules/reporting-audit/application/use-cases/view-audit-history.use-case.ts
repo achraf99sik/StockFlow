@@ -9,6 +9,7 @@ import {
   ReportingAuthorizer,
   type ReportingActorContext,
 } from '@reporting-audit/application/services/reporting-authorizer.js';
+import { validateReportingDateRange } from '@reporting-audit/application/services/date-range-validation.js';
 
 export interface ViewAuditHistoryInput {
   memberId?: string;
@@ -36,6 +37,7 @@ export class ViewAuditHistoryUseCase {
     input: ViewAuditHistoryInput,
   ): Promise<ReportingPage<AuditLogRecord>> {
     await this.authorizer.requirePermission(context, 'audit.read');
+    validateReportingDateRange(input.from, input.to);
     return this.reportingRepository.listAuditHistory({
       organizationId: context.organizationId,
       memberId: input.memberId,
@@ -47,4 +49,5 @@ export class ViewAuditHistoryUseCase {
       limit: input.limit,
     });
   }
+
 }

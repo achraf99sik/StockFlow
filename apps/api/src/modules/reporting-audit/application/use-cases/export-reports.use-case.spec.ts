@@ -37,7 +37,7 @@ describe('ExportReportsUseCase', () => {
 
     const csv = await useCase.execute(
       { organizationId: 'organization-id', memberId: 'member-id' },
-      { page: 1, limit: 20 },
+      {},
     );
 
     expect(csv).toContain('product_sku,product_name');

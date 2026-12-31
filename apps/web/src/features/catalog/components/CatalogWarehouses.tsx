@@ -5,6 +5,7 @@ import { ArrowRight, Pencil, Trash2 } from 'lucide-react';
 import { useHasPermission } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { Button } from '@shared/ui/Button.js';
+import { SectionHeader } from '@shared/ui/SectionHeader.js';
 import {
   useArchiveWarehouseMutation,
   useCreateWarehouseMutation,
@@ -64,10 +65,10 @@ export function CatalogWarehouses() {
       )}
 
       <section>
-        <header className="space-y-1">
-          <h2>Warehouses</h2>
-          <p>Active and archived warehouses available to this organization.</p>
-        </header>
+        <SectionHeader
+          title="Warehouses"
+          description="Active and archived warehouses available to this organization."
+        />
         {feedback && <p role="status">{feedback}</p>}
         {warehousesQuery.isPending && (
           <p className="text-ink-500">Loading warehouses...</p>

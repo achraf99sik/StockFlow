@@ -185,6 +185,30 @@ function optionalQueryInt(
 const optionalBoolean = (label: string) =>
   z.boolean(`${label} must be true or false.`).optional();
 
+const DATE_RANGE_MESSAGE = 'End date must be on or after start date.';
+
+const hasValidDateRange = (data: { from?: string; to?: string }): boolean =>
+  !data.from ||
+  !data.to ||
+  new Date(data.from).getTime() <= new Date(data.to).getTime();
+
+const withDateRange = <T extends z.ZodObject<z.ZodRawShape>>(schema: T) =>
+  schema.refine(hasValidDateRange, {
+    message: DATE_RANGE_MESSAGE,
+    path: ['to'],
+  });
+
+const atLeastOneFieldMessage = 'Provide at least one field to update.';
+
+function hasAtLeastOneDefinedField(data: Record<string, unknown>): boolean {
+  return Object.values(data).some((value) => value !== undefined);
+}
+
+const withAtLeastOneField = <T extends z.ZodObject<z.ZodRawShape>>(schema: T) =>
+  schema.refine(hasAtLeastOneDefinedField, {
+    message: atLeastOneFieldMessage,
+  });
+
 export const UUIDSchema = z.uuid('Must be a valid identifier.');
 export const DateTimeSchema = z.iso.datetime({
   offset: true,
@@ -391,10 +415,15 @@ export const AssignRoleRequestSchema = requestBody({ roleId: UUIDSchema });
 export const SetRolePermissionsRequestSchema = requestBody({
   permissionKeys: z
     .array(
-      z.string('Each permission key must be text.').trim().min(1),
+      z
+        .string('Each permission key must be text.')
+        .trim()
+        .min(1, 'Permission keys cannot be empty.')
+        .max(100, maxLengthMessage('Permission key', 100)),
       'Permissions must be a list.',
     )
     .min(1, 'Select at least one permission.')
+    .max(100, 'Select at most 100 permissions.')
     .refine(
       (values) => new Set(values).size === values.length,
       'Permission keys must be unique.',
@@ -421,14 +450,26 @@ export const OrganizationSchema = z.strictObject({
   updatedAt: DateTimeSchema,
 });
 
-const timezoneField = optionalText('Timezone', 64);
+function isValidTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value }).format();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const timezoneField = optionalText('Timezone', 64).refine(
+  (value) => value === undefined || isValidTimeZone(value),
+  'Enter a valid timezone (for example Africa/Casablanca).',
+);
 const defaultCurrencyField = optionalText('Currency', 3, {
+  min: 3,
+  minMessage: 'Use a 3-letter currency code (for example USD or MAD).',
   toUpperCase: true,
-})?.pipe(
-  z
-    .string()
-    .regex(/^[A-Z]{3}$/, 'Use a 3-letter currency code (for example USD or MAD).')
-    .optional(),
+}).refine(
+  (value) => value === undefined || /^[A-Z]{3}$/.test(value),
+  'Use a 3-letter currency code (for example USD or MAD).',
 );
 
 export const CreateOrganizationRequestSchema = requestBody({
@@ -449,15 +490,17 @@ export const CreateOrganizationRequestSchema = requestBody({
   allowNegativeStock: optionalBoolean('Allow negative stock'),
 });
 
-export const ConfigureOrganizationRequestSchema = requestBody({
-  name: optionalText('Name', 120, {
-    min: 2,
-    minMessage: 'Name must be at least 2 characters.',
+export const ConfigureOrganizationRequestSchema = withAtLeastOneField(
+  requestBody({
+    name: optionalText('Name', 120, {
+      min: 2,
+      minMessage: 'Name must be at least 2 characters.',
+    }),
+    timezone: timezoneField,
+    defaultCurrency: defaultCurrencyField,
+    allowNegativeStock: optionalBoolean('Allow negative stock'),
   }),
-  timezone: timezoneField,
-  defaultCurrency: defaultCurrencyField,
-  allowNegativeStock: optionalBoolean('Allow negative stock'),
-});
+);
 
 export const SwitchOrganizationRequestSchema = requestBody({
   organizationId: UUIDSchema,
@@ -542,10 +585,12 @@ export const CreateCategoryRequestSchema = requestBody({
   description: optionalDescription,
 });
 
-export const UpdateCategoryRequestSchema = requestBody({
-  name: optionalText('Category name', 200, { min: 1 }),
-  description: optionalDescription,
-});
+export const UpdateCategoryRequestSchema = withAtLeastOneField(
+  requestBody({
+    name: optionalText('Category name', 200, { min: 1 }),
+    description: optionalDescription,
+  }),
+);
 
 const optionalWarehouseCode = optionalText('Warehouse code', 100, {
   min: 1,
@@ -559,11 +604,13 @@ export const CreateWarehouseRequestSchema = requestBody({
   description: optionalDescription,
 });
 
-export const UpdateWarehouseRequestSchema = requestBody({
-  code: optionalWarehouseCode,
-  name: optionalWarehouseName,
-  description: optionalDescription,
-});
+export const UpdateWarehouseRequestSchema = withAtLeastOneField(
+  requestBody({
+    code: optionalWarehouseCode,
+    name: optionalWarehouseName,
+    description: optionalDescription,
+  }),
+);
 
 export const CreateProductRequestSchema = requestBody({
   categoryId: optionalUuid,
@@ -586,26 +633,28 @@ export const CreateProductRequestSchema = requestBody({
   isActive: optionalBoolean('Active status'),
 });
 
-export const UpdateProductRequestSchema = requestBody({
-  categoryId: UUIDSchema.nullable().optional(),
-  sku: optionalText('SKU', 100, { min: 1 }),
-  name: optionalText('Product name', 200, { min: 1 }),
-  description: nullableOptionalDescription,
-  unit: ProductUnitSchema.optional(),
-  reorderLevel: nullableOptionalNumber('Reorder level', {
-    min: 0,
-    minMessage: 'Reorder level cannot be negative.',
-    scale: 3,
-    scaleMessage: 'Reorder level can have at most 3 decimal places.',
+export const UpdateProductRequestSchema = withAtLeastOneField(
+  requestBody({
+    categoryId: UUIDSchema.nullable().optional(),
+    sku: optionalText('SKU', 100, { min: 1 }),
+    name: optionalText('Product name', 200, { min: 1 }),
+    description: nullableOptionalDescription,
+    unit: ProductUnitSchema.optional(),
+    reorderLevel: nullableOptionalNumber('Reorder level', {
+      min: 0,
+      minMessage: 'Reorder level cannot be negative.',
+      scale: 3,
+      scaleMessage: 'Reorder level can have at most 3 decimal places.',
+    }),
+    unitCost: nullableOptionalNumber('Unit cost', {
+      min: 0,
+      minMessage: 'Unit cost cannot be negative.',
+      scale: 3,
+      scaleMessage: 'Unit cost can have at most 3 decimal places.',
+    }),
+    isActive: optionalBoolean('Active status'),
   }),
-  unitCost: nullableOptionalNumber('Unit cost', {
-    min: 0,
-    minMessage: 'Unit cost cannot be negative.',
-    scale: 3,
-    scaleMessage: 'Unit cost can have at most 3 decimal places.',
-  }),
-  isActive: optionalBoolean('Active status'),
-});
+);
 
 export const CreateBarcodeRequestSchema = requestBody({
   barcode: requiredText('Barcode', 255),
@@ -619,7 +668,10 @@ export const SearchProductsQuerySchema = queryParams({
 });
 
 export const ImportProductsRequestSchema = requestBody({
-  csv: requiredText('CSV content', 1_000_000),
+  csv: requiredText('CSV content', 1_000_000).refine(
+    (value) => !value.includes('\u0000'),
+    'CSV content contains unsupported characters.',
+  ),
 });
 
 export const ImportProductsResponseSchema = z.strictObject({
@@ -727,14 +779,26 @@ export const ViewStockBalancesQuerySchema = queryParams({
   ...optionalPagination,
 });
 
-export const ViewMovementHistoryQuerySchema = queryParams({
-  from: optionalDateTime,
-  to: optionalDateTime,
-  type: StockMovementTypeSchema.optional(),
-  productId: optionalUuid,
-  warehouseId: optionalUuid,
-  ...optionalPagination,
-});
+export const ViewMovementHistoryQuerySchema = withDateRange(
+  queryParams({
+    from: optionalDateTime,
+    to: optionalDateTime,
+    type: StockMovementTypeSchema.optional(),
+    productId: optionalUuid,
+    warehouseId: optionalUuid,
+    ...optionalPagination,
+  }),
+);
+
+export const ExportMovementHistoryQuerySchema = withDateRange(
+  queryParams({
+    from: optionalDateTime,
+    to: optionalDateTime,
+    type: StockMovementTypeSchema.optional(),
+    productId: optionalUuid,
+    warehouseId: optionalUuid,
+  }),
+);
 
 export const CountingAttemptSchema = z.strictObject({
   id: UUIDSchema,
@@ -828,7 +892,8 @@ export const RecordOfflineOperationsRequestSchema = requestBody({
   platform: optionalText('Platform', 100),
   operations: z
     .array(SyncOperationRequestSchema, 'Operations must be a list.')
-    .min(1, 'Provide at least one operation.'),
+    .min(1, 'Provide at least one operation.')
+    .max(500, 'Provide at most 500 operations.'),
 });
 
 export const SyncOperationResponseSchema = z.strictObject({
@@ -980,24 +1045,38 @@ export const AuditLogSchema = z.strictObject({
 export const ReportingPageSchema = PageSchema(InventoryReportSchema);
 export const AuditLogPageSchema = PageSchema(AuditLogSchema);
 
-export const ViewDashboardQuerySchema = queryParams({
-  warehouseId: optionalUuid,
-  from: optionalDateTime,
-  to: optionalDateTime,
-});
+export const ViewDashboardQuerySchema = withDateRange(
+  queryParams({
+    warehouseId: optionalUuid,
+    from: optionalDateTime,
+    to: optionalDateTime,
+  }),
+);
 
-export const ViewInventoryReportsQuerySchema = queryParams({
-  warehouseId: optionalUuid,
-  from: optionalDateTime,
-  to: optionalDateTime,
-  ...optionalPagination,
-});
+export const ViewInventoryReportsQuerySchema = withDateRange(
+  queryParams({
+    warehouseId: optionalUuid,
+    from: optionalDateTime,
+    to: optionalDateTime,
+    ...optionalPagination,
+  }),
+);
 
-export const ViewAuditHistoryQuerySchema = queryParams({
-  memberId: optionalUuid,
-  action: optionalText('Action', 100),
-  entityType: optionalText('Entity type', 100),
-  from: optionalDateTime,
-  to: optionalDateTime,
-  ...optionalPagination,
-});
+export const ExportInventoryReportQuerySchema = withDateRange(
+  queryParams({
+    warehouseId: optionalUuid,
+    from: optionalDateTime,
+    to: optionalDateTime,
+  }),
+);
+
+export const ViewAuditHistoryQuerySchema = withDateRange(
+  queryParams({
+    memberId: optionalUuid,
+    action: optionalText('Action', 100),
+    entityType: optionalText('Entity type', 100),
+    from: optionalDateTime,
+    to: optionalDateTime,
+    ...optionalPagination,
+  }),
+);

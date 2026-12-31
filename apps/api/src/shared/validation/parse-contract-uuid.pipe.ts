@@ -11,13 +11,26 @@ import { UUIDSchema } from '@stockflow/contracts';
  */
 @Injectable()
 export class ParseContractUuidPipe implements PipeTransform<string, string> {
-  constructor(private readonly label = 'Identifier') {}
+  constructor(
+    private readonly label = 'Identifier',
+    private readonly paramName?: string,
+  ) {}
 
   transform(value: string): string {
     if (!UUIDSchema.safeParse(value).success) {
-      throw new BadRequestException([
-        `${this.label} must be a valid identifier.`,
-      ]);
+      const message = `${this.label} must be a valid identifier.`;
+      throw new BadRequestException({
+        message: [message],
+        details: {
+          issues: [
+            {
+              path: this.paramName ? [this.paramName] : [],
+              code: 'invalid_format',
+              message,
+            },
+          ],
+        },
+      });
     }
     return value;
   }

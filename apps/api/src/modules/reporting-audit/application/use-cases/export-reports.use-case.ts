@@ -7,6 +7,7 @@ import {
   ReportingAuthorizer,
   type ReportingActorContext,
 } from '@reporting-audit/application/services/reporting-authorizer.js';
+import { validateReportingDateRange } from '@reporting-audit/application/services/date-range-validation.js';
 import type { ViewInventoryReportsInput } from './view-inventory-reports.use-case.js';
 
 function csv(value: string): string {
@@ -26,9 +27,10 @@ export class ExportReportsUseCase {
 
   async execute(
     context: ReportingActorContext,
-    input: ViewInventoryReportsInput,
+    input: Omit<ViewInventoryReportsInput, 'page' | 'limit'>,
   ): Promise<string> {
     await this.authorizer.requirePermission(context, 'reports.export');
+    validateReportingDateRange(input.from, input.to);
     const page = await this.reportingRepository.listInventoryReport({
       organizationId: context.organizationId,
       warehouseId: input.warehouseId,
@@ -60,4 +62,5 @@ export class ExportReportsUseCase {
     }
     return `${rows.join('\n')}\n`;
   }
+
 }

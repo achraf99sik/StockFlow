@@ -52,6 +52,23 @@ function activeLabel(record: {
   return record.isActive ? 'Active' : 'Inactive';
 }
 
+function renderStatus(record: { isActive: boolean; deletedAt: string | null }) {
+  const label = activeLabel(record);
+  return (
+    <Badge
+      tone={
+        label === 'Active'
+          ? 'success'
+          : label === 'Inactive'
+            ? 'warning'
+            : 'neutral'
+      }
+    >
+      {label}
+    </Badge>
+  );
+}
+
 export function CachedDataPanel({
   organizationId,
   online,
@@ -88,22 +105,7 @@ export function CachedDataPanel({
         cachedProductColumnHelper.display({
           id: 'status',
           header: 'Status',
-          cell: ({ row }) => {
-            const label = activeLabel(row.original);
-            return (
-              <Badge
-                tone={
-                  label === 'Active'
-                    ? 'success'
-                    : label === 'Inactive'
-                      ? 'warning'
-                      : 'neutral'
-                }
-              >
-                {label}
-              </Badge>
-            );
-          },
+          cell: ({ row }) => renderStatus(row.original),
         }),
       ]),
     [],
@@ -130,22 +132,7 @@ export function CachedDataPanel({
         cachedWarehouseColumnHelper.display({
           id: 'status',
           header: 'Status',
-          cell: ({ row }) => {
-            const label = activeLabel(row.original);
-            return (
-              <Badge
-                tone={
-                  label === 'Active'
-                    ? 'success'
-                    : label === 'Inactive'
-                      ? 'warning'
-                      : 'neutral'
-                }
-              >
-                {label}
-              </Badge>
-            );
-          },
+          cell: ({ row }) => renderStatus(row.original),
         }),
       ]),
     [],

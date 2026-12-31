@@ -8,7 +8,10 @@ import {
   CatalogAuthorizer,
   type CatalogActorContext,
 } from '@catalog/application/services/catalog-authorizer.js';
-import { CatalogNotFoundError } from '@catalog/domain/errors/catalog-domain.errors.js';
+import {
+  CatalogNotFoundError,
+  CatalogValidationError,
+} from '@catalog/domain/errors/catalog-domain.errors.js';
 
 @Injectable()
 export class ManageBarcodesUseCase {
@@ -40,10 +43,18 @@ export class ManageBarcodesUseCase {
   ): Promise<CatalogBarcodeRecord> {
     await this.authorizer.requirePermission(context, 'catalog.write');
     await this.requireProduct(context, productId);
+    const normalizedBarcode = barcode.trim();
+    if (!normalizedBarcode) {
+      throw new CatalogValidationError(
+        'Barcode is required.',
+        { field: 'barcode' },
+        'CATALOG_BARCODE_REQUIRED',
+      );
+    }
     return this.catalogRepository.createBarcode(
       context.organizationId,
       productId,
-      barcode.trim(),
+      normalizedBarcode,
     );
   }
 

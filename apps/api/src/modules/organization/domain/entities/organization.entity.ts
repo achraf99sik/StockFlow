@@ -1,4 +1,35 @@
-import { OrganizationNameRequiredError } from '@organization/domain/errors/organization-domain.errors.js';
+import {
+  OrganizationCurrencyInvalidError,
+  OrganizationNameRequiredError,
+  OrganizationSlugInvalidError,
+  OrganizationTimezoneInvalidError,
+} from '@organization/domain/errors/organization-domain.errors.js';
+
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const CURRENCY_PATTERN = /^[A-Z]{3}$/;
+
+function isValidTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value }).format();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function validateTimezone(timezone: string): string {
+  if (!isValidTimeZone(timezone)) {
+    throw new OrganizationTimezoneInvalidError(timezone);
+  }
+  return timezone;
+}
+
+function validateCurrency(currency: string): string {
+  if (!CURRENCY_PATTERN.test(currency)) {
+    throw new OrganizationCurrencyInvalidError(currency);
+  }
+  return currency;
+}
 
 export interface OrganizationProps {
   id: string;
@@ -25,12 +56,20 @@ export class Organization {
     },
   ): Organization {
     const now = new Date();
+    const name = input.name.trim();
+    if (!name) throw new OrganizationNameRequiredError();
+    const slug = input.slug.trim().toLowerCase();
+    if (!SLUG_PATTERN.test(slug)) throw new OrganizationSlugInvalidError(slug);
+    const timezone = validateTimezone(input.timezone.trim());
+    const defaultCurrency = validateCurrency(
+      input.defaultCurrency.trim().toUpperCase(),
+    );
     return new Organization({
       ...input,
-      name: input.name.trim(),
-      slug: input.slug.trim().toLowerCase(),
-      timezone: input.timezone.trim(),
-      defaultCurrency: input.defaultCurrency.trim().toUpperCase(),
+      name,
+      slug,
+      timezone,
+      defaultCurrency,
       nextChangeSequence: input.nextChangeSequence ?? 0n,
       createdAt: now,
       updatedAt: now,
@@ -86,10 +125,13 @@ export class Organization {
       this.props.name = name;
     }
     if (input.timezone !== undefined) {
-      this.props.timezone = input.timezone.trim();
+      const timezone = input.timezone.trim();
+      if (!timezone) throw new OrganizationTimezoneInvalidError(timezone);
+      this.props.timezone = validateTimezone(timezone);
     }
     if (input.defaultCurrency !== undefined) {
-      this.props.defaultCurrency = input.defaultCurrency.trim().toUpperCase();
+      const currency = input.defaultCurrency.trim().toUpperCase();
+      this.props.defaultCurrency = validateCurrency(currency);
     }
     if (input.allowNegativeStock !== undefined) {
       this.props.allowNegativeStock = input.allowNegativeStock;

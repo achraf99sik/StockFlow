@@ -14,7 +14,6 @@ import {
   HttpStatus,
   Post,
   Put,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -33,6 +32,7 @@ import {
 } from './mappers/organization-response.mapper.js';
 import * as AuthRequestTypes from '@shared/http/auth-request.types.js';
 import { JwtAuthGuard } from '@auth-rbac/infrastructure/auth/jwt-auth.guard.js';
+import { requireOrganizationContext } from '@shared/http/organization-context.js';
 import { ListOrganizationsUseCase } from '@organization/application/use-cases/list-organizations.use-case.js';
 import { ConfigureOrganizationUseCase } from '@organization/application/use-cases/configure-organization.use-case.js';
 import { SwitchOrganizationUseCase } from '@organization/application/use-cases/switch-organization.use-case.js';
@@ -131,11 +131,6 @@ export class OrganizationController {
   }
 
   private requireMemberContext(user: AuthRequestTypes.JwtAuthUser): string {
-    if (!user.memberId) {
-      throw new UnauthorizedException(
-        'An active organization context is required',
-      );
-    }
-    return user.memberId;
+    return requireOrganizationContext(user).memberId;
   }
 }

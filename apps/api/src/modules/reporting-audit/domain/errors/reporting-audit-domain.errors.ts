@@ -1,6 +1,5 @@
 import {
   ForbiddenError,
-  NotFoundError,
   ValidationError,
 } from '@shared/errors/domain-error.js';
 
@@ -14,14 +13,32 @@ export class ReportingPermissionDeniedError extends ForbiddenError {
   }
 }
 
-class ReportingNotFoundError extends NotFoundError {
-  constructor(resource: string) {
-    super('REPORTING_NOT_FOUND', `${resource} was not found.`, { resource });
+class ReportingValidationError extends ValidationError {
+  constructor(
+    message: string,
+    details?: Record<string, unknown>,
+    code = 'REPORTING_VALIDATION',
+  ) {
+    super(code, message, details);
   }
 }
 
-class ReportingValidationError extends ValidationError {
-  constructor(message: string) {
-    super('REPORTING_VALIDATION', message);
+export class ReportingInvalidDateRangeError extends ReportingValidationError {
+  constructor(from: Date, to: Date) {
+    super(
+      'End date must be on or after start date.',
+      { from: from.toISOString(), to: to.toISOString() },
+      'REPORTING_INVALID_DATE_RANGE',
+    );
+  }
+}
+
+export class ReportingInvalidDateError extends ReportingValidationError {
+  constructor(field: 'from' | 'to') {
+    super(
+      `The "${field}" date is invalid.`,
+      { field },
+      'REPORTING_INVALID_DATE',
+    );
   }
 }

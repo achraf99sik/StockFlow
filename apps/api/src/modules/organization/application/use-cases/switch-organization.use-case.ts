@@ -21,7 +21,10 @@ import {
   accessTtlSeconds,
   refreshTtlSeconds,
 } from '@auth-rbac/application/token-ttl.js';
-import { OrganizationNotFoundError } from '@organization/domain/errors/organization-domain.errors.js';
+import {
+  OrganizationMembershipNotFoundError,
+  OrganizationNotFoundError,
+} from '@organization/domain/errors/organization-domain.errors.js';
 
 export interface SwitchOrganizationInput {
   userId: string;
@@ -67,7 +70,12 @@ export class SwitchOrganizationUseCase {
       input.userId,
       input.organizationId,
     );
-    if (!membership) throw new OrganizationNotFoundError();
+    if (!membership) {
+      throw new OrganizationMembershipNotFoundError(
+        input.organizationId,
+        input.userId,
+      );
+    }
 
     const sessionId = randomUUID();
     const accessToken = this.tokenService.issueAccessToken({

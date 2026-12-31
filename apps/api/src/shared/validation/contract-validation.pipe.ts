@@ -5,6 +5,12 @@ import {
 } from '@nestjs/common';
 import type { InferSchema, ZodSchema } from '@stockflow/contracts';
 
+export interface ContractValidationIssue {
+  path: Array<string | number>;
+  code: string;
+  message: string;
+}
+
 /**
  * Validates and transforms request data with a shared contract schema.
  * This keeps HTTP validation and its user-facing messages in one place.
@@ -21,9 +27,19 @@ export class ContractValidationPipe<
       return result.data;
     }
 
-    const messages = [
-      ...new Set(result.error.issues.map((issue) => issue.message)),
-    ];
-    throw new BadRequestException(messages);
+    const issues: ContractValidationIssue[] = result.error.issues.map(
+      (issue) => ({
+        path: issue.path.map((segment) =>
+          typeof segment === 'symbol' ? segment.toString() : segment,
+        ),
+        code: issue.code,
+        message: issue.message,
+      }),
+    );
+    const messages = [...new Set(issues.map((issue) => issue.message))];
+    throw new BadRequestException({
+      message: messages,
+      details: { issues },
+    });
   }
 }

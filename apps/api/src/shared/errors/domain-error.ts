@@ -78,3 +78,16 @@ export class InvariantError extends DomainError {
     this.code = code;
   }
 }
+
+export function resourceNotFoundCode(
+  prefix: string,
+  resource: string,
+  suffix = 'NOT_FOUND',
+): string {
+  const normalized = resource
+    .trim()
+    .replace(/[^A-Za-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .toUpperCase();
+  return `${prefix}_${normalized || 'RESOURCE'}_${suffix}`;
+}

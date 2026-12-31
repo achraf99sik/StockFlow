@@ -20,10 +20,14 @@ import { EmailAlreadyExistsError } from '@auth-rbac/domain/errors/email-already-
 import {
   AuthInvitationAlreadyAcceptedError,
   AuthInvitationInvalidError,
+  AuthMemberNotFoundError,
   AuthPasswordResetInvalidError,
+  AuthPermissionKeysRequiredError,
+  AuthPermissionNotFoundError,
+  AuthRoleNotFoundError,
+  AuthRoleOrMemberNotFoundError,
   AuthSessionNotFoundError,
 } from '@auth-rbac/domain/errors/index.js';
-import { NotFoundError, ValidationError } from '@shared/errors/domain-error.js';
 
 interface PrismaUniqueErrorLike {
   code?: string;
@@ -591,10 +595,7 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
     ]);
 
     if (!member || !role) {
-      throw new NotFoundError(
-        'AUTH_ROLE_OR_MEMBER_NOT_FOUND',
-        'The organization member or role was not found.',
-      );
+      throw new AuthRoleOrMemberNotFoundError({ memberId, roleId });
     }
 
     await this.prisma.memberRole.createMany({
@@ -609,10 +610,7 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
     permissionKeys: string[],
   ): Promise<void> {
     if (permissionKeys.length === 0) {
-      throw new ValidationError(
-        'AUTH_PERMISSION_KEYS_REQUIRED',
-        'At least one permission key is required.',
-      );
+      throw new AuthPermissionKeysRequiredError();
     }
 
     await this.prisma.$transaction(async (tx) => {
@@ -621,21 +619,19 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
         select: { id: true },
       });
       if (!role) {
-        throw new NotFoundError(
-          'AUTH_ROLE_NOT_FOUND',
-          'The organization role was not found.',
-        );
+        throw new AuthRoleNotFoundError(roleId);
       }
 
       const permissions = await tx.permission.findMany({
         where: { key: { in: permissionKeys } },
         select: { id: true, key: true },
       });
+      const foundKeys = new Set(permissions.map((permission) => permission.key));
       if (permissions.length !== new Set(permissionKeys).size) {
-        throw new ValidationError(
-          'AUTH_PERMISSION_NOT_FOUND',
-          'One or more permission keys were not found.',
-        );
+        const missingKeys = [
+          ...new Set(permissionKeys.filter((key) => !foundKeys.has(key))),
+        ];
+        throw new AuthPermissionNotFoundError(missingKeys);
       }
 
       await tx.rolePermission.deleteMany({
@@ -658,10 +654,7 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
         select: { userId: true },
       });
       if (!member) {
-        throw new NotFoundError(
-          'AUTH_MEMBER_NOT_FOUND',
-          'The organization member was not found.',
-        );
+        throw new AuthMemberNotFoundError(memberId);
       }
 
       await tx.organizationMember.update({

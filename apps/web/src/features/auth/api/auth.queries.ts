@@ -54,14 +54,14 @@ export const activeSessionsQueryOptions = () =>
       api.request(apiContract.auth.listSessions, { signal }),
   });
 
-export const organizationMembersQueryOptions = () =>
+const organizationMembersQueryOptions = () =>
   queryOptions({
     queryKey: authKeys.members(),
     queryFn: ({ signal }) =>
       api.request(apiContract.auth.listMembers, { signal }),
   });
 
-export const organizationRolesQueryOptions = () =>
+const organizationRolesQueryOptions = () =>
   queryOptions({
     queryKey: authKeys.roles(),
     queryFn: ({ signal }) =>

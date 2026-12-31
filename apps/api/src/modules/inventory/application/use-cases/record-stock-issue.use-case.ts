@@ -8,7 +8,10 @@ import {
   InventoryAuthorizer,
   type InventoryActorContext,
 } from '@inventory/application/services/inventory-authorizer.js';
-import { InventoryValidationError } from '@inventory/domain/errors/inventory-domain.errors.js';
+import {
+  validateMovementMetadata,
+  validatePositiveQuantity,
+} from '@inventory/application/services/stock-movement-validation.js';
 
 export interface RecordStockIssueInput {
   productId: string;
@@ -36,14 +39,8 @@ export class RecordStockIssueUseCase {
     input: RecordStockIssueInput,
   ): Promise<InventoryMovementRecord> {
     await this.authorizer.requirePermission(context, 'inventory.write');
-    if (!Number.isFinite(input.quantity) || input.quantity <= 0) {
-      throw new InventoryValidationError(
-        'Issue quantity must be greater than zero.',
-      );
-    }
-    if (!input.idempotencyKey.trim()) {
-      throw new InventoryValidationError('An idempotency key is required.');
-    }
+    validatePositiveQuantity(input.quantity, 'Issue');
+    validateMovementMetadata(input);
 
     return this.inventoryRepository.postMovement({
       organizationId: context.organizationId,

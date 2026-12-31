@@ -380,7 +380,7 @@ export const stockflowApiContract = {
     exportMovements: get(
       '/inventory/movements/export',
       z.string(),
-      { query: schemas.ViewMovementHistoryQuerySchema },
+      { query: schemas.ExportMovementHistoryQuerySchema },
       { contentType: 'text/csv' },
     ),
   },
@@ -465,7 +465,7 @@ export const stockflowApiContract = {
     exportInventory: get(
       '/reporting/inventory/export',
       z.string(),
-      { query: schemas.ViewDashboardQuerySchema },
+      { query: schemas.ExportInventoryReportQuerySchema },
       { contentType: 'text/csv' },
     ),
     audit: get(

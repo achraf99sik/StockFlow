@@ -13,10 +13,14 @@ import {
 } from '@counting/domain/ports/counting.repository.port.js';
 import {
   CountingConflictError,
+  CountingItemNotFoundError,
+  CountingNegativeStockError,
   CountingNotFoundError,
-  CountingValidationError,
+  CountingSessionNotFoundError,
+  CountingSessionStateConflictError,
 } from '@counting/domain/errors/counting-domain.errors.js';
 import { PrismaCountingMapper } from './prisma-counting.mapper.js';
+import { applyStockBalanceDelta } from '@shared/prisma/stock-balance.js';
 
 const sessionItemsInclude = {
   items: {
@@ -27,6 +31,28 @@ const sessionItemsInclude = {
     },
   },
 } satisfies Prisma.InventorySessionInclude;
+
+async function throwSessionStateConflict(
+  client: Pick<Prisma.TransactionClient, 'inventorySession'>,
+  input: {
+    organizationId: string;
+    sessionId: string;
+    action: 'approve' | 'cancel';
+  },
+): Promise<never> {
+  const existing = await client.inventorySession.findFirst({
+    where: { id: input.sessionId, organizationId: input.organizationId },
+    select: { status: true },
+  });
+  if (!existing) {
+    throw new CountingSessionNotFoundError(input.sessionId);
+  }
+  throw new CountingSessionStateConflictError(
+    input.sessionId,
+    input.action,
+    existing.status,
+  );
+}
 
 @Injectable()
 export class PrismaCountingRepository implements CountingRepositoryPort {
@@ -44,7 +70,9 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
         select: { id: true },
       });
       if (!warehouse) {
-        throw new CountingNotFoundError('Active warehouse');
+        throw new CountingNotFoundError('Active warehouse', {
+          warehouseId: input.warehouseId,
+        });
       }
 
       const session = await tx.inventorySession.create({
@@ -96,7 +124,7 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
         },
       });
       if (!fullSession) {
-        throw new CountingNotFoundError('Inventory session');
+        throw new CountingSessionNotFoundError(session.id);
       }
       return PrismaCountingMapper.toSession(fullSession);
     });
@@ -132,7 +160,21 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
         select: { id: true },
       });
       if (!item) {
-        throw new CountingNotFoundError('Active count item');
+        const session = await tx.inventorySession.findFirst({
+          where: { id: input.sessionId, organizationId: input.organizationId },
+          select: { status: true },
+        });
+        if (!session) {
+          throw new CountingSessionNotFoundError(input.sessionId);
+        }
+        if (session.status !== 'IN_PROGRESS') {
+          throw new CountingSessionStateConflictError(
+            input.sessionId,
+            'record',
+            session.status,
+          );
+        }
+        throw new CountingItemNotFoundError(input.sessionId, input.itemId);
       }
 
       const latest = await tx.inventoryCountAttempt.findFirst({
@@ -188,7 +230,7 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
       },
     });
     if (!session) {
-      throw new CountingNotFoundError('Inventory session');
+      throw new CountingSessionNotFoundError(sessionId);
     }
 
     return session.items.flatMap((item) => {
@@ -229,7 +271,22 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
         },
       });
       if (!session) {
-        throw new CountingNotFoundError('Active inventory session');
+        return await throwSessionStateConflict(tx, {
+          organizationId: input.organizationId,
+          sessionId: input.sessionId,
+          action: 'approve',
+        });
+      }
+
+      const hasCountedItem = session.items.some(
+        (item) => item.attempts.length > 0,
+      );
+      if (!hasCountedItem) {
+        throw new CountingConflictError(
+          'At least one item must be counted before approving the count.',
+          { sessionId: input.sessionId },
+          'COUNTING_NO_COUNTED_ITEMS',
+        );
       }
 
       const differences = session.items.flatMap((item) => {
@@ -302,8 +359,10 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
         },
       });
       if (updated.count !== 1) {
-        throw new CountingConflictError(
-          'The inventory session changed while it was being approved.',
+        throw new CountingSessionStateConflictError(
+          input.sessionId,
+          'approve',
+          'UNKNOWN',
         );
       }
 
@@ -319,7 +378,7 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
         },
       });
       if (!fullSession) {
-        throw new CountingNotFoundError('Inventory session');
+        throw new CountingSessionNotFoundError(input.sessionId);
       }
       return PrismaCountingMapper.toSession(fullSession);
     });
@@ -340,16 +399,18 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
       },
     });
     if (updated.count !== 1) {
-      throw new CountingConflictError(
-        'Only an active inventory session can be cancelled.',
-      );
+      return await throwSessionStateConflict(this.prisma, {
+        organizationId: input.organizationId,
+        sessionId: input.sessionId,
+        action: 'cancel',
+      });
     }
     const session = await this.findSessionById(
       input.organizationId,
       input.sessionId,
     );
     if (!session) {
-      throw new CountingNotFoundError('Inventory session');
+      throw new CountingSessionNotFoundError(input.sessionId);
     }
     return session;
   }
@@ -389,62 +450,24 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
     warehouseId: string,
     delta: Prisma.Decimal,
   ): Promise<Prisma.Decimal> {
-    if (delta.isPositive()) {
-      const balance = await tx.stockBalance.upsert({
-        where: {
-          organizationId_productId_warehouseId: {
-            organizationId,
-            productId,
-            warehouseId,
-          },
-        },
-        create: {
-          organizationId,
+    return applyStockBalanceDelta({
+      tx,
+      organizationId,
+      productId,
+      warehouseId,
+      delta,
+      balanceNotFoundError: () =>
+        new CountingNotFoundError('Stock balance', {
           productId,
           warehouseId,
-          quantity: delta,
-          version: 0,
-        },
-        update: {
-          quantity: { increment: delta },
-          version: { increment: 1 },
-        },
-        select: { quantity: true },
-      });
-      return balance.quantity;
-    }
-
-    const absDelta = delta.abs();
-    const updated = await tx.stockBalance.updateMany({
-      where: {
-        organizationId,
-        productId,
-        warehouseId,
-        quantity: { gte: absDelta },
-      },
-      data: {
-        quantity: { decrement: absDelta },
-        version: { increment: 1 },
-      },
-    });
-    if (updated.count !== 1) {
-      throw new CountingValidationError(
-        'A count adjustment would make stock negative.',
-      );
-    }
-    const balance = await tx.stockBalance.findUnique({
-      where: {
-        organizationId_productId_warehouseId: {
-          organizationId,
+        }),
+      insufficientStockError: ({ requested, available }) =>
+        new CountingNegativeStockError({
           productId,
           warehouseId,
-        },
-      },
-      select: { quantity: true },
+          requested,
+          available,
+        }),
     });
-    if (!balance) {
-      throw new CountingNotFoundError('Stock balance');
-    }
-    return balance.quantity;
   }
 }

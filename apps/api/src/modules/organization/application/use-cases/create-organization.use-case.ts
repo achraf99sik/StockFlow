@@ -9,6 +9,7 @@ import {
   ORGANIZATION_CREATION_PORT,
   type OrganizationCreationPort,
 } from '@organization/domain/ports/organization-creation.port.js';
+import { OrganizationSlugAlreadyExistsError } from '@organization/domain/errors/organization-domain.errors.js';
 
 export interface CreateOrganizationCommand {
   actorUserId: string;
@@ -17,13 +18,6 @@ export interface CreateOrganizationCommand {
   timezone?: string;
   defaultCurrency?: string;
   allowNegativeStock?: boolean;
-}
-
-class OrganizationSlugAlreadyExistsError extends Error {
-  constructor(slug: string) {
-    super(`Organization slug already in use: ${slug}`);
-    this.name = 'OrganizationSlugAlreadyExistsError';
-  }
 }
 
 @Injectable()
@@ -52,13 +46,24 @@ export class CreateOrganizationUseCase {
       allowNegativeStock: command.allowNegativeStock ?? false,
     });
 
-    return this.organizationCreation.createWithInitialOwner({
-      organization,
-      ownerMember: {
-        id: randomUUID(),
-        organizationId: organization.id,
-        userId: command.actorUserId,
-      },
-    });
+    try {
+      return await this.organizationCreation.createWithInitialOwner({
+        organization,
+        ownerMember: {
+          id: randomUUID(),
+          organizationId: organization.id,
+          userId: command.actorUserId,
+        },
+      });
+    } catch (error) {
+      const e = error as { code?: string; meta?: { target?: unknown } };
+      if (
+        e.code === 'P2002' &&
+        JSON.stringify(e.meta?.target ?? '').toLowerCase().includes('slug')
+      ) {
+        throw new OrganizationSlugAlreadyExistsError(normalizedSlug);
+      }
+      throw error;
+    }
   }
 }

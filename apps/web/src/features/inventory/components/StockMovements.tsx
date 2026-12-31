@@ -40,6 +40,7 @@ import {
 import {
   DEFAULT_STOCK_PAGE_SIZE,
   clearStockMovementsSearch,
+  stockMovementsSearchToExportQuery,
   stockMovementsSearchToQuery,
   type StockMovementsSearch,
 } from '../model/stock-search.js';
@@ -395,7 +396,7 @@ export function StockMovements({
             disabled={exportMutation.isPending}
             onClick={() => {
               setFeedback(null);
-              exportMutation.mutate(filters, {
+              exportMutation.mutate(stockMovementsSearchToExportQuery(search), {
                 onSuccess: (csv) =>
                   downloadCsv(
                     'stock-movements.csv',

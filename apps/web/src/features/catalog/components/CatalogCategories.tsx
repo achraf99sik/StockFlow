@@ -4,6 +4,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { useHasPermission } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { Button } from '@shared/ui/Button.js';
+import { SectionHeader } from '@shared/ui/SectionHeader.js';
 import {
   categoriesQueryOptions,
   useArchiveCategoryMutation,
@@ -63,10 +64,10 @@ export function CatalogCategories() {
       )}
 
       <section>
-        <header className="space-y-1">
-          <h2>Categories</h2>
-          <p>All active product categories in the current organization.</p>
-        </header>
+        <SectionHeader
+          title="Categories"
+          description="All active product categories in the current organization."
+        />
         {feedback && <p role="status">{feedback}</p>}
         {categoriesQuery.isPending && (
           <p className="text-ink-500">Loading categories...</p>

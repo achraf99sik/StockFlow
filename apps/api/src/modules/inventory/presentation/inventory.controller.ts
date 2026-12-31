@@ -1,5 +1,6 @@
 import {
   AdjustStockRequestSchema,
+  ExportMovementHistoryQuerySchema,
   RecordStockIssueRequestSchema,
   RecordStockReceiptRequestSchema,
   ReverseStockMovementRequestSchema,
@@ -7,6 +8,7 @@ import {
   ViewMovementHistoryQuerySchema,
   ViewStockBalancesQuerySchema,
   type AdjustStockRequest,
+  type ExportMovementHistoryQuery,
   type RecordStockIssueRequest,
   type RecordStockReceiptRequest,
   type ReverseStockMovementRequest,
@@ -206,8 +208,8 @@ export class InventoryController {
   @Header('Content-Type', 'text/csv')
   async exportMovements(
     @CurrentUser() user: JwtAuthUser,
-    @ContractQuery(ViewMovementHistoryQuerySchema)
-    dto: ViewMovementHistoryQuery,
+    @ContractQuery(ExportMovementHistoryQuerySchema)
+    dto: ExportMovementHistoryQuery,
   ): Promise<string> {
     return this.exportHistory.execute(requireOrganizationContext(user), {
       from: parseOptionalIsoDate(dto.from),
@@ -215,8 +217,6 @@ export class InventoryController {
       type: dto.type,
       productId: dto.productId,
       warehouseId: dto.warehouseId,
-      page: dto.page ?? 1,
-      limit: dto.limit ?? 1000,
     });
   }
 }

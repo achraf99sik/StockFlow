@@ -8,7 +8,13 @@ import {
   InventoryAuthorizer,
   type InventoryActorContext,
 } from '@inventory/application/services/inventory-authorizer.js';
-import { InventoryValidationError } from '@inventory/domain/errors/inventory-domain.errors.js';
+import {
+  InventorySameWarehouseTransferError,
+} from '@inventory/domain/errors/inventory-domain.errors.js';
+import {
+  validateMovementMetadata,
+  validatePositiveQuantity,
+} from '@inventory/application/services/stock-movement-validation.js';
 
 export interface TransferStockInput {
   productId: string;
@@ -37,19 +43,11 @@ export class TransferStockUseCase {
     input: TransferStockInput,
   ): Promise<InventoryMovementRecord> {
     await this.authorizer.requirePermission(context, 'inventory.write');
-    if (!Number.isFinite(input.quantity) || input.quantity <= 0) {
-      throw new InventoryValidationError(
-        'Transfer quantity must be greater than zero.',
-      );
-    }
+    validatePositiveQuantity(input.quantity, 'Transfer');
     if (input.sourceWarehouseId === input.destinationWarehouseId) {
-      throw new InventoryValidationError(
-        'Source and destination warehouses must be different.',
-      );
+      throw new InventorySameWarehouseTransferError(input.sourceWarehouseId);
     }
-    if (!input.idempotencyKey.trim()) {
-      throw new InventoryValidationError('An idempotency key is required.');
-    }
+    validateMovementMetadata(input);
 
     return this.inventoryRepository.postMovement({
       organizationId: context.organizationId,

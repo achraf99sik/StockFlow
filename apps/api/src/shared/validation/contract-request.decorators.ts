@@ -14,4 +14,5 @@ export const ContractQuery = <T extends ZodSchema>(
 export const ContractUuidParam = (
   param: string,
   label: string,
-): ParameterDecorator => Param(param, new ParseContractUuidPipe(label));
+): ParameterDecorator =>
+  Param(param, new ParseContractUuidPipe(label, param));

@@ -10,9 +10,14 @@ export function requireOrganizationContext(
   user: JwtAuthUser,
 ): OrganizationMemberContext {
   if (!user.organizationId || !user.memberId) {
-    throw new UnauthorizedException(
-      'An active organization context is required',
-    );
+    throw new UnauthorizedException({
+      code: 'ORG_CONTEXT_REQUIRED',
+      message: 'An active organization context is required',
+      details: {
+        hasOrganizationId: Boolean(user.organizationId),
+        hasMemberId: Boolean(user.memberId),
+      },
+    });
   }
   return {
     organizationId: user.organizationId,

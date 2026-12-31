@@ -18,6 +18,10 @@ const KIND_TO_STATUS: Record<DomainErrorKind, HttpStatus> = {
   INVARIANT: HttpStatus.UNPROCESSABLE_ENTITY,
 };
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 @Catch()
 export class GlobalHttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(GlobalHttpExceptionFilter.name);
@@ -50,12 +54,19 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
         typeof body === 'object' && body !== null && 'message' in body
           ? (body as { message: string | string[] }).message
           : exception.message;
+      const details =
+        isRecord(body) && isRecord(body.details) ? body.details : undefined;
+      const bodyCode =
+        isRecord(body) && typeof body.code === 'string' ? body.code : undefined;
 
       response.status(status).json({
         statusCode: status,
         error: HttpStatus[status] ?? 'Error',
-        code: status === HttpStatus.BAD_REQUEST ? 'VALIDATION_ERROR' : 'HTTP_ERROR',
+        code:
+          bodyCode ??
+          (status === HttpStatus.BAD_REQUEST ? 'VALIDATION_ERROR' : 'HTTP_ERROR'),
         message,
+        ...(details ? { details } : {}),
         requestId,
         timestamp: new Date().toISOString(),
         path: request.url,

@@ -86,6 +86,9 @@ export type ViewStockBalancesQuery = Request<
 export type ViewMovementHistoryQuery = Request<
   typeof schemas.ViewMovementHistoryQuerySchema
 >;
+export type ExportMovementHistoryQuery = Request<
+  typeof schemas.ExportMovementHistoryQuerySchema
+>;
 export type StartInventoryCountRequest = Request<
   typeof schemas.StartInventoryCountRequestSchema
 >;
@@ -119,6 +122,9 @@ export type ViewDashboardQuery = Request<
 >;
 export type ViewInventoryReportsQuery = Request<
   typeof schemas.ViewInventoryReportsQuerySchema
+>;
+export type ExportInventoryReportQuery = Request<
+  typeof schemas.ExportInventoryReportQuerySchema
 >;
 export type ViewAuditHistoryQuery = Request<
   typeof schemas.ViewAuditHistoryQuerySchema

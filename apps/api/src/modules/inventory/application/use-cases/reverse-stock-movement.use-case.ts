@@ -9,10 +9,12 @@ import {
   type InventoryActorContext,
 } from '@inventory/application/services/inventory-authorizer.js';
 import {
-  InventoryConflictError,
-  InventoryNotFoundError,
-  InventoryValidationError,
+  InventoryMovementNotFoundError,
+  InventoryReversalNotAllowedError,
+  InventoryReversalReasonRequiredError,
 } from '@inventory/domain/errors/inventory-domain.errors.js';
+import { validateMovementIdempotencyKey } from '@inventory/application/services/stock-movement-validation.js';
+import { negateDecimalString } from '@shared/validation/values.js';
 
 export interface ReverseStockMovementInput {
   movementId: string;
@@ -36,10 +38,9 @@ export class ReverseStockMovementUseCase {
     input: ReverseStockMovementInput,
   ): Promise<InventoryMovementRecord> {
     await this.authorizer.requirePermission(context, 'inventory.reverse');
-    if (!input.idempotencyKey.trim() || !input.reason.trim()) {
-      throw new InventoryValidationError(
-        'An idempotency key and reversal reason are required.',
-      );
+    validateMovementIdempotencyKey(input.idempotencyKey);
+    if (!input.reason.trim()) {
+      throw new InventoryReversalReasonRequiredError();
     }
 
     const original = await this.inventoryRepository.findMovementById(
@@ -47,11 +48,18 @@ export class ReverseStockMovementUseCase {
       input.movementId,
     );
     if (!original) {
-      throw new InventoryNotFoundError('Stock movement');
+      throw new InventoryMovementNotFoundError(input.movementId);
     }
-    if (original.reversalOfId !== null || original.reversedById !== null) {
-      throw new InventoryConflictError(
-        'This stock movement cannot be reversed.',
+    if (original.reversalOfId !== null) {
+      throw new InventoryReversalNotAllowedError(
+        input.movementId,
+        'reversal_movement',
+      );
+    }
+    if (original.reversedById !== null) {
+      throw new InventoryReversalNotAllowedError(
+        input.movementId,
+        'already_reversed',
       );
     }
 
@@ -68,7 +76,7 @@ export class ReverseStockMovementUseCase {
       entries: original.entries.map((entry) => ({
         productId: entry.productId,
         warehouseId: entry.warehouseId,
-        delta: (-Number(entry.delta)).toString(),
+        delta: negateDecimalString(entry.delta),
       })),
     });
   }

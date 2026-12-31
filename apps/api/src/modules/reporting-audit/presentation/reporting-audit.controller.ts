@@ -1,7 +1,9 @@
 import {
+  ExportInventoryReportQuerySchema,
   ViewAuditHistoryQuerySchema,
   ViewDashboardQuerySchema,
   ViewInventoryReportsQuerySchema,
+  type ExportInventoryReportQuery,
   type ViewAuditHistoryQuery,
   type ViewDashboardQuery,
   type ViewInventoryReportsQuery,
@@ -66,8 +68,8 @@ export class ReportingAuditController {
       requireOrganizationContext(user),
       {
         warehouseId: dto.warehouseId,
-        from: dto.from ? new Date(dto.from) : undefined,
-        to: dto.to ? new Date(dto.to) : undefined,
+        from: parseOptionalIsoDate(dto.from),
+        to: parseOptionalIsoDate(dto.to),
         page: dto.page ?? 1,
         limit: dto.limit ?? 20,
       },
@@ -80,14 +82,13 @@ export class ReportingAuditController {
   @Header('Content-Type', 'text/csv')
   async exportInventory(
     @CurrentUser() user: JwtAuthUser,
-    @ContractQuery(ViewDashboardQuerySchema) dto: ViewDashboardQuery,
+    @ContractQuery(ExportInventoryReportQuerySchema)
+    dto: ExportInventoryReportQuery,
   ): Promise<string> {
     return this.exportReports.execute(requireOrganizationContext(user), {
       warehouseId: dto.warehouseId,
       from: parseOptionalIsoDate(dto.from),
       to: parseOptionalIsoDate(dto.to),
-      page: 1,
-      limit: 1000,
     });
   }
 

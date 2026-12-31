@@ -10,6 +10,7 @@ import { useHasPermission } from '@auth/index.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { Badge } from '@shared/ui/Badge.js';
 import { Button } from '@shared/ui/Button.js';
+import { SectionHeader } from '@shared/ui/SectionHeader.js';
 import { DataTable } from '@shared/ui/DataTable.js';
 import {
   FilterActions,
@@ -306,10 +307,10 @@ export function CatalogProducts({
   return (
     <>
       <section>
-        <header className="space-y-1">
-          <h2>Products</h2>
-          <p>Search and maintain the product catalog used across stock operations.</p>
-        </header>
+        <SectionHeader
+          title="Products"
+          description="Search and maintain the product catalog used across stock operations."
+        />
         {feedback && <p role="status">{feedback}</p>}
 
         <ProductFilters

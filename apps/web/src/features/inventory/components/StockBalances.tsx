@@ -16,6 +16,7 @@ import { Badge } from '@shared/ui/Badge.js';
 import { DataTable } from '@shared/ui/DataTable.js';
 import { FilterActions, FilterSelect } from '@shared/ui/Filters.js';
 import { PageSummary } from '@shared/ui/PageSummary.js';
+import { SectionHeader } from '@shared/ui/SectionHeader.js';
 import { Pagination } from '@shared/ui/Pagination.js';
 import {
   lowStockQueryOptions,
@@ -209,13 +210,10 @@ export function StockBalances({ search, onSearchChange }: StockBalancesProps) {
   return (
     <>
       <section>
-        <header className="space-y-1">
-          <h2>Stock balances</h2>
-          <p>
-            Current on-hand quantities by product and warehouse. Filter to a
-            specific product or location.
-          </p>
-        </header>
+        <SectionHeader
+          title="Stock balances"
+          description="Current on-hand quantities by product and warehouse. Filter to a specific product or location."
+        />
         <BalanceFilters
           key={`${search.productId ?? ''}|${search.warehouseId ?? ''}`}
           search={search}

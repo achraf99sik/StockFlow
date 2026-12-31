@@ -10,10 +10,18 @@ import {
   type PostInventoryMovementInput,
 } from '@inventory/domain/ports/inventory.repository.port.js';
 import {
-  InventoryConflictError,
-  InventoryNotFoundError,
-  InventoryValidationError,
+  InventoryEntryValidationError,
+  InventoryIdempotencyConflictError,
+  InventoryIdempotencyKeyRequiredError,
+  InventoryInsufficientStockError,
+  InventoryProductNotFoundError,
+  InventoryQuantityError,
+  InventoryReversalNotAllowedError,
+  InventoryStockBalanceNotFoundError,
+  InventoryWarehouseNotFoundError,
 } from '@inventory/domain/errors/inventory-domain.errors.js';
+import { isValidDecimalString } from '@shared/validation/values.js';
+import { applyStockBalanceDelta } from '@shared/prisma/stock-balance.js';
 import {
   findStockBalancePage,
   stockBalanceWarehouseSelect,
@@ -33,6 +41,7 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
   async postMovement(
     input: PostInventoryMovementInput,
   ): Promise<InventoryMovementRecord> {
+    this.validateInput(input);
     try {
       return await this.prisma.$transaction(async (tx) => {
         const existing = await this.findMovementInTransaction(
@@ -96,8 +105,19 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
         return PrismaInventoryMapper.toMovement(movement);
       });
     } catch (error) {
-      const e = error as { code?: string };
+      const e = error as { code?: string; meta?: { target?: unknown } };
       if (e.code === 'P2002') {
+        if (
+          input.reversalOfId &&
+          JSON.stringify(e.meta?.target ?? '').toLowerCase().includes(
+            'reversalofid',
+          )
+        ) {
+          throw new InventoryReversalNotAllowedError(
+            input.reversalOfId,
+            'already_reversed',
+          );
+        }
         const existing = await this.findMovementByIdempotencyKey(
           input.organizationId,
           input.idempotencyKey,
@@ -311,9 +331,7 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
       );
 
     if (!same) {
-      throw new InventoryConflictError(
-        'The idempotency key was already used with a different payload.',
-      );
+      throw new InventoryIdempotencyConflictError(input.idempotencyKey);
     }
   }
 
@@ -354,11 +372,50 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
         }),
       ]);
       if (!product) {
-        throw new InventoryNotFoundError('Active product');
+        throw new InventoryProductNotFoundError(entry.productId);
       }
       if (!warehouse) {
-        throw new InventoryNotFoundError('Active warehouse');
+        throw new InventoryWarehouseNotFoundError(entry.warehouseId);
       }
+    }
+  }
+
+  private validateInput(input: PostInventoryMovementInput): void {
+    if (input.entries.length === 0) {
+      throw new InventoryEntryValidationError(
+        'INVENTORY_ENTRIES_REQUIRED',
+        'A stock movement requires at least one ledger entry.',
+      );
+    }
+    const seen = new Set<string>();
+    for (const entry of input.entries) {
+      const delta = entry.delta.trim();
+      if (!isValidDecimalString(delta, 3)) {
+        throw new InventoryEntryValidationError(
+          'INVENTORY_INVALID_DELTA',
+          'Stock movement quantity must be a finite number with at most 3 decimal places.',
+          { productId: entry.productId, warehouseId: entry.warehouseId },
+        );
+      }
+      if (Number(delta) === 0) {
+        throw new InventoryEntryValidationError(
+          'INVENTORY_INVALID_DELTA',
+          'Stock movement quantity cannot be zero.',
+          { productId: entry.productId, warehouseId: entry.warehouseId },
+        );
+      }
+      const key = `${entry.productId}:${entry.warehouseId}`;
+      if (seen.has(key)) {
+        throw new InventoryEntryValidationError(
+          'INVENTORY_DUPLICATE_ENTRY',
+          'A stock movement cannot contain duplicate product and warehouse entries.',
+          { productId: entry.productId, warehouseId: entry.warehouseId },
+        );
+      }
+      seen.add(key);
+    }
+    if (!input.idempotencyKey.trim()) {
+      throw new InventoryIdempotencyKeyRequiredError();
     }
   }
 
@@ -371,68 +428,27 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
   ): Promise<Prisma.Decimal> {
     const change = new Prisma.Decimal(delta);
     if (change.isZero()) {
-      throw new InventoryValidationError(
+      throw new InventoryQuantityError(
+        'INVENTORY_QUANTITY_ZERO',
         'Stock movement quantity cannot be zero.',
+        { productId, warehouseId },
       );
     }
-
-    if (change.isPositive()) {
-      const balance = await tx.stockBalance.upsert({
-        where: {
-          organizationId_productId_warehouseId: {
-            organizationId,
-            productId,
-            warehouseId,
-          },
-        },
-        create: {
-          organizationId,
+    return applyStockBalanceDelta({
+      tx,
+      organizationId,
+      productId,
+      warehouseId,
+      delta: change,
+      balanceNotFoundError: () =>
+        new InventoryStockBalanceNotFoundError({ productId, warehouseId }),
+      insufficientStockError: ({ requested, available }) =>
+        new InventoryInsufficientStockError({
           productId,
           warehouseId,
-          quantity: change,
-          version: 0,
-        },
-        update: {
-          quantity: { increment: change },
-          version: { increment: 1 },
-        },
-        select: { quantity: true },
-      });
-      return balance.quantity;
-    }
-
-    const absChange = change.abs();
-    const updated = await tx.stockBalance.updateMany({
-      where: {
-        organizationId,
-        productId,
-        warehouseId,
-        quantity: { gte: absChange },
-      },
-      data: {
-        quantity: { decrement: absChange },
-        version: { increment: 1 },
-      },
+          requested,
+          available,
+        }),
     });
-    if (updated.count !== 1) {
-      throw new InventoryValidationError(
-        'Insufficient stock for this movement.',
-      );
-    }
-
-    const balance = await tx.stockBalance.findUnique({
-      where: {
-        organizationId_productId_warehouseId: {
-          organizationId,
-          productId,
-          warehouseId,
-        },
-      },
-      select: { quantity: true },
-    });
-    if (!balance) {
-      throw new InventoryNotFoundError('Stock balance');
-    }
-    return balance.quantity;
   }
 }

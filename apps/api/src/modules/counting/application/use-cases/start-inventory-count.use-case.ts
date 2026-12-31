@@ -8,7 +8,7 @@ import {
   CountingAuthorizer,
   type CountingActorContext,
 } from '@counting/application/services/counting-authorizer.js';
-import { CountingValidationError } from '@counting/domain/errors/counting-domain.errors.js';
+import { CountingNameRequiredError } from '@counting/domain/errors/counting-domain.errors.js';
 
 export interface StartInventoryCountInput {
   warehouseId: string;
@@ -32,7 +32,7 @@ export class StartInventoryCountUseCase {
   ): Promise<CountingSessionRecord> {
     await this.authorizer.requirePermission(context, 'counting.write');
     if (!input.name.trim()) {
-      throw new CountingValidationError('A count name is required.');
+      throw new CountingNameRequiredError();
     }
     return this.countingRepository.startCount({
       organizationId: context.organizationId,

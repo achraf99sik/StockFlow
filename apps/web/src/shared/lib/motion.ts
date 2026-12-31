@@ -7,7 +7,7 @@ if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger);
 }
 
-export { gsap, ScrollTrigger, useGSAP };
+export { gsap, useGSAP };
 
 export function prefersReducedMotion(): boolean {
   return (

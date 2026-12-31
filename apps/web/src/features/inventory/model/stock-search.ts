@@ -1,6 +1,7 @@
 import { StockMovementTypeSchema, UUIDSchema } from '@stockflow/contracts';
 import { z } from 'zod';
 import type {
+  MovementExportQuery,
   MovementHistoryQuery,
   StockBalancesQuery,
 } from '../api/inventory.queries.js';
@@ -49,6 +50,18 @@ export function stockMovementsSearchToQuery(
     warehouseId: search.warehouseId,
     page: search.page ?? 1,
     limit: DEFAULT_STOCK_PAGE_SIZE,
+  };
+}
+
+export function stockMovementsSearchToExportQuery(
+  search: StockMovementsSearch,
+): MovementExportQuery {
+  return {
+    from: search.from,
+    to: search.to,
+    type: search.type,
+    productId: search.productId,
+    warehouseId: search.warehouseId,
   };
 }
 
