@@ -77,7 +77,6 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
             entries: {
               create: input.entries.map((entry) => ({
                 id: randomUUID(),
-                organizationId: input.organizationId,
                 productId: entry.productId,
                 warehouseId: entry.warehouseId,
                 delta: new Prisma.Decimal(entry.delta),

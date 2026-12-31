@@ -274,7 +274,6 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
             entries: {
               create: differences.map((difference) => ({
                 id: randomUUID(),
-                organizationId: input.organizationId,
                 productId: difference.productId,
                 warehouseId: difference.warehouseId,
                 delta: difference.delta,
