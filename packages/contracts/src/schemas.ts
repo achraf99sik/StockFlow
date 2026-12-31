@@ -20,11 +20,27 @@ interface TextOptions {
   min?: number;
   minMessage?: string;
   trim?: boolean;
+  toLowerCase?: boolean;
+  toUpperCase?: boolean;
+}
+
+function applyTextTransforms(
+  schema: z.ZodString,
+  options: Pick<TextOptions, 'trim' | 'toLowerCase' | 'toUpperCase'>,
+): z.ZodString {
+  let next = schema;
+  if (options.trim) next = next.trim();
+  if (options.toLowerCase) next = next.toLowerCase();
+  if (options.toUpperCase) next = next.toUpperCase();
+  return next;
 }
 
 function requiredText(label: string, max?: number, options: TextOptions = {}) {
-  let schema = z.string(`${label} is required.`);
-  if (options.trim) schema = schema.trim();
+  let schema = applyTextTransforms(z.string(`${label} is required.`), {
+    trim: options.trim ?? true,
+    toLowerCase: options.toLowerCase,
+    toUpperCase: options.toUpperCase,
+  });
   schema = schema.min(
     options.min ?? 1,
     options.minMessage ?? `${label} is required.`,
@@ -36,7 +52,11 @@ function requiredText(label: string, max?: number, options: TextOptions = {}) {
 }
 
 function optionalText(label: string, max: number, options: TextOptions = {}) {
-  let schema = z.string(`${label} must be text.`);
+  let schema = applyTextTransforms(z.string(`${label} must be text.`), {
+    trim: options.trim ?? true,
+    toLowerCase: options.toLowerCase,
+    toUpperCase: options.toUpperCase,
+  });
   if (options.min !== undefined) {
     schema = schema.min(
       options.min,
@@ -58,10 +78,28 @@ function nullableOptionalText(
 interface NumberOptions {
   min?: number;
   minMessage?: string;
+  nonZero?: boolean;
+  scale?: number;
+  scaleMessage?: string;
 }
 
-function numberSchema(label: string, options: NumberOptions = {}) {
-  let schema = z.number(`${label} must be a number.`);
+function hasAtMostDecimals(value: number, scale: number): boolean {
+  const factor = 10 ** scale;
+  return Math.abs(value * factor - Math.round(value * factor)) < 1e-9;
+}
+
+function finiteNumberSchema(label: string, options: NumberOptions = {}) {
+  let schema = z
+    .number(`${label} must be a number.`)
+    .refine((value) => Number.isFinite(value), `${label} must be a finite number.`);
+
+  if (options.nonZero) {
+    schema = schema.refine(
+      (value) => value !== 0,
+      `${label} cannot be zero.`,
+    );
+  }
+
   if (options.min !== undefined) {
     schema = schema.min(
       options.min,
@@ -69,15 +107,24 @@ function numberSchema(label: string, options: NumberOptions = {}) {
         `${label} must be at least ${options.min.toLocaleString('en-US')}.`,
     );
   }
+
+  if (options.scale !== undefined) {
+    const scale = options.scale;
+    schema = schema.refine(
+      (value) => hasAtMostDecimals(value, scale),
+      options.scaleMessage ??
+        `${label} can have at most ${scale} decimal places.`,
+    );
+  }
   return schema;
 }
 
 function optionalNumber(label: string, options: NumberOptions = {}) {
-  return numberSchema(label, options).optional();
+  return finiteNumberSchema(label, options).optional();
 }
 
 function nullableOptionalNumber(label: string, options: NumberOptions = {}) {
-  return numberSchema(label, options).nullable().optional();
+  return finiteNumberSchema(label, options).nullable().optional();
 }
 
 function applyMin<
@@ -102,6 +149,7 @@ function optionalInt(
   const schema = applyMin(
     z
       .number(`${label} must be a number.`)
+      .refine((value) => Number.isFinite(value), `${label} must be a finite number.`)
       .int(`${label} must be a whole number.`),
     label,
     options,
@@ -119,6 +167,7 @@ function optionalQueryInt(
   let schema = applyMin(
     z.coerce
       .number(`${label} must be a number.`)
+      .refine((value) => Number.isFinite(value), `${label} must be a finite number.`)
       .int(`${label} must be a whole number.`),
     label,
     options,
@@ -228,7 +277,7 @@ export const CatalogAvailabilitySchema = z.enum(
 
 export const AuthUserSchema = z.strictObject({
   id: UUIDSchema,
-  email: z.string().email(),
+  email: z.email(),
   firstName: z.string(),
   lastName: z.string(),
   emailVerified: z.boolean(),
@@ -249,7 +298,7 @@ export const MemberStatusSchema = z.enum(
 
 export const OrganizationMemberSummarySchema = z.strictObject({
   id: UUIDSchema,
-  email: z.string().email(),
+  email: z.email(),
   firstName: z.string(),
   lastName: z.string(),
   status: MemberStatusSchema,
@@ -266,6 +315,8 @@ export const OrganizationRoleSummarySchema = z.strictObject({
 
 const emailSchema = z
   .string('Email is required.')
+  .trim()
+  .toLowerCase()
   .email('Enter a valid email address.')
   .max(255, maxLengthMessage('Email', 255));
 const passwordSchema = z
@@ -340,7 +391,7 @@ export const AssignRoleRequestSchema = requestBody({ roleId: UUIDSchema });
 export const SetRolePermissionsRequestSchema = requestBody({
   permissionKeys: z
     .array(
-      z.string('Each permission key must be text.'),
+      z.string('Each permission key must be text.').trim().min(1),
       'Permissions must be a list.',
     )
     .min(1, 'Select at least one permission.')
@@ -371,21 +422,24 @@ export const OrganizationSchema = z.strictObject({
 });
 
 const timezoneField = optionalText('Timezone', 64);
-const defaultCurrencyField = z
-  .string('Currency must be text.')
-  .regex(/^[A-Z]{3}$/, 'Use a 3-letter currency code (for example USD or MAD).')
-  .optional();
+const defaultCurrencyField = optionalText('Currency', 3, {
+  toUpperCase: true,
+})?.pipe(
+  z
+    .string()
+    .regex(/^[A-Z]{3}$/, 'Use a 3-letter currency code (for example USD or MAD).')
+    .optional(),
+);
 
 export const CreateOrganizationRequestSchema = requestBody({
   name: requiredText('Name', 120, {
     min: 2,
     minMessage: 'Name must be at least 2 characters.',
-    trim: true,
   }),
   slug: requiredText('Slug', 64, {
     min: 2,
     minMessage: 'Slug must be at least 2 characters.',
-    trim: true,
+    toLowerCase: true,
   }).regex(
     /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
     'Use lowercase letters, numbers, and single hyphens only (for example my-org).',
@@ -493,11 +547,14 @@ export const UpdateCategoryRequestSchema = requestBody({
   description: optionalDescription,
 });
 
-const optionalWarehouseCode = optionalText('Warehouse code', 100, { min: 1 });
+const optionalWarehouseCode = optionalText('Warehouse code', 100, {
+  min: 1,
+  toUpperCase: true,
+});
 const optionalWarehouseName = optionalText('Warehouse name', 200, { min: 1 });
 
 export const CreateWarehouseRequestSchema = requestBody({
-  code: requiredText('Warehouse code', 100),
+  code: requiredText('Warehouse code', 100, { toUpperCase: true }),
   name: requiredText('Warehouse name', 200),
   description: optionalDescription,
 });
@@ -517,10 +574,14 @@ export const CreateProductRequestSchema = requestBody({
   reorderLevel: optionalNumber('Reorder level', {
     min: 0,
     minMessage: 'Reorder level cannot be negative.',
+    scale: 3,
+    scaleMessage: 'Reorder level can have at most 3 decimal places.',
   }),
   unitCost: optionalNumber('Unit cost', {
     min: 0,
     minMessage: 'Unit cost cannot be negative.',
+    scale: 3,
+    scaleMessage: 'Unit cost can have at most 3 decimal places.',
   }),
   isActive: optionalBoolean('Active status'),
 });
@@ -534,10 +595,14 @@ export const UpdateProductRequestSchema = requestBody({
   reorderLevel: nullableOptionalNumber('Reorder level', {
     min: 0,
     minMessage: 'Reorder level cannot be negative.',
+    scale: 3,
+    scaleMessage: 'Reorder level can have at most 3 decimal places.',
   }),
   unitCost: nullableOptionalNumber('Unit cost', {
     min: 0,
     minMessage: 'Unit cost cannot be negative.',
+    scale: 3,
+    scaleMessage: 'Unit cost can have at most 3 decimal places.',
   }),
   isActive: optionalBoolean('Active status'),
 });
@@ -601,11 +666,13 @@ export const InventoryStockBalanceSchema = z.strictObject({
   updatedAt: DateTimeSchema,
 });
 
-export const InventoryPageSchema = PageSchema;
+export const InventoryPageSchema = PageSchema(InventoryStockBalanceSchema);
 
-const positiveQuantity = numberSchema('Quantity', {
+const positiveQuantity = finiteNumberSchema('Quantity', {
   min: 0.001,
   minMessage: 'Quantity must be at least 0.001.',
+  scale: 3,
+  scaleMessage: 'Quantity can have at most 3 decimal places.',
 });
 const stockMovementMetadata = {
   idempotencyKey: requiredText('Idempotency key', 255),
@@ -629,12 +696,22 @@ export const TransferStockRequestSchema = requestBody({
   destinationWarehouseId: UUIDSchema,
   quantity: positiveQuantity,
   ...stockMovementMetadata,
-});
+}).refine(
+  (data) => data.sourceWarehouseId !== data.destinationWarehouseId,
+  {
+    message: 'Source and destination warehouses must be different.',
+    path: ['destinationWarehouseId'],
+  },
+);
 
 export const AdjustStockRequestSchema = requestBody({
   productId: UUIDSchema,
   warehouseId: UUIDSchema,
-  quantity: numberSchema('Quantity'),
+  quantity: finiteNumberSchema('Quantity', {
+    nonZero: true,
+    scale: 3,
+    scaleMessage: 'Quantity can have at most 3 decimal places.',
+  }),
   reasonCode: AdjustmentReasonSchema,
   ...stockMovementMetadata,
 });
@@ -710,9 +787,11 @@ export const StartInventoryCountRequestSchema = requestBody({
 
 export const RecordPhysicalQuantitiesRequestSchema = requestBody({
   itemId: UUIDSchema,
-  countedQuantity: numberSchema('Counted quantity', {
+  countedQuantity: finiteNumberSchema('Counted quantity', {
     min: 0,
     minMessage: 'Counted quantity cannot be negative.',
+    scale: 3,
+    scaleMessage: 'Counted quantity can have at most 3 decimal places.',
   }),
   notes: optionalText('Notes', 2000),
 });
@@ -898,7 +977,8 @@ export const AuditLogSchema = z.strictObject({
   createdAt: DateTimeSchema,
 });
 
-export const ReportingPageSchema = PageSchema;
+export const ReportingPageSchema = PageSchema(InventoryReportSchema);
+export const AuditLogPageSchema = PageSchema(AuditLogSchema);
 
 export const ViewDashboardQuerySchema = queryParams({
   warehouseId: optionalUuid,

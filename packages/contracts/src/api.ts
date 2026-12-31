@@ -365,7 +365,7 @@ export const stockflowApiContract = {
     ),
     listBalances: get(
       '/inventory/balances',
-      schemas.InventoryPageSchema(schemas.InventoryStockBalanceSchema),
+      schemas.PageSchema(schemas.InventoryStockBalanceSchema),
       { query: schemas.ViewStockBalancesQuerySchema },
     ),
     listLowStock: get(
@@ -374,7 +374,7 @@ export const stockflowApiContract = {
     ),
     listMovements: get(
       '/inventory/movements',
-      schemas.InventoryPageSchema(schemas.InventoryMovementSchema),
+      schemas.PageSchema(schemas.InventoryMovementSchema),
       { query: schemas.ViewMovementHistoryQuerySchema },
     ),
     exportMovements: get(
@@ -416,7 +416,7 @@ export const stockflowApiContract = {
     }),
     previous: get(
       '/inventory-counts',
-      schemas.ReportingPageSchema(schemas.CountingSessionSchema),
+      schemas.PageSchema(schemas.CountingSessionSchema),
       { query: schemas.ViewPreviousCountsQuerySchema },
     ),
   },
@@ -459,7 +459,7 @@ export const stockflowApiContract = {
     }),
     inventory: get(
       '/reporting/inventory',
-      schemas.ReportingPageSchema(schemas.InventoryReportSchema),
+      schemas.ReportingPageSchema,
       { query: schemas.ViewInventoryReportsQuerySchema },
     ),
     exportInventory: get(
@@ -470,7 +470,7 @@ export const stockflowApiContract = {
     ),
     audit: get(
       '/reporting/audit',
-      schemas.ReportingPageSchema(schemas.AuditLogSchema),
+      schemas.PageSchema(schemas.AuditLogSchema),
       { query: schemas.ViewAuditHistoryQuerySchema },
     ),
   },
