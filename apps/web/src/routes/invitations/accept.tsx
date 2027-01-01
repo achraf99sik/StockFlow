@@ -22,7 +22,7 @@ function AcceptInvitationPage() {
 
   return (
     <WorkspaceShell>
-      <main className="gap-8">
+      <main className="gap-4 sm:gap-8">
         <PageHeader
           eyebrow="Invitations"
           title="Accept organization invitation"

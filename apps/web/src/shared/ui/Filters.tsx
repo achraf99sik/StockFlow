@@ -19,7 +19,7 @@ export function FilterInput({
   type = 'text',
 }: FilterInputProps) {
   return (
-    <div className="min-w-44 flex-1 basis-48">
+    <div className="w-full min-w-0 flex-1 basis-full sm:min-w-44 sm:basis-48">
       <label htmlFor={id}>{label}</label>
       <input
         id={id}
@@ -57,7 +57,7 @@ export function FilterSelect({
   options,
 }: FilterSelectProps) {
   return (
-    <div className="min-w-44 flex-1 basis-48">
+    <div className="w-full min-w-0 flex-1 basis-full sm:min-w-44 sm:basis-48">
       <label htmlFor={id}>{label}</label>
       <SelectControl
         id={id}
@@ -90,12 +90,17 @@ export function FilterActions({
   clearLabel = 'Clear filters',
 }: FilterActionsProps) {
   return (
-    <div className="flex flex-none items-center gap-2 self-end">
-      <Button type="submit" variant="primary">
+    <div className="flex w-full flex-none items-center gap-2 self-end sm:w-auto">
+      <Button type="submit" variant="primary" className="flex-1 sm:flex-none">
         {submitLabel}
       </Button>
       {hasFilters && (
-        <Button type="button" variant="ghost" onClick={onClear}>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={onClear}
+          className="flex-1 sm:flex-none"
+        >
           {clearLabel}
         </Button>
       )}

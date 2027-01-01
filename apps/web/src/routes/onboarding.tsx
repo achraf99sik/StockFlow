@@ -35,7 +35,7 @@ function OnboardingPage() {
 
   return (
     <WorkspaceShell>
-      <main className="gap-8">
+      <main className="gap-4 sm:gap-8">
         <PageHeader
           eyebrow="Organizations"
           title="Organization onboarding"

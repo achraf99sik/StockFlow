@@ -14,7 +14,7 @@ export const Route = createFileRoute('/account')({
 function AccountPage() {
   return (
     <WorkspaceShell>
-      <main className="gap-8">
+      <main className="gap-4 sm:gap-8">
         <PageHeader
           eyebrow="Your account"
           title="Account settings"

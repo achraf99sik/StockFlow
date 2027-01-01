@@ -327,18 +327,18 @@ function PublicHomePage() {
       >
         <nav
           aria-label="Main navigation"
-          className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-10"
+          className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-10"
         >
           <Link
             to="/"
-            className="flex items-center gap-3 text-ink-950 no-underline hover:no-underline"
+            className="flex min-w-0 shrink-0 items-center gap-2 text-ink-950 no-underline hover:no-underline sm:gap-3"
           >
             <BrandMark size="sm" />
             <span className="space-y-0.5">
-              <span className="font-display block text-xl font-semibold leading-none tracking-tight">
+              <span className="font-display block text-lg font-semibold leading-none tracking-tight sm:text-xl">
                 StockFlow
               </span>
-              <span className="block text-[0.625rem] font-bold uppercase tracking-[0.22em] text-brand-700">
+              <span className="hidden text-[0.625rem] font-bold uppercase tracking-[0.22em] text-brand-700 sm:block">
                 Inventory studio
               </span>
             </span>
@@ -364,22 +364,25 @@ function PublicHomePage() {
             ))}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {homeNavigationMode === 'anonymous' ? (
               <>
                 <Link
                   to="/login"
-                  className="rounded-full px-3.5 py-2 text-sm font-semibold text-ink-700 no-underline transition hover:bg-brand-50 hover:text-brand-800 hover:no-underline"
+                  className="hidden rounded-full px-2.5 py-2 text-sm font-semibold text-ink-700 no-underline transition hover:bg-brand-50 hover:text-brand-800 hover:no-underline min-[360px]:inline sm:px-3.5"
                 >
                   Sign in
                 </Link>
                 <Magnetic strength={0.12}>
                   <Link
                     to="/register"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-brand-700 px-4 py-2 text-sm font-semibold text-white no-underline shadow-[0_14px_28px_-16px_rgb(0_0_0/0.35)] transition hover:bg-brand-800 hover:no-underline"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-brand-700 px-3.5 py-2 text-sm font-semibold text-white no-underline shadow-[0_14px_28px_-16px_rgb(0_0_0/0.35)] transition hover:bg-brand-800 hover:no-underline sm:px-4"
                   >
                     Get started
-                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="hidden h-4 w-4 sm:block"
+                    />
                   </Link>
                 </Magnetic>
               </>
@@ -391,12 +394,15 @@ function PublicHomePage() {
                       ? '/dashboard'
                       : '/onboarding'
                   }
-                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-700 px-4 py-2 text-sm font-semibold text-white no-underline shadow-[0_14px_28px_-16px_rgb(0_0_0/0.35)] transition hover:bg-brand-800 hover:no-underline"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brand-700 px-3.5 py-2 text-sm font-semibold text-white no-underline shadow-[0_14px_28px_-16px_rgb(0_0_0/0.35)] transition hover:bg-brand-800 hover:no-underline sm:px-4"
                 >
                   {homeNavigationMode === 'workspace'
                     ? 'Open dashboard'
                     : 'Finish setup'}
-                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="hidden h-4 w-4 sm:block"
+                  />
                 </Link>
               </Magnetic>
             )}
@@ -409,13 +415,13 @@ function PublicHomePage() {
         className="mx-auto flex w-full max-w-none flex-col gap-0 px-0 py-0 sm:px-0 lg:px-0 lg:py-0"
       >
         <section className="relative space-y-0 rounded-none border-0 bg-transparent p-0 shadow-none sm:p-0">
-          <div className="mx-auto w-full max-w-7xl px-4 pb-12 pt-12 sm:px-6 sm:pb-16 sm:pt-16 lg:px-10 lg:pb-20 lg:pt-20">
-            <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
+          <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-10 sm:px-6 sm:pb-16 sm:pt-16 lg:px-10 lg:pb-20 lg:pt-20">
+            <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-10">
               <div className="lg:col-span-8">
                 <span data-hero-eyebrow className="eyebrow">
                   Inventory, composed
                 </span>
-                <h1 className="mt-6 font-display text-[3.1rem] font-semibold leading-[0.97] tracking-[-0.035em] text-ink-950 sm:text-[4.4rem] lg:text-[5.5rem] xl:text-[6.1rem]">
+                <h1 className="mt-5 font-display text-[2.25rem] font-semibold leading-[1.02] tracking-[-0.035em] text-ink-950 sm:mt-6 sm:text-[4.4rem] sm:leading-[0.97] lg:text-[5.5rem] xl:text-[6.1rem]">
                   <span className="block overflow-hidden pb-[0.08em]">
                     <span data-hero-line className="block">
                       Clarity for every

@@ -137,7 +137,7 @@ function StatCard({
         </span>
       </div>
       <p
-        className="font-display relative mt-3 text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums text-ink-950"
+        className="font-display relative mt-3 text-[1.35rem] font-semibold leading-tight tracking-tight tabular-nums text-ink-950 sm:text-[1.75rem] sm:leading-none"
         data-counter={counter}
         data-counter-decimals={counter !== undefined ? decimals : undefined}
       >
@@ -699,8 +699,8 @@ export function WorkspaceDashboard() {
     : null;
 
   return (
-    <main ref={mainRef} className="gap-7">
-      <section className="hero-surface relative space-y-0 overflow-hidden border-transparent p-6 text-white shadow-[0_36px_80px_-46px_rgb(0_0_0/0.85)] sm:p-8 lg:p-9">
+    <main ref={mainRef} className="gap-4 sm:gap-7">
+      <section className="hero-surface relative space-y-0 overflow-hidden border-transparent p-5 text-white shadow-[0_36px_80px_-46px_rgb(0_0_0/0.85)] sm:p-8 lg:p-9">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border border-white/10"
@@ -719,7 +719,7 @@ export function WorkspaceDashboard() {
               Workspace dashboard
             </span>
             <div className="space-y-3">
-              <h1 className="max-w-2xl text-4xl font-semibold leading-[1.06] text-white sm:text-5xl">
+              <h1 className="max-w-2xl text-3xl font-semibold leading-[1.08] text-white sm:text-5xl sm:leading-[1.06]">
                 <span className="block overflow-hidden pb-[0.08em]">
                   <span data-home-line className="block">
                     Inventory, composed
@@ -768,7 +768,7 @@ export function WorkspaceDashboard() {
             </div>
           </div>
 
-          <dl className="glass-dark-subtle grid grid-cols-1 gap-3 rounded-2xl p-5">
+          <dl className="glass-dark-subtle grid grid-cols-1 gap-3 rounded-2xl p-4 sm:p-5">
             <div
               data-home-fade
               className="flex items-center justify-between gap-4 border-b border-white/10 pb-3"
@@ -815,7 +815,11 @@ export function WorkspaceDashboard() {
           <QuickLinksPanel />
         </section>
       ) : dashboardQuery.isPending ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5" role="status" aria-label="Loading workspace dashboard">
+        <div
+          className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1"
+          role="status"
+          aria-label="Loading workspace dashboard"
+        >
           {[0, 1, 2, 3, 4].map((item) => (
             <div
               key={item}
@@ -845,7 +849,7 @@ export function WorkspaceDashboard() {
         </section>
       ) : dashboard ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5 [&>*:last-child]:col-span-2 sm:[&>*:last-child]:col-span-1">
             <StatCard
               label="On hand"
               value={totalStockQuantity ?? '0'}

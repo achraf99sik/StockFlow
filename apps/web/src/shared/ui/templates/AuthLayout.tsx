@@ -120,7 +120,7 @@ export function AuthLayout({
         </p>
       </aside>
 
-      <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-10 sm:px-8 lg:px-12 lg:py-12">
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden px-4 py-6 sm:px-8 sm:py-10 lg:px-12 lg:py-12">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-brand-500/10 blur-3xl"

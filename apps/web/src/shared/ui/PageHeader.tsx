@@ -14,7 +14,7 @@ export function PageHeader({
   eyebrow,
 }: PageHeaderProps) {
   return (
-    <header className="relative overflow-hidden rounded-2xl border border-brand-100/80 bg-white/95 px-5 py-5 shadow-card sm:px-7 sm:py-6">
+    <header className="relative overflow-hidden rounded-2xl border border-brand-100/80 bg-white/95 px-4 py-4 shadow-card sm:px-7 sm:py-6">
       <span
         aria-hidden="true"
         className="absolute inset-y-0 left-0 w-1.5 bg-[linear-gradient(180deg,#111111_0%,#5c5c5c_55%,#bdbdbd_100%)]"
@@ -38,7 +38,9 @@ export function PageHeader({
           )}
         </div>
         {actions && (
-          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            {actions}
+          </div>
         )}
       </div>
     </header>
