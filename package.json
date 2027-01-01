@@ -18,7 +18,15 @@
   "packageManager": "pnpm@10.34.9",
   "devDependencies": {
     "prettier": "^3.10.2",
+    "railway": "^3.26.0",
     "turbo": "^2.11.14",
     "typescript": "^7.0.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/engines",
+      "argon2",
+      "prisma"
+    ]
   }
 }

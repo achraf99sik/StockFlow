@@ -260,6 +260,15 @@ pnpm --filter api exec prisma migrate dev
 pnpm --filter api db:seed
 ```
 
+## Deployment
+
+The repository includes a production `Dockerfile` that builds the web app and
+serves it from the NestJS API on a single origin, along with Railway
+Infrastructure as Code in `.railway/railway.ts`.
+
+See [`docs/deployment/railway.md`](docs/deployment/railway.md) for Railway
+setup, environment variables, migrations, and health checks.
+
 ## Documentation
 
 Project documentation is maintained in the `docs/` directory.

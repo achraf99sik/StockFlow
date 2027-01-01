@@ -22,6 +22,9 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "db:seed": "node --env-file=../../.env --import tsx prisma/seed-rbac.ts",
+    "db:seed:prod": "node dist/prisma/seed-rbac.js",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "release": "prisma migrate deploy && node dist/prisma/seed-rbac.js",
     "db:generate": "prisma generate"
   },
   "dependencies": {
@@ -40,6 +43,7 @@
     "ioredis": "^6.2.0",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
+    "prisma": "7.10.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
   },
@@ -55,7 +59,6 @@
     "oxlint": "^1.58.0",
     "oxlint-tsgolint": "^7.0.2001",
     "prettier": "^3.4.2",
-    "prisma": "7.10.1",
     "supertest": "^7.0.0",
     "tsx": "^4.23.15",
     "typescript": "^6.0.2",
