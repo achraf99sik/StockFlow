@@ -1,0 +1,14 @@
+.git
+.gitignore
+.github
+.fallow
+.vscode
+.idea
+**/node_modules
+**/dist
+**/coverage
+**/.turbo
+**/*.tsbuildinfo
+**/*.log
+.env
+.env.*
