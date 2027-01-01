@@ -1,27 +1,36 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   type AuthRbacRepositoryPort,
   type AuthUserRecord,
   type AuthUserWithPasswordRecord,
   type ActiveRefreshSessionRecord,
+  type AcceptedInvitationRecord,
   type CreateRefreshSessionInput,
   type CreateAuthUserInput,
   type InvitationRecord,
   type MemberAuthorizationRecord,
+  type OrganizationMemberSummaryRecord,
   type OrganizationMembershipRecord,
+  type OrganizationRoleSummaryRecord,
   type RefreshSessionRecord,
   type RotateRefreshSessionInput,
 } from '@auth-rbac/domain/ports/auth-rbac.repository.port.js';
 import { mapPrismaError } from '@shared/prisma/prisma-error.mapper.js';
 import { PrismaService } from '@prisma/prisma.service.js';
+import { CacheService } from '@shared/cache/cache.service.js';
+import { CACHE_NAMESPACES, cacheTtl } from '@shared/cache/cache.config.js';
 import { EmailAlreadyExistsError } from '@auth-rbac/domain/errors/email-already-exists.error.js';
 import {
   AuthInvitationAlreadyAcceptedError,
   AuthInvitationInvalidError,
+  AuthMemberNotFoundError,
   AuthPasswordResetInvalidError,
+  AuthPermissionKeysRequiredError,
+  AuthPermissionNotFoundError,
+  AuthRoleNotFoundError,
+  AuthRoleOrMemberNotFoundError,
   AuthSessionNotFoundError,
 } from '@auth-rbac/domain/errors/index.js';
-import { NotFoundError, ValidationError } from '@shared/errors/domain-error.js';
 
 interface PrismaUniqueErrorLike {
   code?: string;
@@ -69,7 +78,10 @@ function mapMembership(row: {
 
 @Injectable()
 export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Optional() private readonly cache?: CacheService,
+  ) {}
 
   async existsUserByEmail(email: string): Promise<boolean> {
     const existing = await this.prisma.user.findUnique({
@@ -200,6 +212,17 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
     return row ? mapMembership(row) : null;
   }
 
+  async generateRefreshSessionId(): Promise<string> {
+    const rows = await this.prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT gen_random_uuid()::text AS id
+    `;
+    const id = rows[0]?.id;
+    if (!id) {
+      throw new Error('PostgreSQL did not return a generated UUID.');
+    }
+    return id;
+  }
+
   async createRefreshSession(input: CreateRefreshSessionInput): Promise<void> {
     await this.prisma.refreshSession.create({
       data: {
@@ -288,7 +311,7 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
   async listActiveRefreshSessions(
     userId: string,
   ): Promise<ActiveRefreshSessionRecord[]> {
-    return this.prisma.refreshSession.findMany({
+    const rows = await this.prisma.refreshSession.findMany({
       where: {
         userId,
         revokedAt: null,
@@ -298,13 +321,26 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
       select: {
         id: true,
         organizationId: true,
+        organization: { select: { name: true } },
         deviceId: true,
+        device: { select: { name: true } },
         expiresAt: true,
         createdAt: true,
         lastUsedAt: true,
       },
       orderBy: { createdAt: 'desc' },
     });
+
+    return rows.map((row) => ({
+      id: row.id,
+      organizationId: row.organizationId,
+      organizationName: row.organization.name,
+      deviceId: row.deviceId,
+      deviceName: row.device?.name ?? null,
+      expiresAt: row.expiresAt,
+      createdAt: row.createdAt,
+      lastUsedAt: row.lastUsedAt,
+    }));
   }
 
   async createPasswordResetToken(
@@ -377,8 +413,8 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
   async acceptInvitation(
     tokenHash: string,
     userId: string,
-  ): Promise<OrganizationMembershipRecord> {
-    return this.prisma.$transaction(async (tx) => {
+  ): Promise<AcceptedInvitationRecord> {
+    const result = await this.prisma.$transaction(async (tx) => {
       const invitation = await tx.invitation.findUnique({
         where: { tokenHash },
         select: {
@@ -468,6 +504,8 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
           status: 'ACTIVE',
         },
         include: {
+          organization: { select: { name: true } },
+          user: { select: { firstName: true, lastName: true } },
           roles: {
             include: {
               role: {
@@ -485,41 +523,108 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
       if (!membership) {
         throw new AuthInvitationInvalidError();
       }
-      return mapMembership(membership);
+      return {
+        ...mapMembership(membership),
+        organizationName: membership.organization.name,
+        memberName:
+          `${membership.user.firstName} ${membership.user.lastName}`.trim(),
+      };
     });
+    await this.invalidateAuthzScope(result.organizationId);
+    return result;
   }
 
   async getMemberAuthorization(
     organizationId: string,
     memberId: string,
   ): Promise<MemberAuthorizationRecord | null> {
-    const row = await this.prisma.organizationMember.findFirst({
-      where: {
-        id: memberId,
-        organizationId,
-        deletedAt: null,
-      },
-      include: {
-        roles: {
-          include: {
-            role: {
-              include: {
-                permissions: {
-                  include: { permission: true },
+    const load = async (): Promise<MemberAuthorizationRecord | null> => {
+      const row = await this.prisma.organizationMember.findFirst({
+        where: {
+          id: memberId,
+          organizationId,
+          deletedAt: null,
+        },
+        include: {
+          roles: {
+            include: {
+              role: {
+                include: {
+                  permissions: {
+                    include: { permission: true },
+                  },
                 },
               },
             },
           },
         },
+      });
+
+      if (!row) return null;
+      return {
+        ...mapMembership(row),
+        userId: row.userId,
+        status: row.status,
+      };
+    };
+
+    if (!this.cache) return load();
+    return this.cache.getOrSet({
+      key: `authz:${organizationId}:${memberId}`,
+      ttlSeconds: cacheTtl.authz(),
+      scope: { namespace: CACHE_NAMESPACES.AUTHZ, organizationId },
+      loader: load,
+    });
+  }
+
+  async listOrganizationMembers(
+    organizationId: string,
+  ): Promise<OrganizationMemberSummaryRecord[]> {
+    const rows = await this.prisma.organizationMember.findMany({
+      where: { organizationId, deletedAt: null },
+      include: {
+        user: {
+          select: { email: true, firstName: true, lastName: true },
+        },
+        roles: {
+          include: { role: { select: { key: true } } },
+        },
       },
+      orderBy: { joinedAt: 'asc' },
     });
 
-    if (!row) return null;
-    return {
-      ...mapMembership(row),
-      userId: row.userId,
+    return rows.map((row) => ({
+      id: row.id,
+      email: row.user.email,
+      firstName: row.user.firstName,
+      lastName: row.user.lastName,
       status: row.status,
-    };
+      roles: row.roles.map((memberRole) => memberRole.role.key),
+    }));
+  }
+
+  async listOrganizationRoles(
+    organizationId: string,
+  ): Promise<OrganizationRoleSummaryRecord[]> {
+    const rows = await this.prisma.role.findMany({
+      where: { organizationId },
+      include: {
+        permissions: {
+          include: { permission: { select: { key: true } } },
+        },
+      },
+      orderBy: { name: 'asc' },
+    });
+
+    return rows.map((row) => ({
+      id: row.id,
+      key: row.key,
+      name: row.name,
+      description: row.description,
+      permissions: row.permissions.map(
+        (rolePermission) => rolePermission.permission.key,
+      ),
+    }));
   }
 
   async assignRoleToMember(
@@ -539,16 +644,14 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
     ]);
 
     if (!member || !role) {
-      throw new NotFoundError(
-        'AUTH_ROLE_OR_MEMBER_NOT_FOUND',
-        'The organization member or role was not found.',
-      );
+      throw new AuthRoleOrMemberNotFoundError({ memberId, roleId });
     }
 
     await this.prisma.memberRole.createMany({
       data: { organizationId, memberId, roleId },
       skipDuplicates: true,
     });
+    await this.invalidateAuthzScope(organizationId);
   }
 
   async setRolePermissions(
@@ -557,10 +660,7 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
     permissionKeys: string[],
   ): Promise<void> {
     if (permissionKeys.length === 0) {
-      throw new ValidationError(
-        'AUTH_PERMISSION_KEYS_REQUIRED',
-        'At least one permission key is required.',
-      );
+      throw new AuthPermissionKeysRequiredError();
     }
 
     await this.prisma.$transaction(async (tx) => {
@@ -569,21 +669,19 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
         select: { id: true },
       });
       if (!role) {
-        throw new NotFoundError(
-          'AUTH_ROLE_NOT_FOUND',
-          'The organization role was not found.',
-        );
+        throw new AuthRoleNotFoundError(roleId);
       }
 
       const permissions = await tx.permission.findMany({
         where: { key: { in: permissionKeys } },
         select: { id: true, key: true },
       });
+      const foundKeys = new Set(permissions.map((permission) => permission.key));
       if (permissions.length !== new Set(permissionKeys).size) {
-        throw new ValidationError(
-          'AUTH_PERMISSION_NOT_FOUND',
-          'One or more permission keys were not found.',
-        );
+        const missingKeys = [
+          ...new Set(permissionKeys.filter((key) => !foundKeys.has(key))),
+        ];
+        throw new AuthPermissionNotFoundError(missingKeys);
       }
 
       await tx.rolePermission.deleteMany({
@@ -597,6 +695,7 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
         })),
       });
     });
+    await this.invalidateAuthzScope(organizationId);
   }
 
   async suspendMember(organizationId: string, memberId: string): Promise<void> {
@@ -606,10 +705,7 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
         select: { userId: true },
       });
       if (!member) {
-        throw new NotFoundError(
-          'AUTH_MEMBER_NOT_FOUND',
-          'The organization member was not found.',
-        );
+        throw new AuthMemberNotFoundError(memberId);
       }
 
       await tx.organizationMember.update({
@@ -627,5 +723,10 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
         data: { revokedAt: new Date() },
       });
     });
+    await this.invalidateAuthzScope(organizationId);
+  }
+
+  private async invalidateAuthzScope(organizationId: string): Promise<void> {
+    await this.cache?.invalidateScope(CACHE_NAMESPACES.AUTHZ, organizationId);
   }
 }

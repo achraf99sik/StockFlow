@@ -8,6 +8,7 @@ import {
   type InventoryActorContext,
 } from '@inventory/application/services/inventory-authorizer.js';
 import type { ViewMovementHistoryInput } from './view-movement-history.use-case.js';
+import { validateMovementDateRange } from '@inventory/application/services/stock-movement-validation.js';
 
 function csv(value: string): string {
   return `"${value.replaceAll('"', '""')}"`;
@@ -26,9 +27,10 @@ export class ExportMovementHistoryUseCase {
 
   async execute(
     context: InventoryActorContext,
-    input: ViewMovementHistoryInput,
+    input: Omit<ViewMovementHistoryInput, 'page' | 'limit'>,
   ): Promise<string> {
     await this.authorizer.requirePermission(context, 'inventory.read');
+    validateMovementDateRange(input.from, input.to);
     const page = await this.inventoryRepository.listMovementHistory({
       organizationId: context.organizationId,
       from: input.from,

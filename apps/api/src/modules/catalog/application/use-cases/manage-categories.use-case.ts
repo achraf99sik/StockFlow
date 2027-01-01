@@ -8,14 +8,17 @@ import {
   CatalogAuthorizer,
   type CatalogActorContext,
 } from '@catalog/application/services/catalog-authorizer.js';
-import { CatalogNotFoundError } from '@catalog/domain/errors/catalog-domain.errors.js';
+import {
+  CatalogNotFoundError,
+  CatalogValidationError,
+} from '@catalog/domain/errors/catalog-domain.errors.js';
 
-export interface CreateCategoryInput {
+interface CreateCategoryInput {
   name: string;
   description?: string;
 }
 
-export interface UpdateCategoryInput {
+interface UpdateCategoryInput {
   categoryId: string;
   name?: string;
   description?: string;
@@ -46,9 +49,17 @@ export class ManageCategoriesUseCase {
     input: CreateCategoryInput,
   ): Promise<CatalogCategoryRecord> {
     await this.authorizer.requirePermission(context, 'catalog.write');
+    const name = input.name.trim();
+    if (!name) {
+      throw new CatalogValidationError(
+        'Category name is required.',
+        { field: 'name' },
+        'CATALOG_CATEGORY_NAME_REQUIRED',
+      );
+    }
     return this.catalogRepository.createCategory({
       organizationId: context.organizationId,
-      name: input.name.trim(),
+      name,
       description: input.description?.trim(),
     });
   }
@@ -66,10 +77,18 @@ export class ManageCategoriesUseCase {
       throw new CatalogNotFoundError('Category');
     }
 
+    const name = input.name?.trim();
+    if (input.name !== undefined && !name) {
+      throw new CatalogValidationError(
+        'Category name cannot be empty.',
+        { field: 'name' },
+        'CATALOG_CATEGORY_NAME_REQUIRED',
+      );
+    }
     return this.catalogRepository.updateCategory({
       organizationId: context.organizationId,
       categoryId: input.categoryId,
-      name: input.name?.trim(),
+      name,
       description: input.description?.trim(),
     });
   }

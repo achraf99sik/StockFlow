@@ -9,15 +9,18 @@ import {
   CatalogAuthorizer,
   type CatalogActorContext,
 } from '@catalog/application/services/catalog-authorizer.js';
-import { CatalogNotFoundError } from '@catalog/domain/errors/catalog-domain.errors.js';
+import {
+  CatalogNotFoundError,
+  CatalogValidationError,
+} from '@catalog/domain/errors/catalog-domain.errors.js';
 
-export interface CreateWarehouseInput {
+interface CreateWarehouseInput {
   code: string;
   name: string;
   description?: string;
 }
 
-export interface UpdateWarehouseInput {
+interface UpdateWarehouseInput {
   warehouseId: string;
   code?: string;
   name?: string;
@@ -53,10 +56,26 @@ export class ManageWarehousesUseCase {
     input: CreateWarehouseInput,
   ): Promise<CatalogWarehouseRecord> {
     await this.authorizer.requirePermission(context, 'catalog.write');
+    const code = input.code.trim();
+    const name = input.name.trim();
+    if (!code) {
+      throw new CatalogValidationError(
+        'Warehouse code is required.',
+        { field: 'code' },
+        'CATALOG_WAREHOUSE_CODE_REQUIRED',
+      );
+    }
+    if (!name) {
+      throw new CatalogValidationError(
+        'Warehouse name is required.',
+        { field: 'name' },
+        'CATALOG_WAREHOUSE_NAME_REQUIRED',
+      );
+    }
     return this.catalogRepository.createWarehouse({
       organizationId: context.organizationId,
-      code: input.code.trim(),
-      name: input.name.trim(),
+      code,
+      name,
       description: input.description?.trim(),
     });
   }
@@ -82,11 +101,27 @@ export class ManageWarehousesUseCase {
   ): Promise<CatalogWarehouseRecord> {
     await this.authorizer.requirePermission(context, 'catalog.write');
     await this.requireWarehouse(context, input.warehouseId);
+    const code = input.code?.trim();
+    const name = input.name?.trim();
+    if (input.code !== undefined && !code) {
+      throw new CatalogValidationError(
+        'Warehouse code cannot be empty.',
+        { field: 'code' },
+        'CATALOG_WAREHOUSE_CODE_REQUIRED',
+      );
+    }
+    if (input.name !== undefined && !name) {
+      throw new CatalogValidationError(
+        'Warehouse name cannot be empty.',
+        { field: 'name' },
+        'CATALOG_WAREHOUSE_NAME_REQUIRED',
+      );
+    }
     return this.catalogRepository.updateWarehouse({
       organizationId: context.organizationId,
       warehouseId: input.warehouseId,
-      code: input.code?.trim(),
-      name: input.name?.trim(),
+      code,
+      name,
       description: input.description?.trim(),
     });
   }
@@ -113,13 +148,6 @@ export class ManageWarehousesUseCase {
       context.organizationId,
       warehouseId,
     );
-  }
-
-  async listProducts(
-    context: CatalogActorContext,
-    warehouseId: string,
-  ): Promise<CatalogWarehouseStockRecord[]> {
-    return this.listStock(context, warehouseId);
   }
 
   async requireActive(

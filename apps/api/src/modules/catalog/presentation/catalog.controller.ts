@@ -1,42 +1,48 @@
 import {
-  Body,
+  CreateBarcodeRequestSchema,
+  CreateCategoryRequestSchema,
+  CreateProductRequestSchema,
+  CreateWarehouseRequestSchema,
+  ImportProductsRequestSchema,
+  SearchProductsQuerySchema,
+  UpdateCategoryRequestSchema,
+  UpdateProductRequestSchema,
+  UpdateWarehouseRequestSchema,
+  type CreateBarcodeRequest,
+  type CreateCategoryRequest,
+  type CreateProductRequest,
+  type CreateWarehouseRequest,
+  type ImportProductsRequest,
+  type SearchProductsQuery,
+  type UpdateCategoryRequest,
+  type UpdateProductRequest,
+  type UpdateWarehouseRequest,
+} from '@stockflow/contracts';
+import {
   Controller,
   Delete,
   Get,
   HttpCode,
   HttpStatus,
-  Param,
-  ParseUUIDPipe,
   Post,
   Put,
-  Query,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ContractBody,
+  ContractQuery,
+  ContractUuidParam,
+} from '@shared/validation/contract-request.decorators.js';
 import { JwtAuthGuard } from '@auth-rbac/infrastructure/auth/jwt-auth.guard.js';
 import { CurrentUser } from '@shared/http/current-user.decorator.js';
 import type { JwtAuthUser } from '@shared/http/auth-request.types.js';
+import { requireOrganizationContext } from '@shared/http/organization-context.js';
 import { ManageCategoriesUseCase } from '@catalog/application/use-cases/manage-categories.use-case.js';
 import { ManageProductsUseCase } from '@catalog/application/use-cases/manage-products.use-case.js';
 import { ManageBarcodesUseCase } from '@catalog/application/use-cases/manage-barcodes.use-case.js';
 import { SearchProductsUseCase } from '@catalog/application/use-cases/search-products.use-case.js';
 import { ImportProductsUseCase } from '@catalog/application/use-cases/import-products.use-case.js';
 import { ManageWarehousesUseCase } from '@catalog/application/use-cases/manage-warehouses.use-case.js';
-import {
-  CreateCategoryDto,
-  UpdateCategoryDto,
-} from './dtos/manage-categories.dto.js';
-import {
-  CreateProductDto,
-  UpdateProductDto,
-} from './dtos/manage-products.dto.js';
-import { CreateBarcodeDto } from './dtos/manage-barcodes.dto.js';
-import { SearchProductsDto } from './dtos/search-products.dto.js';
-import { ImportProductsDto } from './dtos/import-products.dto.js';
-import {
-  CreateWarehouseDto,
-  UpdateWarehouseDto,
-} from './dtos/manage-warehouses.dto.js';
 import type {
   CatalogBarcodeDto,
   CatalogCategoryDto,
@@ -70,7 +76,9 @@ export class CatalogController {
   async listCategories(
     @CurrentUser() user: JwtAuthUser,
   ): Promise<CatalogCategoryDto[]> {
-    const categories = await this.categories.list(this.requireContext(user));
+    const categories = await this.categories.list(
+      requireOrganizationContext(user),
+    );
     return categories.map(toCatalogCategoryDto);
   }
 
@@ -79,7 +87,9 @@ export class CatalogController {
   async listWarehouses(
     @CurrentUser() user: JwtAuthUser,
   ): Promise<CatalogWarehouseDto[]> {
-    const warehouses = await this.warehouses.list(this.requireContext(user));
+    const warehouses = await this.warehouses.list(
+      requireOrganizationContext(user),
+    );
     return warehouses.map(toCatalogWarehouseDto);
   }
 
@@ -88,10 +98,10 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async createWarehouse(
     @CurrentUser() user: JwtAuthUser,
-    @Body() dto: CreateWarehouseDto,
+    @ContractBody(CreateWarehouseRequestSchema) dto: CreateWarehouseRequest,
   ): Promise<CatalogWarehouseDto> {
     const warehouse = await this.warehouses.create(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       dto,
     );
     return toCatalogWarehouseDto(warehouse);
@@ -101,10 +111,10 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async findWarehouse(
     @CurrentUser() user: JwtAuthUser,
-    @Param('warehouseId', ParseUUIDPipe) warehouseId: string,
+    @ContractUuidParam('warehouseId', 'Warehouse') warehouseId: string,
   ): Promise<CatalogWarehouseDto> {
     const warehouse = await this.warehouses.find(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       warehouseId,
     );
     return toCatalogWarehouseDto(warehouse);
@@ -114,12 +124,15 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async updateWarehouse(
     @CurrentUser() user: JwtAuthUser,
-    @Param('warehouseId', ParseUUIDPipe) warehouseId: string,
-    @Body() dto: UpdateWarehouseDto,
+    @ContractUuidParam('warehouseId', 'Warehouse') warehouseId: string,
+    @ContractBody(UpdateWarehouseRequestSchema) dto: UpdateWarehouseRequest,
   ): Promise<CatalogWarehouseDto> {
     const warehouse = await this.warehouses.update(
-      this.requireContext(user),
-      { warehouseId, ...dto },
+      requireOrganizationContext(user),
+      {
+        warehouseId,
+        ...dto,
+      },
     );
     return toCatalogWarehouseDto(warehouse);
   }
@@ -129,35 +142,25 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async archiveWarehouse(
     @CurrentUser() user: JwtAuthUser,
-    @Param('warehouseId', ParseUUIDPipe) warehouseId: string,
+    @ContractUuidParam('warehouseId', 'Warehouse') warehouseId: string,
   ): Promise<void> {
-    await this.warehouses.archive(this.requireContext(user), warehouseId);
+    await this.warehouses.archive(
+      requireOrganizationContext(user),
+      warehouseId,
+    );
   }
 
   @Get('warehouses/:warehouseId/stock')
   @UseGuards(JwtAuthGuard)
   async listWarehouseStock(
     @CurrentUser() user: JwtAuthUser,
-    @Param('warehouseId', ParseUUIDPipe) warehouseId: string,
+    @ContractUuidParam('warehouseId', 'Warehouse') warehouseId: string,
   ): Promise<CatalogWarehouseStockDto[]> {
     const stock = await this.warehouses.listStock(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       warehouseId,
     );
     return stock.map(toCatalogWarehouseStockDto);
-  }
-
-  @Get('warehouses/:warehouseId/products')
-  @UseGuards(JwtAuthGuard)
-  async listWarehouseProducts(
-    @CurrentUser() user: JwtAuthUser,
-    @Param('warehouseId', ParseUUIDPipe) warehouseId: string,
-  ): Promise<CatalogWarehouseStockDto[]> {
-    const products = await this.warehouses.listProducts(
-      this.requireContext(user),
-      warehouseId,
-    );
-    return products.map(toCatalogWarehouseStockDto);
   }
 
   @Post('categories')
@@ -165,10 +168,10 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async createCategory(
     @CurrentUser() user: JwtAuthUser,
-    @Body() dto: CreateCategoryDto,
+    @ContractBody(CreateCategoryRequestSchema) dto: CreateCategoryRequest,
   ): Promise<CatalogCategoryDto> {
     const category = await this.categories.create(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       dto,
     );
     return toCatalogCategoryDto(category);
@@ -178,13 +181,16 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async updateCategory(
     @CurrentUser() user: JwtAuthUser,
-    @Param('categoryId', ParseUUIDPipe) categoryId: string,
-    @Body() dto: UpdateCategoryDto,
+    @ContractUuidParam('categoryId', 'Category') categoryId: string,
+    @ContractBody(UpdateCategoryRequestSchema) dto: UpdateCategoryRequest,
   ): Promise<CatalogCategoryDto> {
-    const category = await this.categories.update(this.requireContext(user), {
-      categoryId,
-      ...dto,
-    });
+    const category = await this.categories.update(
+      requireOrganizationContext(user),
+      {
+        categoryId,
+        ...dto,
+      },
+    );
     return toCatalogCategoryDto(category);
   }
 
@@ -193,18 +199,18 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async archiveCategory(
     @CurrentUser() user: JwtAuthUser,
-    @Param('categoryId', ParseUUIDPipe) categoryId: string,
+    @ContractUuidParam('categoryId', 'Category') categoryId: string,
   ): Promise<void> {
-    await this.categories.archive(this.requireContext(user), categoryId);
+    await this.categories.archive(requireOrganizationContext(user), categoryId);
   }
 
   @Get('products')
   @UseGuards(JwtAuthGuard)
   async searchProducts(
     @CurrentUser() user: JwtAuthUser,
-    @Query() dto: SearchProductsDto,
+    @ContractQuery(SearchProductsQuerySchema) dto: SearchProductsQuery,
   ): Promise<CatalogProductPageDto> {
-    const page = await this.search.execute(this.requireContext(user), {
+    const page = await this.search.execute(requireOrganizationContext(user), {
       query: dto.query,
       categoryId: dto.categoryId,
       availability: dto.availability ?? 'ACTIVE',
@@ -218,10 +224,10 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async findProduct(
     @CurrentUser() user: JwtAuthUser,
-    @Param('productId', ParseUUIDPipe) productId: string,
+    @ContractUuidParam('productId', 'Product') productId: string,
   ): Promise<CatalogProductDto> {
     const product = await this.products.find(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       productId,
     );
     return toCatalogProductDto(product);
@@ -232,15 +238,17 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async createProduct(
     @CurrentUser() user: JwtAuthUser,
-    @Body() dto: CreateProductDto,
+    @ContractBody(CreateProductRequestSchema) dto: CreateProductRequest,
   ): Promise<CatalogProductDto> {
-    const product = await this.products.create(this.requireContext(user), {
-      ...dto,
-      reorderLevel:
-        dto.reorderLevel === undefined ? undefined : String(dto.reorderLevel),
-      unitCost:
-        dto.unitCost === undefined ? undefined : String(dto.unitCost),
-    });
+    const product = await this.products.create(
+      requireOrganizationContext(user),
+      {
+        ...dto,
+        reorderLevel:
+          dto.reorderLevel === undefined ? undefined : String(dto.reorderLevel),
+        unitCost: dto.unitCost === undefined ? undefined : String(dto.unitCost),
+      },
+    );
     return toCatalogProductDto(product);
   }
 
@@ -248,25 +256,28 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async updateProduct(
     @CurrentUser() user: JwtAuthUser,
-    @Param('productId', ParseUUIDPipe) productId: string,
-    @Body() dto: UpdateProductDto,
+    @ContractUuidParam('productId', 'Product') productId: string,
+    @ContractBody(UpdateProductRequestSchema) dto: UpdateProductRequest,
   ): Promise<CatalogProductDto> {
-    const product = await this.products.update(this.requireContext(user), {
-      productId,
-      ...dto,
-      reorderLevel:
-        dto.reorderLevel === undefined
-          ? undefined
-          : dto.reorderLevel === null
-            ? null
-            : String(dto.reorderLevel),
-      unitCost:
-        dto.unitCost === undefined
-          ? undefined
-          : dto.unitCost === null
-            ? null
-            : String(dto.unitCost),
-    });
+    const product = await this.products.update(
+      requireOrganizationContext(user),
+      {
+        productId,
+        ...dto,
+        reorderLevel:
+          dto.reorderLevel === undefined
+            ? undefined
+            : dto.reorderLevel === null
+              ? null
+              : String(dto.reorderLevel),
+        unitCost:
+          dto.unitCost === undefined
+            ? undefined
+            : dto.unitCost === null
+              ? null
+              : String(dto.unitCost),
+      },
+    );
     return toCatalogProductDto(product);
   }
 
@@ -275,19 +286,19 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async archiveProduct(
     @CurrentUser() user: JwtAuthUser,
-    @Param('productId', ParseUUIDPipe) productId: string,
+    @ContractUuidParam('productId', 'Product') productId: string,
   ): Promise<void> {
-    await this.products.archive(this.requireContext(user), productId);
+    await this.products.archive(requireOrganizationContext(user), productId);
   }
 
   @Get('products/:productId/barcodes')
   @UseGuards(JwtAuthGuard)
   async listBarcodes(
     @CurrentUser() user: JwtAuthUser,
-    @Param('productId', ParseUUIDPipe) productId: string,
+    @ContractUuidParam('productId', 'Product') productId: string,
   ): Promise<CatalogBarcodeDto[]> {
     const barcodes = await this.barcodes.list(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       productId,
     );
     return barcodes.map(toCatalogBarcodeDto);
@@ -298,11 +309,11 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async createBarcode(
     @CurrentUser() user: JwtAuthUser,
-    @Param('productId', ParseUUIDPipe) productId: string,
-    @Body() dto: CreateBarcodeDto,
+    @ContractUuidParam('productId', 'Product') productId: string,
+    @ContractBody(CreateBarcodeRequestSchema) dto: CreateBarcodeRequest,
   ): Promise<CatalogBarcodeDto> {
     const barcode = await this.barcodes.create(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       productId,
       dto.barcode,
     );
@@ -314,10 +325,14 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async deleteBarcode(
     @CurrentUser() user: JwtAuthUser,
-    @Param('productId', ParseUUIDPipe) productId: string,
-    @Param('barcodeId', ParseUUIDPipe) barcodeId: string,
+    @ContractUuidParam('productId', 'Product') productId: string,
+    @ContractUuidParam('barcodeId', 'Barcode') barcodeId: string,
   ): Promise<void> {
-    await this.barcodes.delete(this.requireContext(user), productId, barcodeId);
+    await this.barcodes.delete(
+      requireOrganizationContext(user),
+      productId,
+      barcodeId,
+    );
   }
 
   @Post('products/import')
@@ -325,27 +340,12 @@ export class CatalogController {
   @UseGuards(JwtAuthGuard)
   async importProducts(
     @CurrentUser() user: JwtAuthUser,
-    @Body() dto: ImportProductsDto,
+    @ContractBody(ImportProductsRequestSchema) dto: ImportProductsRequest,
   ): Promise<{ imported: number }> {
     const imported = await this.importUseCase.execute(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       { csv: dto.csv },
     );
     return { imported };
-  }
-
-  private requireContext(user: JwtAuthUser): {
-    organizationId: string;
-    memberId: string;
-  } {
-    if (!user.organizationId || !user.memberId) {
-      throw new UnauthorizedException(
-        'An active organization context is required',
-      );
-    }
-    return {
-      organizationId: user.organizationId,
-      memberId: user.memberId,
-    };
   }
 }

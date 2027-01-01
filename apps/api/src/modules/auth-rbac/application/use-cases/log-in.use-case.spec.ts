@@ -7,7 +7,6 @@ import type {
 } from '@auth-rbac/domain/ports/auth-rbac.repository.port.js';
 import type { PasswordHasherPort } from '@auth-rbac/domain/ports/password-hasher.port.js';
 import type { AuthTokenServicePort } from '@auth-rbac/domain/ports/auth-token-service.port.js';
-import { AuthOrganizationRequiredError } from '@auth-rbac/domain/errors/auth-domain.errors.js';
 
 const user: AuthUserWithPasswordRecord = {
   id: 'user-id',
@@ -33,10 +32,14 @@ function createDependencies(
   const repository = {
     findUserForLogin: vi.fn(async () => user),
     findActiveMembershipsForUser: vi.fn(async () => memberships),
+    generateRefreshSessionId: vi.fn(async () => 'session-id'),
     createRefreshSession: vi.fn(async () => undefined),
   } satisfies Pick<
     AuthRbacRepositoryPort,
-    'findUserForLogin' | 'findActiveMembershipsForUser' | 'createRefreshSession'
+    | 'findUserForLogin'
+    | 'findActiveMembershipsForUser'
+    | 'generateRefreshSessionId'
+    | 'createRefreshSession'
   >;
 
   const passwordHasher = {
@@ -78,7 +81,7 @@ describe('LogInUseCase', () => {
     );
   });
 
-  it('requires an organization selection when multiple memberships exist', async () => {
+  it('defers organization selection when multiple memberships exist', async () => {
     const secondMembership = {
       ...membership,
       organizationId: 'second-organization-id',
@@ -86,12 +89,30 @@ describe('LogInUseCase', () => {
     };
     const dependencies = createDependencies([membership, secondMembership]);
 
-    await expect(
-      dependencies.useCase.execute({
-        email: 'operator@example.com',
-        password: 'correct-password',
-      }),
-    ).rejects.toBeInstanceOf(AuthOrganizationRequiredError);
+    const result = await dependencies.useCase.execute({
+      email: 'operator@example.com',
+      password: 'correct-password',
+    });
+
+    expect(result.accessToken).toBe('access-token');
+    expect(result.refreshToken).toBeUndefined();
+    expect(result.organizationId).toBeUndefined();
+    expect(result.memberships).toHaveLength(2);
+    expect(dependencies.repository.createRefreshSession).not.toHaveBeenCalled();
+  });
+
+  it('does not create a refresh session without any membership', async () => {
+    const dependencies = createDependencies([]);
+
+    const result = await dependencies.useCase.execute({
+      email: 'operator@example.com',
+      password: 'correct-password',
+    });
+
+    expect(result.accessToken).toBe('access-token');
+    expect(result.refreshToken).toBeUndefined();
+    expect(result.memberships).toEqual([]);
+    expect(dependencies.repository.createRefreshSession).not.toHaveBeenCalled();
   });
 
   it('rejects invalid credentials', async () => {

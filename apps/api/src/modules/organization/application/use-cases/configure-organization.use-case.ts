@@ -11,6 +11,7 @@ import {
 import {
   OrganizationNotFoundError,
   OrganizationPermissionDeniedError,
+  OrganizationUpdateEmptyError,
 } from '@organization/domain/errors/organization-domain.errors.js';
 
 export interface ConfigureOrganizationInput {
@@ -39,6 +40,14 @@ export class ConfigureOrganizationUseCase {
 
   async execute(input: ConfigureOrganizationInput): Promise<Organization> {
     await this.requirePermission(input.organizationId, input.actorMemberId);
+    if (
+      input.name === undefined &&
+      input.timezone === undefined &&
+      input.defaultCurrency === undefined &&
+      input.allowNegativeStock === undefined
+    ) {
+      throw new OrganizationUpdateEmptyError();
+    }
 
     const organization = await this.organizationRepository.findById(
       input.organizationId,

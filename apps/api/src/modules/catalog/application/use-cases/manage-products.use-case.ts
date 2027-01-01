@@ -9,9 +9,13 @@ import {
   CatalogAuthorizer,
   type CatalogActorContext,
 } from '@catalog/application/services/catalog-authorizer.js';
-import { CatalogNotFoundError } from '@catalog/domain/errors/catalog-domain.errors.js';
+import {
+  CatalogNotFoundError,
+  CatalogValidationError,
+} from '@catalog/domain/errors/catalog-domain.errors.js';
+import { trimOptionalText } from '@shared/text/normalize.js';
 
-export interface CreateProductInput {
+interface CreateProductInput {
   categoryId?: string | null;
   sku: string;
   name: string;
@@ -22,7 +26,7 @@ export interface CreateProductInput {
   isActive?: boolean;
 }
 
-export interface UpdateProductInput {
+interface UpdateProductInput {
   productId: string;
   categoryId?: string | null;
   sku?: string;
@@ -54,19 +58,30 @@ export class ManageProductsUseCase {
     input: CreateProductInput,
   ): Promise<CatalogProductRecord> {
     await this.authorizer.requirePermission(context, 'catalog.write');
+    const sku = input.sku.trim();
+    const name = input.name.trim();
+    if (!sku) {
+      throw new CatalogValidationError(
+        'SKU is required.',
+        { field: 'sku' },
+        'CATALOG_PRODUCT_SKU_REQUIRED',
+      );
+    }
+    if (!name) {
+      throw new CatalogValidationError(
+        'Product name is required.',
+        { field: 'name' },
+        'CATALOG_PRODUCT_NAME_REQUIRED',
+      );
+    }
     await this.requireCategory(context, input.categoryId);
 
     return this.catalogRepository.createProduct({
       organizationId: context.organizationId,
       categoryId: input.categoryId,
-      sku: input.sku.trim(),
-      name: input.name.trim(),
-      description:
-        input.description === undefined
-          ? undefined
-          : input.description === null
-            ? null
-            : input.description.trim(),
+      sku,
+      name,
+      description: trimOptionalText(input.description),
       unit: input.unit,
       reorderLevel: input.reorderLevel,
       unitCost: input.unitCost,
@@ -101,20 +116,31 @@ export class ManageProductsUseCase {
     if (!product) {
       throw new CatalogNotFoundError('Product');
     }
+    const sku = input.sku?.trim();
+    const name = input.name?.trim();
+    if (input.sku !== undefined && !sku) {
+      throw new CatalogValidationError(
+        'SKU cannot be empty.',
+        { field: 'sku' },
+        'CATALOG_PRODUCT_SKU_REQUIRED',
+      );
+    }
+    if (input.name !== undefined && !name) {
+      throw new CatalogValidationError(
+        'Product name cannot be empty.',
+        { field: 'name' },
+        'CATALOG_PRODUCT_NAME_REQUIRED',
+      );
+    }
     await this.requireCategory(context, input.categoryId);
 
     return this.catalogRepository.updateProduct({
       organizationId: context.organizationId,
       productId: input.productId,
       categoryId: input.categoryId,
-      sku: input.sku?.trim(),
-      name: input.name?.trim(),
-      description:
-        input.description === undefined
-          ? undefined
-          : input.description === null
-            ? null
-            : input.description.trim(),
+      sku,
+      name,
+      description: trimOptionalText(input.description),
       unit: input.unit,
       reorderLevel: input.reorderLevel,
       unitCost: input.unitCost,

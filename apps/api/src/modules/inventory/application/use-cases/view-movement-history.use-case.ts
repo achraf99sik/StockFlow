@@ -10,6 +10,7 @@ import {
   InventoryAuthorizer,
   type InventoryActorContext,
 } from '@inventory/application/services/inventory-authorizer.js';
+import { validateMovementDateRange } from '@inventory/application/services/stock-movement-validation.js';
 
 export interface ViewMovementHistoryInput {
   from?: Date;
@@ -37,6 +38,7 @@ export class ViewMovementHistoryUseCase {
     input: ViewMovementHistoryInput,
   ): Promise<InventoryPage<InventoryMovementRecord>> {
     await this.authorizer.requirePermission(context, 'inventory.read');
+    validateMovementDateRange(input.from, input.to);
     return this.inventoryRepository.listMovementHistory({
       organizationId: context.organizationId,
       from: input.from,

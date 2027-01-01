@@ -20,7 +20,22 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
-    "noFallthroughCasesInSwitch": true
+    "noFallthroughCasesInSwitch": true,
+
+    "paths": {
+      // Test
+      "@test/*": ["./src/test/*"],
+      // Features
+      "@auth/*": ["./src/features/auth/*"],
+      "@catalog/*": ["./src/features/catalog/*"],
+      "@inventory/*": ["./src/features/inventory/*"],
+      "@counting/*": ["./src/features/counting/*"],
+      "@organizations/*": ["./src/features/organizations/*"],
+      "@reporting/*": ["./src/features/reporting/*"],
+      "@sync/*": ["./src/features/sync/*"],
+      // others
+      "@shared/*": ["./src/shared/*"]
+    }
   },
   "include": ["src"]
 }

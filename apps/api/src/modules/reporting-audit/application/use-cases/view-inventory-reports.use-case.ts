@@ -9,6 +9,7 @@ import {
   ReportingAuthorizer,
   type ReportingActorContext,
 } from '@reporting-audit/application/services/reporting-authorizer.js';
+import { validateReportingDateRange } from '@reporting-audit/application/services/date-range-validation.js';
 
 export interface ViewInventoryReportsInput {
   warehouseId?: string;
@@ -34,6 +35,7 @@ export class ViewInventoryReportsUseCase {
     input: ViewInventoryReportsInput,
   ): Promise<ReportingPage<InventoryReportRecord>> {
     await this.authorizer.requirePermission(context, 'reports.read');
+    validateReportingDateRange(input.from, input.to);
     return this.reportingRepository.listInventoryReport({
       organizationId: context.organizationId,
       warehouseId: input.warehouseId,
@@ -43,4 +45,5 @@ export class ViewInventoryReportsUseCase {
       limit: input.limit,
     });
   }
+
 }

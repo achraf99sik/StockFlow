@@ -1,6 +1,7 @@
 import type { ProductUnit } from '@prisma/types/enums.js';
+import type { Page } from '@shared/pagination/page.js';
 
-export const CATALOG_AVAILABILITIES = ['ACTIVE', 'ARCHIVED', 'ALL'] as const;
+const CATALOG_AVAILABILITIES = ['ACTIVE', 'ARCHIVED', 'ALL'] as const;
 
 export type CatalogAvailability = (typeof CATALOG_AVAILABILITIES)[number];
 
@@ -65,12 +66,7 @@ export interface CatalogWarehouseStockRecord {
   updatedAt: Date;
 }
 
-export interface CatalogPage<T> {
-  items: T[];
-  total: number;
-  page: number;
-  limit: number;
-}
+export type CatalogPage<T> = Page<T>;
 
 export interface CreateCategoryInput {
   organizationId: string;
@@ -126,6 +122,7 @@ export interface ImportProductRow {
   unit: ProductUnit;
   categoryName?: string;
   reorderLevel?: string;
+  unitCost?: string | null;
 }
 
 export interface ImportProductsInput {
@@ -184,9 +181,7 @@ export interface CatalogRepositoryPort {
     productId: string,
   ): Promise<CatalogBarcodeRecord[]>;
   importProducts(input: ImportProductsInput): Promise<number>;
-  createWarehouse(
-    input: CreateWarehouseInput,
-  ): Promise<CatalogWarehouseRecord>;
+  createWarehouse(input: CreateWarehouseInput): Promise<CatalogWarehouseRecord>;
   findWarehouseById(
     organizationId: string,
     warehouseId: string,
@@ -195,16 +190,9 @@ export interface CatalogRepositoryPort {
     organizationId: string,
     warehouseId: string,
   ): Promise<CatalogWarehouseRecord | null>;
-  listWarehouses(
-    organizationId: string,
-  ): Promise<CatalogWarehouseRecord[]>;
-  updateWarehouse(
-    input: UpdateWarehouseInput,
-  ): Promise<CatalogWarehouseRecord>;
-  archiveWarehouse(
-    organizationId: string,
-    warehouseId: string,
-  ): Promise<void>;
+  listWarehouses(organizationId: string): Promise<CatalogWarehouseRecord[]>;
+  updateWarehouse(input: UpdateWarehouseInput): Promise<CatalogWarehouseRecord>;
+  archiveWarehouse(organizationId: string, warehouseId: string): Promise<void>;
   listWarehouseStock(
     organizationId: string,
     warehouseId: string,

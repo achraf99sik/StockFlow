@@ -1,3 +1,4 @@
+import { mapPage } from '@shared/pagination/page.js';
 import type {
   InventoryMovementRecord,
   InventoryPage,
@@ -58,21 +59,11 @@ export function toInventoryStockBalanceDto(
 export function toInventoryMovementPageDto(
   page: InventoryPage<InventoryMovementRecord>,
 ): InventoryPageDto<InventoryMovementDto> {
-  return {
-    items: page.items.map(toInventoryMovementDto),
-    total: page.total,
-    page: page.page,
-    limit: page.limit,
-  };
+  return mapPage(page, toInventoryMovementDto);
 }
 
 export function toInventoryBalancePageDto(
   page: InventoryPage<InventoryStockBalanceRecord>,
 ): InventoryPageDto<InventoryStockBalanceDto> {
-  return {
-    items: page.items.map(toInventoryStockBalanceDto),
-    total: page.total,
-    page: page.page,
-    limit: page.limit,
-  };
+  return mapPage(page, toInventoryStockBalanceDto);
 }

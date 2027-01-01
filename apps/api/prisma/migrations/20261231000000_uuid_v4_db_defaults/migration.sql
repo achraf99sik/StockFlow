@@ -1,0 +1,23 @@
+-- Use PostgreSQL as the source of UUID v4 identifiers for all record IDs.
+ALTER TABLE "Organization" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "User" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "OrganizationMember" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "Role" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "Permission" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "Invitation" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "RefreshSession" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "PasswordResetToken" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "Warehouse" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "Category" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "Product" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "ProductBarcode" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "StockBalance" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "StockMovement" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "StockLedgerEntry" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "InventorySession" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "InventoryItem" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "InventoryCountAttempt" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "Device" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "SyncOperation" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "SyncChange" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();
+ALTER TABLE "AuditLog" ALTER COLUMN "id" SET DEFAULT gen_random_uuid();

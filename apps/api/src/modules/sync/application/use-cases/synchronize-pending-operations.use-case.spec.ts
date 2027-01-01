@@ -16,8 +16,8 @@ describe('SynchronizePendingOperationsUseCase', () => {
       entityId: null,
       payload: {
         type: 'RECEIPT',
-        productId: 'product-id',
-        warehouseId: 'warehouse-id',
+        productId: '123e4567-e89b-42d3-a456-426614174001',
+        warehouseId: '123e4567-e89b-42d3-a456-426614174002',
         quantity: 5,
         idempotencyKey: 'receipt-1',
       },
@@ -125,8 +125,8 @@ describe('SynchronizePendingOperationsUseCase', () => {
       entityId: null,
       payload: {
         type: 'RECEIPT',
-        productId: 'product-id',
-        warehouseId: 'warehouse-id',
+        productId: '123e4567-e89b-42d3-a456-426614174001',
+        warehouseId: '123e4567-e89b-42d3-a456-426614174002',
         quantity: 5,
         idempotencyKey: 'receipt-1',
       },

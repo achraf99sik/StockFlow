@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { Organization } from '@organization/domain/entities/organization.entity.js';
 import {
   ORGANIZATION_REPOSITORY,
@@ -9,6 +8,7 @@ import {
   ORGANIZATION_CREATION_PORT,
   type OrganizationCreationPort,
 } from '@organization/domain/ports/organization-creation.port.js';
+import { OrganizationSlugAlreadyExistsError } from '@organization/domain/errors/organization-domain.errors.js';
 
 export interface CreateOrganizationCommand {
   actorUserId: string;
@@ -17,13 +17,6 @@ export interface CreateOrganizationCommand {
   timezone?: string;
   defaultCurrency?: string;
   allowNegativeStock?: boolean;
-}
-
-export class OrganizationSlugAlreadyExistsError extends Error {
-  constructor(slug: string) {
-    super(`Organization slug already in use: ${slug}`);
-    this.name = 'OrganizationSlugAlreadyExistsError';
-  }
 }
 
 @Injectable()
@@ -44,7 +37,6 @@ export class CreateOrganizationUseCase {
     }
 
     const organization = Organization.create({
-      id: randomUUID(),
       name: command.name,
       slug: normalizedSlug,
       timezone: command.timezone ?? 'Africa/Casablanca',
@@ -52,13 +44,22 @@ export class CreateOrganizationUseCase {
       allowNegativeStock: command.allowNegativeStock ?? false,
     });
 
-    return this.organizationCreation.createWithInitialOwner({
-      organization,
-      ownerMember: {
-        id: randomUUID(),
-        organizationId: organization.id,
-        userId: command.actorUserId,
-      },
-    });
+    try {
+      return await this.organizationCreation.createWithInitialOwner({
+        organization,
+        ownerMember: {
+          userId: command.actorUserId,
+        },
+      });
+    } catch (error) {
+      const e = error as { code?: string; meta?: { target?: unknown } };
+      if (
+        e.code === 'P2002' &&
+        JSON.stringify(e.meta?.target ?? '').toLowerCase().includes('slug')
+      ) {
+        throw new OrganizationSlugAlreadyExistsError(normalizedSlug);
+      }
+      throw error;
+    }
   }
 }

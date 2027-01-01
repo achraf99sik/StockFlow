@@ -49,7 +49,7 @@ describe('ExportMovementHistoryUseCase', () => {
 
     const csv = await useCase.execute(
       { organizationId: 'organization-id', memberId: 'member-id' },
-      { page: 1, limit: 20 },
+      {},
     );
 
     expect(csv).toContain('movement_id,type,occurred_at');

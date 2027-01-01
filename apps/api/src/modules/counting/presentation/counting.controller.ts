@@ -1,32 +1,37 @@
 import {
-  Body,
+  CancelInventoryCountRequestSchema,
+  RecordPhysicalQuantitiesRequestSchema,
+  StartInventoryCountRequestSchema,
+  ViewPreviousCountsQuerySchema,
+  type CancelInventoryCountRequest,
+  type RecordPhysicalQuantitiesRequest,
+  type StartInventoryCountRequest,
+  type ViewPreviousCountsQuery,
+} from '@stockflow/contracts';
+import {
   Controller,
   Delete,
   Get,
   HttpCode,
   HttpStatus,
-  Param,
-  ParseUUIDPipe,
   Post,
-  Query,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ContractBody,
+  ContractQuery,
+  ContractUuidParam,
+} from '@shared/validation/contract-request.decorators.js';
 import { JwtAuthGuard } from '@auth-rbac/infrastructure/auth/jwt-auth.guard.js';
 import { CurrentUser } from '@shared/http/current-user.decorator.js';
 import type { JwtAuthUser } from '@shared/http/auth-request.types.js';
+import { requireOrganizationContext } from '@shared/http/organization-context.js';
 import { StartInventoryCountUseCase } from '@counting/application/use-cases/start-inventory-count.use-case.js';
 import { RecordPhysicalQuantitiesUseCase } from '@counting/application/use-cases/record-physical-quantities.use-case.js';
 import { ReviewCountDifferencesUseCase } from '@counting/application/use-cases/review-count-differences.use-case.js';
 import { ApproveInventoryAdjustmentsUseCase } from '@counting/application/use-cases/approve-inventory-adjustments.use-case.js';
 import { CancelInventoryCountUseCase } from '@counting/application/use-cases/cancel-inventory-count.use-case.js';
 import { ViewPreviousCountsUseCase } from '@counting/application/use-cases/view-previous-counts.use-case.js';
-import { StartInventoryCountDto } from './dtos/start-inventory-count.dto.js';
-import { RecordPhysicalQuantitiesDto } from './dtos/record-physical-quantities.dto.js';
-import { ReviewCountDifferencesDto } from './dtos/review-count-differences.dto.js';
-import { ApproveInventoryAdjustmentsDto } from './dtos/approve-inventory-adjustments.dto.js';
-import { CancelInventoryCountDto } from './dtos/cancel-inventory-count.dto.js';
-import { ViewPreviousCountsDto } from './dtos/view-previous-counts.dto.js';
 import type {
   CountingAttemptDto,
   CountingDifferenceDto,
@@ -55,12 +60,16 @@ export class CountingController {
   @UseGuards(JwtAuthGuard)
   async start(
     @CurrentUser() user: JwtAuthUser,
-    @Body() dto: StartInventoryCountDto,
+    @ContractBody(StartInventoryCountRequestSchema)
+    dto: StartInventoryCountRequest,
   ): Promise<CountingSessionDto> {
-    const session = await this.startCount.execute(this.requireContext(user), {
-      warehouseId: dto.warehouseId,
-      name: dto.name,
-    });
+    const session = await this.startCount.execute(
+      requireOrganizationContext(user),
+      {
+        warehouseId: dto.warehouseId,
+        name: dto.name,
+      },
+    );
     return toCountingSessionDto(session);
   }
 
@@ -69,11 +78,12 @@ export class CountingController {
   @UseGuards(JwtAuthGuard)
   async record(
     @CurrentUser() user: JwtAuthUser,
-    @Param('sessionId', ParseUUIDPipe) sessionId: string,
-    @Body() dto: RecordPhysicalQuantitiesDto,
+    @ContractUuidParam('sessionId', 'Count session') sessionId: string,
+    @ContractBody(RecordPhysicalQuantitiesRequestSchema)
+    dto: RecordPhysicalQuantitiesRequest,
   ): Promise<CountingAttemptDto> {
     const attempt = await this.recordQuantities.execute(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       {
         sessionId,
         itemId: dto.itemId,
@@ -97,10 +107,10 @@ export class CountingController {
   @UseGuards(JwtAuthGuard)
   async review(
     @CurrentUser() user: JwtAuthUser,
-    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @ContractUuidParam('sessionId', 'Count session') sessionId: string,
   ): Promise<CountingDifferenceDto[]> {
     const differences = await this.reviewDifferences.execute(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       sessionId,
     );
     return differences.map(toCountingDifferenceDto);
@@ -111,10 +121,10 @@ export class CountingController {
   @UseGuards(JwtAuthGuard)
   async approve(
     @CurrentUser() user: JwtAuthUser,
-    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @ContractUuidParam('sessionId', 'Count session') sessionId: string,
   ): Promise<CountingSessionDto> {
     const session = await this.approveCount.execute(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       sessionId,
     );
     return toCountingSessionDto(session);
@@ -125,11 +135,12 @@ export class CountingController {
   @UseGuards(JwtAuthGuard)
   async cancel(
     @CurrentUser() user: JwtAuthUser,
-    @Param('sessionId', ParseUUIDPipe) sessionId: string,
-    @Body() dto: CancelInventoryCountDto,
+    @ContractUuidParam('sessionId', 'Count session') sessionId: string,
+    @ContractBody(CancelInventoryCountRequestSchema)
+    dto: CancelInventoryCountRequest,
   ): Promise<void> {
     await this.cancelCount.execute(
-      this.requireContext(user),
+      requireOrganizationContext(user),
       sessionId,
       dto.reason,
     );
@@ -139,28 +150,17 @@ export class CountingController {
   @UseGuards(JwtAuthGuard)
   async previous(
     @CurrentUser() user: JwtAuthUser,
-    @Query() dto: ViewPreviousCountsDto,
+    @ContractQuery(ViewPreviousCountsQuerySchema)
+    dto: ViewPreviousCountsQuery,
   ): Promise<CountingPageDto> {
-    const page = await this.previousCounts.execute(this.requireContext(user), {
-      warehouseId: dto.warehouseId,
-      page: dto.page ?? 1,
-      limit: dto.limit ?? 20,
-    });
+    const page = await this.previousCounts.execute(
+      requireOrganizationContext(user),
+      {
+        warehouseId: dto.warehouseId,
+        page: dto.page ?? 1,
+        limit: dto.limit ?? 20,
+      },
+    );
     return toCountingPageDto(page);
-  }
-
-  private requireContext(user: JwtAuthUser): {
-    organizationId: string;
-    memberId: string;
-  } {
-    if (!user.organizationId || !user.memberId) {
-      throw new UnauthorizedException(
-        'An active organization context is required',
-      );
-    }
-    return {
-      organizationId: user.organizationId,
-      memberId: user.memberId,
-    };
   }
 }

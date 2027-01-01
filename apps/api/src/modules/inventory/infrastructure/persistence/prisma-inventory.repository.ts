@@ -1,9 +1,13 @@
-import { Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/types/client.js';
 import { PrismaService } from '@prisma/prisma.service.js';
+import { CacheService } from '@shared/cache/cache.service.js';
 import {
-  INVENTORY_REPOSITORY,
+  CACHE_NAMESPACES,
+  type CacheNamespace,
+  cacheTtl,
+} from '@shared/cache/cache.config.js';
+import {
   type InventoryRepositoryPort,
   type InventoryMovementRecord,
   type ListMovementHistoryFilter,
@@ -11,10 +15,22 @@ import {
   type PostInventoryMovementInput,
 } from '@inventory/domain/ports/inventory.repository.port.js';
 import {
-  InventoryConflictError,
-  InventoryNotFoundError,
-  InventoryValidationError,
+  InventoryEntryValidationError,
+  InventoryIdempotencyConflictError,
+  InventoryIdempotencyKeyRequiredError,
+  InventoryInsufficientStockError,
+  InventoryProductNotFoundError,
+  InventoryQuantityError,
+  InventoryReversalNotAllowedError,
+  InventoryStockBalanceNotFoundError,
+  InventoryWarehouseNotFoundError,
 } from '@inventory/domain/errors/inventory-domain.errors.js';
+import { isValidDecimalString } from '@shared/validation/values.js';
+import { applyStockBalanceDelta } from '@shared/prisma/stock-balance.js';
+import {
+  findStockBalancePage,
+  stockBalanceWarehouseSelect,
+} from '@shared/prisma/inventory-query.js';
 import { PrismaInventoryMapper } from './prisma-inventory.mapper.js';
 
 interface InventoryEntryPayload {
@@ -25,13 +41,17 @@ interface InventoryEntryPayload {
 
 @Injectable()
 export class PrismaInventoryRepository implements InventoryRepositoryPort {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly cache?: CacheService,
+  ) {}
 
   async postMovement(
     input: PostInventoryMovementInput,
   ): Promise<InventoryMovementRecord> {
+    this.validateInput(input);
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      const movement = await this.prisma.$transaction(async (tx) => {
         const existing = await this.findMovementInTransaction(
           tx,
           input.organizationId,
@@ -60,7 +80,6 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
 
         const movement = await tx.stockMovement.create({
           data: {
-            id: randomUUID(),
             organizationId: input.organizationId,
             createdByMemberId: input.createdByMemberId,
             type: input.type,
@@ -73,8 +92,6 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
             occurredAt: input.occurredAt ?? new Date(),
             entries: {
               create: input.entries.map((entry) => ({
-                id: randomUUID(),
-                organizationId: input.organizationId,
                 productId: entry.productId,
                 warehouseId: entry.warehouseId,
                 delta: new Prisma.Decimal(entry.delta),
@@ -93,9 +110,22 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
 
         return PrismaInventoryMapper.toMovement(movement);
       });
+      await this.invalidateInventoryCaches(input.organizationId);
+      return movement;
     } catch (error) {
-      const e = error as { code?: string };
+      const e = error as { code?: string; meta?: { target?: unknown } };
       if (e.code === 'P2002') {
+        if (
+          input.reversalOfId &&
+          JSON.stringify(e.meta?.target ?? '')
+            .toLowerCase()
+            .includes('reversalofid')
+        ) {
+          throw new InventoryReversalNotAllowedError(
+            input.reversalOfId,
+            'already_reversed',
+          );
+        }
         const existing = await this.findMovementByIdempotencyKey(
           input.organizationId,
           input.idempotencyKey,
@@ -146,133 +176,188 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
   }
 
   async listStockBalances(filter: ListStockBalancesFilter) {
-    const where: Prisma.StockBalanceWhereInput = {
-      organizationId: filter.organizationId,
-      product: {
-        isActive: true,
-        deletedAt: null,
-      },
-    };
-    if (filter.productId) where.productId = filter.productId;
-    if (filter.warehouseId) where.warehouseId = filter.warehouseId;
-
-    const [rows, total] = await Promise.all([
-      this.prisma.stockBalance.findMany({
-        where,
-        include: {
-          product: {
-            select: {
-              sku: true,
-              name: true,
-              unit: true,
-              reorderLevel: true,
-            },
-          },
-          warehouse: {
-            select: {
-              code: true,
-              name: true,
-            },
-          },
-        },
-        orderBy: [
-          { warehouse: { name: 'asc' } },
-          { product: { name: 'asc' } },
-        ],
-        skip: (filter.page - 1) * filter.limit,
-        take: filter.limit,
-      }),
-      this.prisma.stockBalance.count({ where }),
-    ]);
-
-    return {
-      items: rows.map(PrismaInventoryMapper.toBalance),
-      total,
+    const key = `inventory:${filter.organizationId}:balances:${JSON.stringify({
+      productId: filter.productId ?? null,
+      warehouseId: filter.warehouseId ?? null,
       page: filter.page,
       limit: filter.limit,
-    };
+    })}`;
+    return this.cachedRead(
+      filter.organizationId,
+      key,
+      CACHE_NAMESPACES.INVENTORY,
+      cacheTtl.inventory(),
+      async () => {
+        const where: Prisma.StockBalanceWhereInput = {
+          organizationId: filter.organizationId,
+          product: {
+            isActive: true,
+            deletedAt: null,
+          },
+        };
+        if (filter.productId) where.productId = filter.productId;
+        if (filter.warehouseId) where.warehouseId = filter.warehouseId;
+
+        return findStockBalancePage(this.prisma, {
+          where,
+          include: {
+            product: {
+              select: {
+                sku: true,
+                name: true,
+                unit: true,
+                reorderLevel: true,
+              },
+            },
+            warehouse: {
+              select: stockBalanceWarehouseSelect,
+            },
+          },
+          page: filter.page,
+          limit: filter.limit,
+          map: PrismaInventoryMapper.toBalance,
+        });
+      },
+    );
   }
 
   async listMovementHistory(filter: ListMovementHistoryFilter) {
-    const where: Prisma.StockMovementWhereInput = {
-      organizationId: filter.organizationId,
-    };
-    if (filter.from || filter.to) {
-      where.occurredAt = {};
-      if (filter.from) where.occurredAt.gte = filter.from;
-      if (filter.to) where.occurredAt.lte = filter.to;
-    }
-    if (filter.type) where.type = filter.type;
-    if (filter.productId || filter.warehouseId) {
-      where.entries = {
-        some: {
-          ...(filter.productId ? { productId: filter.productId } : {}),
-          ...(filter.warehouseId ? { warehouseId: filter.warehouseId } : {}),
-        },
-      };
-    }
-
-    const [rows, total] = await Promise.all([
-      this.prisma.stockMovement.findMany({
-        where,
-        include: {
-          entries: true,
-          reversedBy: { select: { id: true } },
-        },
-        orderBy: { occurredAt: 'desc' },
-        skip: (filter.page - 1) * filter.limit,
-        take: filter.limit,
-      }),
-      this.prisma.stockMovement.count({ where }),
-    ]);
-
-    return {
-      items: rows.map(PrismaInventoryMapper.toMovement),
-      total,
+    const key = `inventory:${filter.organizationId}:movements:${JSON.stringify({
+      from: filter.from?.toISOString() ?? null,
+      to: filter.to?.toISOString() ?? null,
+      type: filter.type ?? null,
+      productId: filter.productId ?? null,
+      warehouseId: filter.warehouseId ?? null,
       page: filter.page,
       limit: filter.limit,
-    };
+    })}`;
+    return this.cachedRead(
+      filter.organizationId,
+      key,
+      CACHE_NAMESPACES.INVENTORY,
+      cacheTtl.inventory(),
+      async () => {
+        const where: Prisma.StockMovementWhereInput = {
+          organizationId: filter.organizationId,
+        };
+        if (filter.from || filter.to) {
+          where.occurredAt = {};
+          if (filter.from) where.occurredAt.gte = filter.from;
+          if (filter.to) where.occurredAt.lte = filter.to;
+        }
+        if (filter.type) where.type = filter.type;
+        if (filter.productId || filter.warehouseId) {
+          where.entries = {
+            some: {
+              ...(filter.productId ? { productId: filter.productId } : {}),
+              ...(filter.warehouseId
+                ? { warehouseId: filter.warehouseId }
+                : {}),
+            },
+          };
+        }
+
+        const [rows, total] = await Promise.all([
+          this.prisma.stockMovement.findMany({
+            where,
+            include: {
+              entries: true,
+              reversedBy: { select: { id: true } },
+            },
+            orderBy: { occurredAt: 'desc' },
+            skip: (filter.page - 1) * filter.limit,
+            take: filter.limit,
+          }),
+          this.prisma.stockMovement.count({ where }),
+        ]);
+
+        return {
+          items: rows.map(PrismaInventoryMapper.toMovement),
+          total,
+          page: filter.page,
+          limit: filter.limit,
+        };
+      },
+    );
   }
 
   async listLowStock(organizationId: string) {
-    const rows = await this.prisma.stockBalance.findMany({
-      where: {
-        organizationId,
-        product: {
-          isActive: true,
-          deletedAt: null,
-          reorderLevel: { not: null },
-        },
-      },
-      include: {
-        product: {
-          select: {
-            sku: true,
-            name: true,
-            unit: true,
-            reorderLevel: true,
+    return this.cachedRead(
+      organizationId,
+      `inventory:${organizationId}:low-stock`,
+      CACHE_NAMESPACES.INVENTORY,
+      cacheTtl.inventory(),
+      async () => {
+        const rows = await this.prisma.stockBalance.findMany({
+          where: {
+            organizationId,
+            product: {
+              isActive: true,
+              deletedAt: null,
+              reorderLevel: { not: null },
+            },
           },
-        },
-        warehouse: {
-          select: {
-            code: true,
-            name: true,
+          include: {
+            product: {
+              select: {
+                sku: true,
+                name: true,
+                unit: true,
+                reorderLevel: true,
+              },
+            },
+            warehouse: {
+              select: {
+                code: true,
+                name: true,
+              },
+            },
           },
-        },
-      },
-      orderBy: [
-        { warehouse: { name: 'asc' } },
-        { product: { name: 'asc' } },
-      ],
-    });
+          orderBy: [
+            { warehouse: { name: 'asc' } },
+            { product: { name: 'asc' } },
+          ],
+        });
 
-    return rows
-      .filter((row) =>
-        row.product.reorderLevel
-          ? row.quantity.lessThan(row.product.reorderLevel)
-          : false,
-      )
-      .map(PrismaInventoryMapper.toBalance);
+        return rows
+          .filter((row) =>
+            row.product.reorderLevel
+              ? row.quantity.lessThan(row.product.reorderLevel)
+              : false,
+          )
+          .map(PrismaInventoryMapper.toBalance);
+      },
+    );
+  }
+
+  private async cachedRead<T>(
+    organizationId: string,
+    key: string,
+    namespace: CacheNamespace,
+    ttlSeconds: number,
+    loader: () => Promise<T>,
+  ): Promise<T> {
+    if (!this.cache) return loader();
+    return this.cache.getOrSet({
+      key,
+      ttlSeconds,
+      scope: { namespace, organizationId },
+      loader,
+    });
+  }
+
+  private async invalidateInventoryCaches(
+    organizationId: string,
+  ): Promise<void> {
+    if (!this.cache) return;
+    await Promise.all([
+      this.cache.invalidateScope(CACHE_NAMESPACES.INVENTORY, organizationId),
+      this.cache.invalidateScope(
+        CACHE_NAMESPACES.WAREHOUSE_STOCK,
+        organizationId,
+      ),
+      this.cache.invalidateScope(CACHE_NAMESPACES.REPORTING, organizationId),
+    ]);
   }
 
   private async findMovementInTransaction(
@@ -328,9 +413,7 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
       );
 
     if (!same) {
-      throw new InventoryConflictError(
-        'The idempotency key was already used with a different payload.',
-      );
+      throw new InventoryIdempotencyConflictError(input.idempotencyKey);
     }
   }
 
@@ -371,11 +454,50 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
         }),
       ]);
       if (!product) {
-        throw new InventoryNotFoundError('Active product');
+        throw new InventoryProductNotFoundError(entry.productId);
       }
       if (!warehouse) {
-        throw new InventoryNotFoundError('Active warehouse');
+        throw new InventoryWarehouseNotFoundError(entry.warehouseId);
       }
+    }
+  }
+
+  private validateInput(input: PostInventoryMovementInput): void {
+    if (input.entries.length === 0) {
+      throw new InventoryEntryValidationError(
+        'INVENTORY_ENTRIES_REQUIRED',
+        'A stock movement requires at least one ledger entry.',
+      );
+    }
+    const seen = new Set<string>();
+    for (const entry of input.entries) {
+      const delta = entry.delta.trim();
+      if (!isValidDecimalString(delta, 3)) {
+        throw new InventoryEntryValidationError(
+          'INVENTORY_INVALID_DELTA',
+          'Stock movement quantity must be a finite number with at most 3 decimal places.',
+          { productId: entry.productId, warehouseId: entry.warehouseId },
+        );
+      }
+      if (Number(delta) === 0) {
+        throw new InventoryEntryValidationError(
+          'INVENTORY_INVALID_DELTA',
+          'Stock movement quantity cannot be zero.',
+          { productId: entry.productId, warehouseId: entry.warehouseId },
+        );
+      }
+      const key = `${entry.productId}:${entry.warehouseId}`;
+      if (seen.has(key)) {
+        throw new InventoryEntryValidationError(
+          'INVENTORY_DUPLICATE_ENTRY',
+          'A stock movement cannot contain duplicate product and warehouse entries.',
+          { productId: entry.productId, warehouseId: entry.warehouseId },
+        );
+      }
+      seen.add(key);
+    }
+    if (!input.idempotencyKey.trim()) {
+      throw new InventoryIdempotencyKeyRequiredError();
     }
   }
 
@@ -388,68 +510,27 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
   ): Promise<Prisma.Decimal> {
     const change = new Prisma.Decimal(delta);
     if (change.isZero()) {
-      throw new InventoryValidationError('Stock movement quantity cannot be zero.');
-    }
-
-    if (change.isPositive()) {
-      const balance = await tx.stockBalance.upsert({
-        where: {
-          organizationId_productId_warehouseId: {
-            organizationId,
-            productId,
-            warehouseId,
-          },
-        },
-        create: {
-          organizationId,
-          productId,
-          warehouseId,
-          quantity: change,
-          version: 0,
-        },
-        update: {
-          quantity: { increment: change },
-          version: { increment: 1 },
-        },
-        select: { quantity: true },
-      });
-      return balance.quantity;
-    }
-
-    const absChange = change.abs();
-    const updated = await tx.stockBalance.updateMany({
-      where: {
-        organizationId,
-        productId,
-        warehouseId,
-        quantity: { gte: absChange },
-      },
-      data: {
-        quantity: { decrement: absChange },
-        version: { increment: 1 },
-      },
-    });
-    if (updated.count !== 1) {
-      throw new InventoryValidationError(
-        'Insufficient stock for this movement.',
+      throw new InventoryQuantityError(
+        'INVENTORY_QUANTITY_ZERO',
+        'Stock movement quantity cannot be zero.',
+        { productId, warehouseId },
       );
     }
-
-    const balance = await tx.stockBalance.findUnique({
-      where: {
-        organizationId_productId_warehouseId: {
-          organizationId,
+    return applyStockBalanceDelta({
+      tx,
+      organizationId,
+      productId,
+      warehouseId,
+      delta: change,
+      balanceNotFoundError: () =>
+        new InventoryStockBalanceNotFoundError({ productId, warehouseId }),
+      insufficientStockError: ({ requested, available }) =>
+        new InventoryInsufficientStockError({
           productId,
           warehouseId,
-        },
-      },
-      select: { quantity: true },
+          requested,
+          available,
+        }),
     });
-    if (!balance) {
-      throw new InventoryNotFoundError('Stock balance');
-    }
-    return balance.quantity;
   }
 }
-
-export { INVENTORY_REPOSITORY };

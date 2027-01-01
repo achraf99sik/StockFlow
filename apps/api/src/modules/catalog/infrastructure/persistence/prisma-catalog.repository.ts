@@ -1,8 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/types/client.js';
 import { PrismaService } from '@prisma/prisma.service.js';
+import { CacheService } from '@shared/cache/cache.service.js';
 import {
-  CATALOG_REPOSITORY,
+  CACHE_NAMESPACES,
+  type CacheNamespace,
+  cacheTtl,
+} from '@shared/cache/cache.config.js';
+import {
   type CatalogRepositoryPort,
   type CreateCategoryInput,
   type CreateProductInput,
@@ -17,11 +22,15 @@ import {
   CatalogConflictError,
   CatalogNotFoundError,
 } from '@catalog/domain/errors/catalog-domain.errors.js';
+import { trimOptionalText } from '@shared/text/normalize.js';
 import { PrismaCatalogMapper } from './prisma-catalog.mapper.js';
 
 @Injectable()
 export class PrismaCatalogRepository implements CatalogRepositoryPort {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly cache?: CacheService,
+  ) {}
 
   async createCategory(input: CreateCategoryInput) {
     try {
@@ -29,33 +38,46 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
         data: {
           organizationId: input.organizationId,
           name: input.name.trim(),
-          description:
-            input.description === undefined
-              ? undefined
-              : input.description === null
-                ? null
-                : input.description.trim(),
+          description: trimOptionalText(input.description),
         },
       });
-      return PrismaCatalogMapper.toCategory(row);
+      const category = PrismaCatalogMapper.toCategory(row);
+      await this.invalidateCatalogCaches(input.organizationId);
+      return category;
     } catch (error) {
       this.throwConflict(error, 'Category');
     }
   }
 
   async findCategoryById(organizationId: string, categoryId: string) {
-    const row = await this.prisma.category.findFirst({
-      where: { id: categoryId, organizationId, deletedAt: null },
-    });
-    return row ? PrismaCatalogMapper.toCategory(row) : null;
+    return this.cachedRead(
+      organizationId,
+      `catalog:${organizationId}:category:${categoryId}`,
+      CACHE_NAMESPACES.CATALOG,
+      cacheTtl.catalog(),
+      async () => {
+        const row = await this.prisma.category.findFirst({
+          where: { id: categoryId, organizationId, deletedAt: null },
+        });
+        return row ? PrismaCatalogMapper.toCategory(row) : null;
+      },
+    );
   }
 
   async listCategories(organizationId: string) {
-    const rows = await this.prisma.category.findMany({
-      where: { organizationId, deletedAt: null },
-      orderBy: { name: 'asc' },
-    });
-    return rows.map(PrismaCatalogMapper.toCategory);
+    return this.cachedRead(
+      organizationId,
+      `catalog:${organizationId}:categories`,
+      CACHE_NAMESPACES.CATALOG,
+      cacheTtl.catalog(),
+      async () => {
+        const rows = await this.prisma.category.findMany({
+          where: { organizationId, deletedAt: null },
+          orderBy: { name: 'asc' },
+        });
+        return rows.map(PrismaCatalogMapper.toCategory);
+      },
+    );
   }
 
   async updateCategory(input: UpdateCategoryInput) {
@@ -69,15 +91,12 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
         },
         data: {
           name: input.name?.trim(),
-          description:
-            input.description === undefined
-              ? undefined
-              : input.description === null
-                ? null
-                : input.description.trim(),
+          description: trimOptionalText(input.description),
         },
       });
-      return PrismaCatalogMapper.toCategory(row);
+      const category = PrismaCatalogMapper.toCategory(row);
+      await this.invalidateCatalogCaches(input.organizationId);
+      return category;
     } catch (error) {
       this.throwConflict(error, 'Category');
     }
@@ -91,6 +110,7 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
         },
         data: { deletedAt: new Date() },
       });
+      await this.invalidateCatalogCaches(organizationId);
     } catch (error) {
       this.throwNotFound(error, 'Category');
     }
@@ -112,66 +132,91 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
         },
         include: { barcodes: true },
       });
-      return PrismaCatalogMapper.toProduct(row);
+      const product = PrismaCatalogMapper.toProduct(row);
+      await this.invalidateCatalogCaches(input.organizationId);
+      return product;
     } catch (error) {
       this.throwConflict(error, 'Product');
     }
   }
 
   async findProductById(organizationId: string, productId: string) {
-    const row = await this.prisma.product.findFirst({
-      where: { id: productId, organizationId, deletedAt: null },
-      include: { barcodes: true },
-    });
-    return row ? PrismaCatalogMapper.toProduct(row) : null;
+    return this.cachedRead(
+      organizationId,
+      `catalog:${organizationId}:product:${productId}`,
+      CACHE_NAMESPACES.CATALOG,
+      cacheTtl.catalog(),
+      async () => {
+        const row = await this.prisma.product.findFirst({
+          where: { id: productId, organizationId, deletedAt: null },
+          include: { barcodes: true },
+        });
+        return row ? PrismaCatalogMapper.toProduct(row) : null;
+      },
+    );
   }
 
   async listProducts(filter: ListProductsFilter) {
-    const where: Prisma.ProductWhereInput = {
-      organizationId: filter.organizationId,
-    };
-    const and: Prisma.ProductWhereInput[] = [];
-
-    if (filter.query) {
-      and.push({
-        OR: [
-          { name: { contains: filter.query, mode: 'insensitive' } },
-          { sku: { contains: filter.query, mode: 'insensitive' } },
-        ],
-      });
-    }
-    if (filter.categoryId) {
-      where.categoryId = filter.categoryId;
-    }
-    if (filter.availability === 'ACTIVE') {
-      where.deletedAt = null;
-      where.isActive = true;
-    } else if (filter.availability === 'ARCHIVED') {
-      and.push({
-        OR: [{ deletedAt: { not: null } }, { isActive: false }],
-      });
-    }
-    if (and.length > 0) {
-      where.AND = and;
-    }
-
-    const [rows, total] = await Promise.all([
-      this.prisma.product.findMany({
-        where,
-        include: { barcodes: true },
-        orderBy: { name: 'asc' },
-        skip: (filter.page - 1) * filter.limit,
-        take: filter.limit,
-      }),
-      this.prisma.product.count({ where }),
-    ]);
-
-    return {
-      items: rows.map(PrismaCatalogMapper.toProduct),
-      total,
+    const key = `catalog:${filter.organizationId}:products:${JSON.stringify({
+      query: filter.query ?? null,
+      categoryId: filter.categoryId ?? null,
+      availability: filter.availability,
       page: filter.page,
       limit: filter.limit,
-    };
+    })}`;
+    return this.cachedRead(
+      filter.organizationId,
+      key,
+      CACHE_NAMESPACES.CATALOG,
+      cacheTtl.catalog(),
+      async () => {
+        const where: Prisma.ProductWhereInput = {
+          organizationId: filter.organizationId,
+        };
+        const and: Prisma.ProductWhereInput[] = [];
+
+        if (filter.query) {
+          and.push({
+            OR: [
+              { name: { contains: filter.query, mode: 'insensitive' } },
+              { sku: { contains: filter.query, mode: 'insensitive' } },
+            ],
+          });
+        }
+        if (filter.categoryId) {
+          where.categoryId = filter.categoryId;
+        }
+        if (filter.availability === 'ACTIVE') {
+          where.deletedAt = null;
+          where.isActive = true;
+        } else if (filter.availability === 'ARCHIVED') {
+          and.push({
+            OR: [{ deletedAt: { not: null } }, { isActive: false }],
+          });
+        }
+        if (and.length > 0) {
+          where.AND = and;
+        }
+
+        const [rows, total] = await Promise.all([
+          this.prisma.product.findMany({
+            where,
+            include: { barcodes: true },
+            orderBy: { name: 'asc' },
+            skip: (filter.page - 1) * filter.limit,
+            take: filter.limit,
+          }),
+          this.prisma.product.count({ where }),
+        ]);
+
+        return {
+          items: rows.map(PrismaCatalogMapper.toProduct),
+          total,
+          page: filter.page,
+          limit: filter.limit,
+        };
+      },
+    );
   }
 
   async updateProduct(input: UpdateProductInput) {
@@ -187,12 +232,7 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
           categoryId: input.categoryId,
           sku: input.sku?.trim(),
           name: input.name?.trim(),
-          description:
-            input.description === undefined
-              ? undefined
-              : input.description === null
-                ? null
-                : input.description.trim(),
+          description: trimOptionalText(input.description),
           unit: input.unit,
           reorderLevel: input.reorderLevel,
           unitCost: input.unitCost,
@@ -201,7 +241,9 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
         },
         include: { barcodes: true },
       });
-      return PrismaCatalogMapper.toProduct(row);
+      const product = PrismaCatalogMapper.toProduct(row);
+      await this.invalidateCatalogCaches(input.organizationId);
+      return product;
     } catch (error) {
       this.throwConflict(error, 'Product');
     }
@@ -219,6 +261,7 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
           version: { increment: 1 },
         },
       });
+      await this.invalidateCatalogCaches(organizationId);
     } catch (error) {
       this.throwNotFound(error, 'Product');
     }
@@ -237,7 +280,9 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
           barcode: barcode.trim(),
         },
       });
-      return PrismaCatalogMapper.toBarcode(row);
+      const created = PrismaCatalogMapper.toBarcode(row);
+      await this.invalidateCatalogCaches(organizationId);
+      return created;
     } catch (error) {
       this.throwConflict(error, 'Barcode');
     }
@@ -251,20 +296,31 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
     const deleted = await this.prisma.productBarcode.deleteMany({
       where: { id: barcodeId, organizationId, productId },
     });
+    if (deleted.count === 1) {
+      await this.invalidateCatalogCaches(organizationId);
+    }
     return deleted.count === 1;
   }
 
   async listBarcodes(organizationId: string, productId: string) {
-    const rows = await this.prisma.productBarcode.findMany({
-      where: { organizationId, productId },
-      orderBy: { createdAt: 'asc' },
-    });
-    return rows.map(PrismaCatalogMapper.toBarcode);
+    return this.cachedRead(
+      organizationId,
+      `catalog:${organizationId}:barcodes:${productId}`,
+      CACHE_NAMESPACES.CATALOG,
+      cacheTtl.catalog(),
+      async () => {
+        const rows = await this.prisma.productBarcode.findMany({
+          where: { organizationId, productId },
+          orderBy: { createdAt: 'asc' },
+        });
+        return rows.map(PrismaCatalogMapper.toBarcode);
+      },
+    );
   }
 
   async importProducts(input: ImportProductsInput) {
-    return this.prisma.$transaction(async (tx) => {
-      let imported = 0;
+    const imported = await this.prisma.$transaction(async (tx) => {
+      let importedCount = 0;
 
       for (const row of input.rows) {
         let categoryId: string | null = null;
@@ -300,6 +356,7 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
             name: row.name,
             description: row.description,
             unit: row.unit,
+            unitCost: row.unitCost,
             reorderLevel: row.reorderLevel ?? null,
             isActive: true,
           },
@@ -308,17 +365,20 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
             name: row.name,
             description: row.description,
             unit: row.unit,
+            unitCost: row.unitCost,
             reorderLevel: row.reorderLevel ?? null,
             isActive: true,
             deletedAt: null,
             version: { increment: 1 },
           },
         });
-        imported += 1;
+        importedCount += 1;
       }
 
-      return imported;
+      return importedCount;
     });
+    await this.invalidateCatalogCaches(input.organizationId);
+    return imported;
   }
 
   async createWarehouse(input: CreateWarehouseInput) {
@@ -331,44 +391,67 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
           description: input.description?.trim(),
         },
       });
-      return PrismaCatalogMapper.toWarehouse(row);
+      const warehouse = PrismaCatalogMapper.toWarehouse(row);
+      await this.invalidateCatalogCaches(input.organizationId);
+      return warehouse;
     } catch (error) {
       this.throwConflict(error, 'Warehouse');
     }
   }
 
   async findWarehouseById(organizationId: string, warehouseId: string) {
-    const row = await this.prisma.warehouse.findFirst({
-      where: { id: warehouseId, organizationId },
-    });
-    return row ? PrismaCatalogMapper.toWarehouse(row) : null;
+    return this.cachedRead(
+      organizationId,
+      `catalog:${organizationId}:warehouse:${warehouseId}`,
+      CACHE_NAMESPACES.CATALOG,
+      cacheTtl.catalog(),
+      async () => {
+        const row = await this.prisma.warehouse.findFirst({
+          where: { id: warehouseId, organizationId },
+        });
+        return row ? PrismaCatalogMapper.toWarehouse(row) : null;
+      },
+    );
   }
 
-  async findActiveWarehouseById(
-    organizationId: string,
-    warehouseId: string,
-  ) {
-    const row = await this.prisma.warehouse.findFirst({
-      where: {
-        id: warehouseId,
-        organizationId,
-        isActive: true,
-        deletedAt: null,
+  async findActiveWarehouseById(organizationId: string, warehouseId: string) {
+    return this.cachedRead(
+      organizationId,
+      `catalog:${organizationId}:active-warehouse:${warehouseId}`,
+      CACHE_NAMESPACES.CATALOG,
+      cacheTtl.catalog(),
+      async () => {
+        const row = await this.prisma.warehouse.findFirst({
+          where: {
+            id: warehouseId,
+            organizationId,
+            isActive: true,
+            deletedAt: null,
+          },
+        });
+        return row ? PrismaCatalogMapper.toWarehouse(row) : null;
       },
-    });
-    return row ? PrismaCatalogMapper.toWarehouse(row) : null;
+    );
   }
 
   async listWarehouses(organizationId: string) {
-    const rows = await this.prisma.warehouse.findMany({
-      where: {
-        organizationId,
-        isActive: true,
-        deletedAt: null,
+    return this.cachedRead(
+      organizationId,
+      `catalog:${organizationId}:warehouses`,
+      CACHE_NAMESPACES.CATALOG,
+      cacheTtl.catalog(),
+      async () => {
+        const rows = await this.prisma.warehouse.findMany({
+          where: {
+            organizationId,
+            isActive: true,
+            deletedAt: null,
+          },
+          orderBy: { name: 'asc' },
+        });
+        return rows.map(PrismaCatalogMapper.toWarehouse);
       },
-      orderBy: { name: 'asc' },
-    });
-    return rows.map(PrismaCatalogMapper.toWarehouse);
+    );
   }
 
   async updateWarehouse(input: UpdateWarehouseInput) {
@@ -383,15 +466,12 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
         data: {
           code: input.code?.trim(),
           name: input.name?.trim(),
-          description:
-            input.description === undefined
-              ? undefined
-              : input.description === null
-                ? null
-                : input.description.trim(),
+          description: trimOptionalText(input.description),
         },
       });
-      return PrismaCatalogMapper.toWarehouse(row);
+      const warehouse = PrismaCatalogMapper.toWarehouse(row);
+      await this.invalidateCatalogCaches(input.organizationId);
+      return warehouse;
     } catch (error) {
       this.throwConflict(error, 'Warehouse');
     }
@@ -408,36 +488,74 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
           deletedAt: new Date(),
         },
       });
+      await this.invalidateCatalogCaches(organizationId);
     } catch (error) {
       this.throwNotFound(error, 'Warehouse');
     }
   }
 
   async listWarehouseStock(organizationId: string, warehouseId: string) {
-    const rows = await this.prisma.stockBalance.findMany({
-      where: {
-        organizationId,
-        warehouseId,
-        quantity: { gt: 0 },
-        product: {
-          isActive: true,
-          deletedAt: null,
-        },
-      },
-      include: {
-        product: {
-          select: {
-            sku: true,
-            name: true,
-            unit: true,
+    return this.cachedRead(
+      organizationId,
+      `warehouse-stock:${organizationId}:${warehouseId}`,
+      CACHE_NAMESPACES.WAREHOUSE_STOCK,
+      cacheTtl.warehouseStock(),
+      async () => {
+        const rows = await this.prisma.stockBalance.findMany({
+          where: {
+            organizationId,
+            warehouseId,
+            quantity: { gt: 0 },
+            product: {
+              isActive: true,
+              deletedAt: null,
+            },
           },
-        },
+          include: {
+            product: {
+              select: {
+                sku: true,
+                name: true,
+                unit: true,
+              },
+            },
+          },
+          orderBy: {
+            product: { name: 'asc' },
+          },
+        });
+        return rows.map(PrismaCatalogMapper.toWarehouseStock);
       },
-      orderBy: {
-        product: { name: 'asc' },
-      },
+    );
+  }
+
+  private async cachedRead<T>(
+    organizationId: string,
+    key: string,
+    namespace: CacheNamespace,
+    ttlSeconds: number,
+    loader: () => Promise<T>,
+  ): Promise<T> {
+    if (!this.cache) return loader();
+    return this.cache.getOrSet({
+      key,
+      ttlSeconds,
+      scope: { namespace, organizationId },
+      loader,
     });
-    return rows.map(PrismaCatalogMapper.toWarehouseStock);
+  }
+
+  private async invalidateCatalogCaches(organizationId: string): Promise<void> {
+    if (!this.cache) return;
+    await Promise.all([
+      this.cache.invalidateScope(CACHE_NAMESPACES.CATALOG, organizationId),
+      this.cache.invalidateScope(
+        CACHE_NAMESPACES.WAREHOUSE_STOCK,
+        organizationId,
+      ),
+      this.cache.invalidateScope(CACHE_NAMESPACES.INVENTORY, organizationId),
+      this.cache.invalidateScope(CACHE_NAMESPACES.REPORTING, organizationId),
+    ]);
   }
 
   private throwConflict(error: unknown, resource: string): never {
@@ -459,5 +577,3 @@ export class PrismaCatalogRepository implements CatalogRepositoryPort {
     throw error;
   }
 }
-
-export { CATALOG_REPOSITORY };

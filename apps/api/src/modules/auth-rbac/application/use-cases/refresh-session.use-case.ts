@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import {
   AUTH_RBAC_REPOSITORY_PORT,
   type AuthRbacRepositoryPort,
@@ -13,6 +12,11 @@ import {
   type PasswordHasherPort,
 } from '@auth-rbac/domain/ports/password-hasher.port.js';
 import { InvalidCredentialsError } from '@auth-rbac/domain/errors/invalid-credentials.error.js';
+import { verifyRefreshSession } from '@auth-rbac/application/services/refresh-session-verifier.js';
+import {
+  accessTtlSeconds,
+  refreshTtlSeconds,
+} from '@auth-rbac/application/token-ttl.js';
 
 export interface RefreshSessionInput {
   refreshToken: string;
@@ -24,36 +28,16 @@ export interface RefreshSessionResult {
   accessExpiresIn: number;
 }
 
-const DEFAULT_REFRESH_TTL_SECONDS = 30 * 24 * 60 * 60;
-const DEFAULT_ACCESS_TTL_SECONDS = 15 * 60;
-
-function refreshTtlSeconds(): number {
-  const raw = process.env.JWT_REFRESH_TTL_SECONDS;
-  if (!raw) return DEFAULT_REFRESH_TTL_SECONDS;
-  const parsed = Number(raw);
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    throw new Error('JWT_REFRESH_TTL_SECONDS must be a positive integer');
-  }
-  return parsed;
-}
-
-function accessTtlSeconds(): number {
-  const raw = process.env.JWT_ACCESS_TTL_SECONDS;
-  if (!raw) return DEFAULT_ACCESS_TTL_SECONDS;
-  const parsed = Number(raw);
-  if (!Number.isInteger(parsed) || parsed <= 0) {
-    throw new Error('JWT_ACCESS_TTL_SECONDS must be a positive integer');
-  }
-  return parsed;
-}
-
 @Injectable()
 export class RefreshSessionUseCase {
   constructor(
     @Inject(AUTH_RBAC_REPOSITORY_PORT)
     private readonly authRepository: Pick<
       AuthRbacRepositoryPort,
-      'findRefreshSessionById' | 'findActiveMembership' | 'rotateRefreshSession'
+      | 'findRefreshSessionById'
+      | 'findActiveMembership'
+      | 'generateRefreshSessionId'
+      | 'rotateRefreshSession'
     >,
     @Inject(PASSWORD_HASHER_PORT)
     private readonly passwordHasher: PasswordHasherPort,
@@ -62,27 +46,14 @@ export class RefreshSessionUseCase {
   ) {}
 
   async execute(input: RefreshSessionInput): Promise<RefreshSessionResult> {
-    let payload;
-    try {
-      payload = this.tokenService.verifyRefreshToken(input.refreshToken);
-    } catch {
-      throw new InvalidCredentialsError();
-    }
-
-    const session = await this.authRepository.findRefreshSessionById(
-      payload.sid,
+    const { payload, session } = await verifyRefreshSession(
+      input.refreshToken,
+      {
+        authRepository: this.authRepository,
+        passwordHasher: this.passwordHasher,
+        tokenService: this.tokenService,
+      },
     );
-    if (
-      !session ||
-      session.userId !== payload.sub ||
-      session.organizationId !== payload.orgId ||
-      session.revokedAt !== null ||
-      session.replacedById !== null ||
-      session.expiresAt <= new Date() ||
-      !(await this.passwordHasher.verify(input.refreshToken, session.tokenHash))
-    ) {
-      throw new InvalidCredentialsError();
-    }
 
     const membership = await this.authRepository.findActiveMembership(
       payload.sub,
@@ -92,7 +63,7 @@ export class RefreshSessionUseCase {
       throw new InvalidCredentialsError();
     }
 
-    const nextSessionId = randomUUID();
+    const nextSessionId = await this.authRepository.generateRefreshSessionId();
     const accessToken = this.tokenService.issueAccessToken({
       userId: payload.sub,
       organizationId: membership.organizationId,

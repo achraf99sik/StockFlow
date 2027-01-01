@@ -60,6 +60,7 @@ const authProviders: Provider[] = [JwtStrategy, JwtAuthGuard];
     ROLE_PROVISIONING_PORT,
     AUTH_RBAC_REPOSITORY_PORT,
     AUTH_TOKEN_SERVICE_PORT,
+    PASSWORD_HASHER_PORT,
     JwtAuthGuard,
     PassportModule,
   ],

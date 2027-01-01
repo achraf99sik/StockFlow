@@ -1,18 +1,36 @@
 import {
-  Body,
+  AcceptInvitationRequestSchema,
+  AssignRoleRequestSchema,
+  LoginRequestSchema,
+  RefreshRequestSchema,
+  RegisterRequestSchema,
+  RequestPasswordResetRequestSchema,
+  ResetPasswordRequestSchema,
+  SetRolePermissionsRequestSchema,
+  type AcceptInvitationRequest,
+  type AssignRoleRequest,
+  type LoginRequest,
+  type RefreshRequest,
+  type RegisterRequest,
+  type RequestPasswordResetRequest,
+  type ResetPasswordRequest,
+  type SetRolePermissionsRequest,
+} from '@stockflow/contracts';
+import {
   Controller,
   Delete,
   Get,
   HttpCode,
   HttpStatus,
-  Param,
   Post,
   Put,
-  UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ContractBody,
+  ContractUuidParam,
+} from '@shared/validation/contract-request.decorators.js';
 import { RegisterUseCase } from '@auth-rbac/application/use-cases/register.use-case.js';
-import { RegisterDto } from './dtos/register.dto.js';
 import type { RegisterResponseDto } from './dtos/register-response.dto.js';
 import {
   toActiveSessionDto,
@@ -21,33 +39,24 @@ import {
   toRegisterResponseDto,
 } from './mappers/auth-response.mapper.js';
 import { LogInUseCase } from '@auth-rbac/application/use-cases/log-in.use-case.js';
-import { LogInDto } from './dtos/log-in.dto.js';
 import type {
   LoginResponseDto,
   RefreshSessionResponseDto,
   ActiveSessionDto,
+  OrganizationMemberSummaryDto,
+  OrganizationRoleSummaryDto,
 } from './dtos/auth-response.dto.js';
 import { RefreshSessionUseCase } from '@auth-rbac/application/use-cases/refresh-session.use-case.js';
-import { RefreshSessionDto } from './dtos/refresh-session.dto.js';
 import { LogOutUseCase } from '@auth-rbac/application/use-cases/log-out.use-case.js';
-import { LogOutDto } from './dtos/log-out.dto.js';
 import { JwtAuthGuard } from '@auth-rbac/infrastructure/auth/jwt-auth.guard.js';
 import { CurrentUser } from '@shared/http/current-user.decorator.js';
 import type { JwtAuthUser } from '@shared/http/auth-request.types.js';
+import { requireOrganizationContext } from '@shared/http/organization-context.js';
 import { ManageActiveSessionsUseCase } from '@auth-rbac/application/use-cases/manage-active-sessions.use-case.js';
 import { AcceptInvitationUseCase } from '@auth-rbac/application/use-cases/accept-invitation.use-case.js';
-import { AcceptInvitationDto } from './dtos/accept-invitation.dto.js';
 import { ManageRolesAndPermissionsUseCase } from '@auth-rbac/application/use-cases/manage-roles-and-permissions.use-case.js';
-import {
-  AssignRoleDto,
-  SetRolePermissionsDto,
-} from './dtos/manage-roles-and-permissions.dto.js';
 import { RequestPasswordResetUseCase } from '@auth-rbac/application/use-cases/request-password-reset.use-case.js';
 import { ResetPasswordUseCase } from '@auth-rbac/application/use-cases/reset-password.use-case.js';
-import {
-  RequestPasswordResetDto,
-  ResetPasswordDto,
-} from './dtos/password-reset.dto.js';
 
 @Controller('auth')
 export class AuthRbacController {
@@ -65,7 +74,9 @@ export class AuthRbacController {
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
-  async register(@Body() dto: RegisterDto): Promise<RegisterResponseDto> {
+  async register(
+    @ContractBody(RegisterRequestSchema) dto: RegisterRequest,
+  ): Promise<RegisterResponseDto> {
     const created = await this.registerUseCase.execute({
       email: dto.email,
       password: dto.password,
@@ -78,7 +89,9 @@ export class AuthRbacController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  async login(@Body() dto: LogInDto): Promise<LoginResponseDto> {
+  async login(
+    @ContractBody(LoginRequestSchema) dto: LoginRequest,
+  ): Promise<LoginResponseDto> {
     return toLoginResponseDto(
       await this.logInUseCase.execute({
         email: dto.email,
@@ -92,7 +105,7 @@ export class AuthRbacController {
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refresh(
-    @Body() dto: RefreshSessionDto,
+    @ContractBody(RefreshRequestSchema) dto: RefreshRequest,
   ): Promise<RefreshSessionResponseDto> {
     return toRefreshSessionResponseDto(
       await this.refreshSessionUseCase.execute({
@@ -103,7 +116,9 @@ export class AuthRbacController {
 
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async logout(@Body() dto: LogOutDto): Promise<void> {
+  async logout(
+    @ContractBody(RefreshRequestSchema) dto: RefreshRequest,
+  ): Promise<void> {
     await this.logOutUseCase.execute({ refreshToken: dto.refreshToken });
   }
 
@@ -121,7 +136,7 @@ export class AuthRbacController {
   @UseGuards(JwtAuthGuard)
   async revokeSession(
     @CurrentUser() user: JwtAuthUser,
-    @Param('sessionId') sessionId: string,
+    @ContractUuidParam('sessionId', 'Session') sessionId: string,
   ): Promise<void> {
     await this.manageSessionsUseCase.revoke(user.userId, sessionId);
   }
@@ -131,16 +146,48 @@ export class AuthRbacController {
   @UseGuards(JwtAuthGuard)
   async acceptInvitation(
     @CurrentUser() user: JwtAuthUser,
-    @Body() dto: AcceptInvitationDto,
-  ): Promise<{ organizationId: string; memberId: string }> {
+    @ContractBody(AcceptInvitationRequestSchema)
+    dto: AcceptInvitationRequest,
+  ): Promise<{
+    organizationId: string;
+    organizationName: string;
+    memberId: string;
+    memberName: string;
+  }> {
     const membership = await this.acceptInvitationUseCase.execute({
       token: dto.token,
       userId: user.userId,
     });
     return {
       organizationId: membership.organizationId,
+      organizationName: membership.organizationName,
       memberId: membership.memberId,
+      memberName: membership.memberName,
     };
+  }
+
+  @Get('members')
+  @UseGuards(JwtAuthGuard)
+  async listMembers(
+    @CurrentUser() user: JwtAuthUser,
+  ): Promise<OrganizationMemberSummaryDto[]> {
+    const context = requireOrganizationContext(user);
+    return this.manageRolesUseCase.listMembers({
+      organizationId: context.organizationId,
+      actorMemberId: context.memberId,
+    });
+  }
+
+  @Get('roles')
+  @UseGuards(JwtAuthGuard)
+  async listRoles(
+    @CurrentUser() user: JwtAuthUser,
+  ): Promise<OrganizationRoleSummaryDto[]> {
+    const context = requireOrganizationContext(user);
+    return this.manageRolesUseCase.listRoles({
+      organizationId: context.organizationId,
+      actorMemberId: context.memberId,
+    });
   }
 
   @Post('members/:memberId/roles')
@@ -148,10 +195,10 @@ export class AuthRbacController {
   @UseGuards(JwtAuthGuard)
   async assignRole(
     @CurrentUser() user: JwtAuthUser,
-    @Param('memberId') memberId: string,
-    @Body() dto: AssignRoleDto,
+    @ContractUuidParam('memberId', 'Member') memberId: string,
+    @ContractBody(AssignRoleRequestSchema) dto: AssignRoleRequest,
   ): Promise<void> {
-    const context = this.requireOrganizationContext(user);
+    const context = requireOrganizationContext(user);
     await this.manageRolesUseCase.assignRole({
       organizationId: context.organizationId,
       actorMemberId: context.memberId,
@@ -165,10 +212,11 @@ export class AuthRbacController {
   @UseGuards(JwtAuthGuard)
   async setRolePermissions(
     @CurrentUser() user: JwtAuthUser,
-    @Param('roleId') roleId: string,
-    @Body() dto: SetRolePermissionsDto,
+    @ContractUuidParam('roleId', 'Role') roleId: string,
+    @ContractBody(SetRolePermissionsRequestSchema)
+    dto: SetRolePermissionsRequest,
   ): Promise<void> {
-    const context = this.requireOrganizationContext(user);
+    const context = requireOrganizationContext(user);
     await this.manageRolesUseCase.setRolePermissions({
       organizationId: context.organizationId,
       actorMemberId: context.memberId,
@@ -182,9 +230,9 @@ export class AuthRbacController {
   @UseGuards(JwtAuthGuard)
   async suspendMember(
     @CurrentUser() user: JwtAuthUser,
-    @Param('memberId') memberId: string,
+    @ContractUuidParam('memberId', 'Member') memberId: string,
   ): Promise<void> {
-    const context = this.requireOrganizationContext(user);
+    const context = requireOrganizationContext(user);
     await this.manageRolesUseCase.suspendMember({
       organizationId: context.organizationId,
       actorMemberId: context.memberId,
@@ -195,32 +243,20 @@ export class AuthRbacController {
   @Post('password-reset/request')
   @HttpCode(HttpStatus.NO_CONTENT)
   async requestPasswordReset(
-    @Body() dto: RequestPasswordResetDto,
+    @ContractBody(RequestPasswordResetRequestSchema)
+    dto: RequestPasswordResetRequest,
   ): Promise<void> {
     await this.requestPasswordResetUseCase.execute({ email: dto.email });
   }
 
   @Post('password-reset')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
+  async resetPassword(
+    @ContractBody(ResetPasswordRequestSchema) dto: ResetPasswordRequest,
+  ): Promise<void> {
     await this.resetPasswordUseCase.execute({
       token: dto.token,
       password: dto.password,
     });
-  }
-
-  private requireOrganizationContext(user: JwtAuthUser): {
-    organizationId: string;
-    memberId: string;
-  } {
-    if (!user.organizationId || !user.memberId) {
-      throw new UnauthorizedException(
-        'An active organization context is required',
-      );
-    }
-    return {
-      organizationId: user.organizationId,
-      memberId: user.memberId,
-    };
   }
 }

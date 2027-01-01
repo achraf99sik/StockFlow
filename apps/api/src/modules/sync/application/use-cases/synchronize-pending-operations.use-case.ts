@@ -23,7 +23,25 @@ import {
   InventoryNotFoundError,
   InventoryValidationError,
 } from '@inventory/domain/errors/inventory-domain.errors.js';
-import { SyncValidationError } from '@sync/domain/errors/sync-domain.errors.js';
+import {
+  SyncOperationUnsupportedError,
+  SyncPayloadValidationError,
+  SyncValidationError,
+} from '@sync/domain/errors/sync-domain.errors.js';
+import {
+  DateTimeSchema,
+  UUIDSchema,
+} from '@stockflow/contracts';
+import { hasAtMostDecimals } from '@shared/validation/values.js';
+
+const ADJUSTMENT_REASONS = new Set([
+  'DAMAGED',
+  'LOST',
+  'FOUND',
+  'CORRECTION',
+  'OPENING_BALANCE',
+  'OTHER',
+]);
 
 export interface SynchronizePendingOperationsInput {
   deviceId: string;
@@ -42,9 +60,25 @@ export interface SynchronizePendingOperationsResult {
 function requiredString(payload: Record<string, unknown>, key: string): string {
   const value = payload[key];
   if (typeof value !== 'string' || !value.trim()) {
-    throw new SyncValidationError(`Payload field "${key}" is required.`);
+    throw new SyncPayloadValidationError(
+      key,
+      `Payload field "${key}" is required.`,
+      'SYNC_PAYLOAD_FIELD_REQUIRED',
+    );
   }
   return value.trim();
+}
+
+function requiredUuid(payload: Record<string, unknown>, key: string): string {
+  const value = requiredString(payload, key);
+  if (!UUIDSchema.safeParse(value).success) {
+    throw new SyncPayloadValidationError(
+      key,
+      `Payload field "${key}" must be a valid identifier.`,
+      'SYNC_PAYLOAD_FIELD_INVALID',
+    );
+  }
+  return value;
 }
 
 function optionalString(
@@ -54,15 +88,27 @@ function optionalString(
   const value = payload[key];
   if (value === undefined || value === null) return undefined;
   if (typeof value !== 'string') {
-    throw new SyncValidationError(`Payload field "${key}" must be a string.`);
+    throw new SyncPayloadValidationError(
+      key,
+      `Payload field "${key}" must be a string.`,
+      'SYNC_PAYLOAD_FIELD_INVALID',
+    );
   }
   return value.trim() || undefined;
 }
 
 function requiredNumber(payload: Record<string, unknown>, key: string): number {
   const value = payload[key];
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    throw new SyncValidationError(`Payload field "${key}" must be a number.`);
+  if (
+    typeof value !== 'number' ||
+    !Number.isFinite(value) ||
+    !hasAtMostDecimals(value, 3)
+  ) {
+    throw new SyncPayloadValidationError(
+      key,
+      `Payload field "${key}" must be a number with at most 3 decimal places.`,
+      'SYNC_PAYLOAD_FIELD_INVALID',
+    );
   }
   return value;
 }
@@ -72,11 +118,14 @@ function parseOccurredAt(
 ): Date | undefined {
   const value = optionalString(payload, 'occurredAt');
   if (!value) return undefined;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    throw new SyncValidationError('Payload occurredAt is invalid.');
+  if (!DateTimeSchema.safeParse(value).success) {
+    throw new SyncPayloadValidationError(
+      'occurredAt',
+      'Payload occurredAt is invalid.',
+      'SYNC_PAYLOAD_DATE_INVALID',
+    );
   }
-  return date;
+  return new Date(value);
 }
 
 function buildMovementInput(
@@ -85,7 +134,7 @@ function buildMovementInput(
 ): PostInventoryMovementInput {
   const payload = operation.payload;
   const type = requiredString(payload, 'type') as StockMovementType;
-  const productId = requiredString(payload, 'productId');
+  const productId = requiredUuid(payload, 'productId');
   const idempotencyKey = requiredString(payload, 'idempotencyKey');
   const reference = optionalString(payload, 'reference');
   const notes = optionalString(payload, 'notes');
@@ -102,8 +151,10 @@ function buildMovementInput(
   if (type === 'RECEIPT' || type === 'ISSUE') {
     const quantity = requiredNumber(payload, 'quantity');
     if (quantity <= 0) {
-      throw new SyncValidationError(
+      throw new SyncPayloadValidationError(
+        'quantity',
         'Receipt and issue quantity must be greater than zero.',
+        'SYNC_PAYLOAD_QUANTITY_INVALID',
       );
     }
     return {
@@ -112,7 +163,7 @@ function buildMovementInput(
       entries: [
         {
           productId,
-          warehouseId: requiredString(payload, 'warehouseId'),
+          warehouseId: requiredUuid(payload, 'warehouseId'),
           delta: type === 'RECEIPT' ? quantity.toString() : (-quantity).toString(),
         },
       ],
@@ -122,18 +173,22 @@ function buildMovementInput(
   if (type === 'TRANSFER') {
     const quantity = requiredNumber(payload, 'quantity');
     if (quantity <= 0) {
-      throw new SyncValidationError(
+      throw new SyncPayloadValidationError(
+        'quantity',
         'Transfer quantity must be greater than zero.',
+        'SYNC_PAYLOAD_QUANTITY_INVALID',
       );
     }
-    const sourceWarehouseId = requiredString(payload, 'sourceWarehouseId');
-    const destinationWarehouseId = requiredString(
+    const sourceWarehouseId = requiredUuid(payload, 'sourceWarehouseId');
+    const destinationWarehouseId = requiredUuid(
       payload,
       'destinationWarehouseId',
     );
     if (sourceWarehouseId === destinationWarehouseId) {
-      throw new SyncValidationError(
+      throw new SyncPayloadValidationError(
+        'destinationWarehouseId',
         'Source and destination warehouses must be different.',
+        'SYNC_PAYLOAD_TRANSFER_SAME_WAREHOUSE',
       );
     }
     return {
@@ -157,9 +212,21 @@ function buildMovementInput(
   if (type === 'ADJUSTMENT') {
     const quantity = requiredNumber(payload, 'quantity');
     if (quantity === 0) {
-      throw new SyncValidationError('Adjustment quantity cannot be zero.');
+      throw new SyncPayloadValidationError(
+        'quantity',
+        'Adjustment quantity cannot be zero.',
+        'SYNC_PAYLOAD_QUANTITY_INVALID',
+      );
     }
-    const reasonCode = requiredString(payload, 'reasonCode') as AdjustmentReason;
+    const rawReasonCode = requiredString(payload, 'reasonCode');
+    if (!ADJUSTMENT_REASONS.has(rawReasonCode)) {
+      throw new SyncPayloadValidationError(
+        'reasonCode',
+        'Payload field "reasonCode" is invalid.',
+        'SYNC_PAYLOAD_FIELD_INVALID',
+      );
+    }
+    const reasonCode = rawReasonCode as AdjustmentReason;
     return {
       ...common,
       type,
@@ -167,15 +234,17 @@ function buildMovementInput(
       entries: [
         {
           productId,
-          warehouseId: requiredString(payload, 'warehouseId'),
+          warehouseId: requiredUuid(payload, 'warehouseId'),
           delta: quantity.toString(),
         },
       ],
     };
   }
 
-  throw new SyncValidationError(
+  throw new SyncPayloadValidationError(
+    'type',
     'Only receipt, issue, transfer, and adjustment operations are supported.',
+    'SYNC_PAYLOAD_TYPE_UNSUPPORTED',
   );
 }
 
@@ -240,9 +309,10 @@ export class SynchronizePendingOperationsUseCase {
         operation.operationType !== 'CREATE' ||
         operation.entityType !== 'STOCK_MOVEMENT'
       ) {
-        throw new SyncValidationError(
-          'Only create stock movement operations are supported.',
-        );
+        throw new SyncOperationUnsupportedError({
+          operationType: operation.operationType,
+          entityType: operation.entityType,
+        });
       }
 
       const movement = await this.inventoryRepository.postMovement(

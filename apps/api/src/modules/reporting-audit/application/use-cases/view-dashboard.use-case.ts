@@ -8,6 +8,7 @@ import {
   ReportingAuthorizer,
   type ReportingActorContext,
 } from '@reporting-audit/application/services/reporting-authorizer.js';
+import { validateReportingDateRange } from '@reporting-audit/application/services/date-range-validation.js';
 
 export interface ViewDashboardInput {
   warehouseId?: string;
@@ -31,6 +32,7 @@ export class ViewDashboardUseCase {
     input: ViewDashboardInput,
   ): Promise<DashboardSummaryRecord> {
     await this.authorizer.requirePermission(context, 'reports.read');
+    validateReportingDateRange(input.from, input.to);
     return this.reportingRepository.getDashboard({
       organizationId: context.organizationId,
       warehouseId: input.warehouseId,
@@ -38,4 +40,5 @@ export class ViewDashboardUseCase {
       to: input.to,
     });
   }
+
 }

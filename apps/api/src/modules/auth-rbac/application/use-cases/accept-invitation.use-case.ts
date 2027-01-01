@@ -3,8 +3,9 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   AUTH_RBAC_REPOSITORY_PORT,
   type AuthRbacRepositoryPort,
-  type OrganizationMembershipRecord,
+  type AcceptedInvitationRecord,
 } from '@auth-rbac/domain/ports/auth-rbac.repository.port.js';
+import { AuthValidationError } from '@auth-rbac/domain/errors/auth-domain.errors.js';
 
 export interface AcceptInvitationInput {
   token: string;
@@ -27,9 +28,17 @@ export class AcceptInvitationUseCase {
 
   async execute(
     input: AcceptInvitationInput,
-  ): Promise<OrganizationMembershipRecord> {
+  ): Promise<AcceptedInvitationRecord> {
+    const token = input.token.trim();
+    if (!token) {
+      throw new AuthValidationError(
+        'AUTH_INVITATION_TOKEN_REQUIRED',
+        'Invitation token is required.',
+        { field: 'token' },
+      );
+    }
     return this.authRepository.acceptInvitation(
-      invitationTokenHash(input.token),
+      invitationTokenHash(token),
       input.userId,
     );
   }

@@ -28,9 +28,31 @@ export interface OrganizationMembershipRecord {
   permissions: string[];
 }
 
+export interface AcceptedInvitationRecord extends OrganizationMembershipRecord {
+  organizationName: string;
+  memberName: string;
+}
+
 export interface MemberAuthorizationRecord extends OrganizationMembershipRecord {
   userId: string;
   status: 'ACTIVE' | 'INVITED' | 'SUSPENDED';
+}
+
+export interface OrganizationMemberSummaryRecord {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  status: 'ACTIVE' | 'INVITED' | 'SUSPENDED';
+  roles: string[];
+}
+
+export interface OrganizationRoleSummaryRecord {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  permissions: string[];
 }
 
 export interface RefreshSessionRecord {
@@ -49,7 +71,9 @@ export interface RefreshSessionRecord {
 export interface ActiveRefreshSessionRecord {
   id: string;
   organizationId: string;
+  organizationName: string;
   deviceId: string | null;
+  deviceName: string | null;
   expiresAt: Date;
   createdAt: Date;
   lastUsedAt: Date | null;
@@ -96,6 +120,7 @@ export interface AuthRbacRepositoryPort {
     userId: string,
     organizationId: string,
   ): Promise<OrganizationMembershipRecord | null>;
+  generateRefreshSessionId(): Promise<string>;
   createRefreshSession(input: CreateRefreshSessionInput): Promise<void>;
   findRefreshSessionById(
     sessionId: string,
@@ -120,11 +145,17 @@ export interface AuthRbacRepositoryPort {
   acceptInvitation(
     tokenHash: string,
     userId: string,
-  ): Promise<OrganizationMembershipRecord>;
+  ): Promise<AcceptedInvitationRecord>;
   getMemberAuthorization(
     organizationId: string,
     memberId: string,
   ): Promise<MemberAuthorizationRecord | null>;
+  listOrganizationMembers(
+    organizationId: string,
+  ): Promise<OrganizationMemberSummaryRecord[]>;
+  listOrganizationRoles(
+    organizationId: string,
+  ): Promise<OrganizationRoleSummaryRecord[]>;
   assignRoleToMember(
     organizationId: string,
     memberId: string,

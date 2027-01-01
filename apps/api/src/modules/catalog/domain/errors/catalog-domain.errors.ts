@@ -3,6 +3,7 @@ import {
   ForbiddenError,
   NotFoundError,
   ValidationError,
+  resourceNotFoundCode,
 } from '@shared/errors/domain-error.js';
 
 export class CatalogPermissionDeniedError extends ForbiddenError {
@@ -16,19 +17,35 @@ export class CatalogPermissionDeniedError extends ForbiddenError {
 }
 
 export class CatalogNotFoundError extends NotFoundError {
-  constructor(resource: string) {
-    super('CATALOG_NOT_FOUND', `${resource} was not found.`, { resource });
+  constructor(resource: string, details?: Record<string, unknown>) {
+    super(
+      resourceNotFoundCode('CATALOG', resource),
+      `${resource} was not found.`,
+      { resource, ...details },
+    );
   }
 }
 
 export class CatalogConflictError extends ConflictError {
-  constructor(resource: string, details?: Record<string, unknown>) {
-    super('CATALOG_CONFLICT', `${resource} already exists.`, details);
+  constructor(
+    resource: string,
+    details?: Record<string, unknown>,
+    code?: string,
+  ) {
+    super(
+      code ?? resourceNotFoundCode('CATALOG', resource, 'ALREADY_EXISTS'),
+      `${resource} already exists.`,
+      { resource, ...details },
+    );
   }
 }
 
 export class CatalogValidationError extends ValidationError {
-  constructor(message: string, details?: Record<string, unknown>) {
-    super('CATALOG_VALIDATION', message, details);
+  constructor(
+    message: string,
+    details?: Record<string, unknown>,
+    code = 'CATALOG_VALIDATION',
+  ) {
+    super(code, message, details);
   }
 }

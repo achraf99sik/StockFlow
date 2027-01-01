@@ -8,7 +8,10 @@ import {
   InventoryAuthorizer,
   type InventoryActorContext,
 } from '@inventory/application/services/inventory-authorizer.js';
-import { InventoryValidationError } from '@inventory/domain/errors/inventory-domain.errors.js';
+import {
+  validateMovementMetadata,
+  validatePositiveQuantity,
+} from '@inventory/application/services/stock-movement-validation.js';
 
 export interface RecordStockReceiptInput {
   productId: string;
@@ -56,14 +59,9 @@ export class RecordStockReceiptUseCase {
     });
   }
 
+
   private validate(input: RecordStockReceiptInput): void {
-    if (!Number.isFinite(input.quantity) || input.quantity <= 0) {
-      throw new InventoryValidationError(
-        'Receipt quantity must be greater than zero.',
-      );
-    }
-    if (!input.idempotencyKey.trim()) {
-      throw new InventoryValidationError('An idempotency key is required.');
-    }
+    validatePositiveQuantity(input.quantity, 'Receipt');
+    validateMovementMetadata(input);
   }
 }

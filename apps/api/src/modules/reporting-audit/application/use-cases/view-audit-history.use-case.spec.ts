@@ -25,6 +25,7 @@ describe('ViewAuditHistoryUseCase', () => {
       { organizationId: 'organization-id', memberId: 'member-id' },
       {
         memberId: 'actor-id',
+        memberName: 'Ada Lovelace',
         action: 'stock',
         entityType: 'movement',
         from,
@@ -37,6 +38,7 @@ describe('ViewAuditHistoryUseCase', () => {
     expect(repository.listAuditHistory).toHaveBeenCalledWith({
       organizationId: 'organization-id',
       memberId: 'actor-id',
+      memberName: 'Ada Lovelace',
       action: 'stock',
       entityType: 'movement',
       from,

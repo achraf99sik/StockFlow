@@ -13,12 +13,16 @@ function createDependencies() {
       roles: ['ADMIN'],
       permissions: ['roles.manage'],
     })),
+    listOrganizationMembers: vi.fn(async () => []),
+    listOrganizationRoles: vi.fn(async () => []),
     assignRoleToMember: vi.fn(async () => undefined),
     setRolePermissions: vi.fn(async () => undefined),
     suspendMember: vi.fn(async () => undefined),
   } satisfies Pick<
     AuthRbacRepositoryPort,
     | 'getMemberAuthorization'
+    | 'listOrganizationMembers'
+    | 'listOrganizationRoles'
     | 'assignRoleToMember'
     | 'setRolePermissions'
     | 'suspendMember'

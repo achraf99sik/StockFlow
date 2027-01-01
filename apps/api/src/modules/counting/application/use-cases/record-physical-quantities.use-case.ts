@@ -8,7 +8,8 @@ import {
   CountingAuthorizer,
   type CountingActorContext,
 } from '@counting/application/services/counting-authorizer.js';
-import { CountingValidationError } from '@counting/domain/errors/counting-domain.errors.js';
+import { CountingQuantityInvalidError } from '@counting/domain/errors/counting-domain.errors.js';
+import { hasAtMostDecimals } from '@shared/validation/values.js';
 
 export interface RecordPhysicalQuantitiesInput {
   sessionId: string;
@@ -35,11 +36,10 @@ export class RecordPhysicalQuantitiesUseCase {
     await this.authorizer.requirePermission(context, 'counting.write');
     if (
       !Number.isFinite(input.countedQuantity) ||
-      input.countedQuantity < 0
+      input.countedQuantity < 0 ||
+      !hasAtMostDecimals(input.countedQuantity, 3)
     ) {
-      throw new CountingValidationError(
-        'Counted quantity cannot be negative.',
-      );
+      throw new CountingQuantityInvalidError(input.countedQuantity);
     }
 
     return this.countingRepository.recordAttempt({
