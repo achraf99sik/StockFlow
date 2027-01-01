@@ -16,6 +16,8 @@ COPY apps/api/package.json ./apps/api/package.json
 COPY apps/web/package.json ./apps/web/package.json
 COPY packages/contracts/package.json ./packages/contracts/package.json
 RUN --mount=type=cache,id=s/12499b4c-d2ef-47f1-99de-a261164d8afb-/pnpm/store,target=/pnpm/store \
+    pnpm install --frozen-lockfile
+
 FROM deps AS build
 COPY . .
 ARG VITE_API_BASE_URL
