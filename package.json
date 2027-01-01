@@ -17,6 +17,7 @@
   "license": "MIT",
   "packageManager": "pnpm@10.34.9",
   "devDependencies": {
+    "@railway/cli": "^5.91.2",
     "prettier": "^3.10.2",
     "railway": "^3.26.0",
     "turbo": "^2.11.14",
@@ -25,6 +26,7 @@
   "pnpm": {
     "onlyBuiltDependencies": [
       "@prisma/engines",
+      "@railway/cli",
       "argon2",
       "prisma"
     ]
