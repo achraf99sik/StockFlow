@@ -30,11 +30,13 @@ The file declares:
 
 Apply it to a linked Railway project:
 
+The Railway CLI is installed as a root dev dependency, so use `pnpm exec railway`:
+
 ```bash
-railway login
-railway link
-railway config plan
-railway config apply
+pnpm exec railway login
+pnpm exec railway link
+pnpm exec railway config plan
+pnpm exec railway config apply
 ```
 
 `plan` previews all changes and `apply` asks for confirmation. After applying,
