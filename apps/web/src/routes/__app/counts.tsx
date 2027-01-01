@@ -1,10 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { requirePermission } from '@auth/index.js';
-import {
-  CountingManager,
-  countsSearchSchema,
-  type CountsSearch,
-} from '@counting/index.js';
+import { requirePermission } from '@auth/model/guards.js';
+import { CountingManager } from '@counting/components/CountingManager.js';
+import { countsSearchSchema, type CountsSearch } from '@counting/model/counting-search.js';
 import { PageHeader } from '@shared/ui/PageHeader.js';
 
 export const Route = createFileRoute('/__app/counts')({

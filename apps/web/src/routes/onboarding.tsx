@@ -1,10 +1,8 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { z } from 'zod';
-import { requireAuthenticated } from '@auth/index.js';
-import {
-  OrganizationOnboarding,
-  organizationsQueryOptions,
-} from '@organizations/index.js';
+import { requireAuthenticated } from '@auth/model/guards.js';
+import { organizationsQueryOptions } from '@organizations/api/organizations.queries.js';
+import { OrganizationOnboarding } from '@organizations/components/OrganizationOnboarding.js';
 import { WorkspaceShell } from '../app/WorkspaceShell.js';
 import { PageHeader } from '@shared/ui/PageHeader.js';
 

@@ -1,9 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { StockMovements } from '@inventory/index.js';
-import {
-  stockMovementsSearchSchema,
-  type StockMovementsSearch,
-} from '@inventory/index.js';
+import { StockMovements } from '@inventory/components/StockMovements.js';
+import { stockMovementsSearchSchema, type StockMovementsSearch } from '@inventory/model/stock-search.js';
 
 export const Route = createFileRoute('/__app/stock/movements')({
   validateSearch: stockMovementsSearchSchema,

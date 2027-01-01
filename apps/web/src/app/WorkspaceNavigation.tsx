@@ -1,10 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useSelector } from 'react-redux';
 import { Building2, Gauge } from 'lucide-react';
-import {
-  selectActiveMembership,
-  type SessionState,
-} from '@auth/index.js';
+import { selectActiveMembership, type SessionState } from '@auth/model/session.slice.js';
 import { visibleWorkspaceNavigation } from './navigation.js';
 import { WorkspaceIcon } from './WorkspaceIcon.js';
 

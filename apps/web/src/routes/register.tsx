@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
-import { RegisterForm, redirectIfAuthenticated } from '@auth/index.js';
+import { RegisterForm } from '@auth/components/RegisterForm.js';
+import { redirectIfAuthenticated } from '@auth/model/guards.js';
 import { AuthLayout } from '@shared/ui/templates/AuthLayout.js';
 
 export const Route = createFileRoute('/register')({

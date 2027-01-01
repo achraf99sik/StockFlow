@@ -1,9 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import {
-  CatalogProducts,
-  catalogProductSearchSchema,
-  type CatalogProductSearch,
-} from '@catalog/index.js';
+import { CatalogProducts } from '@catalog/components/CatalogProducts.js';
+import { catalogProductSearchSchema, type CatalogProductSearch } from '@catalog/model/product-search.js';
 
 export const Route = createFileRoute('/__app/catalog/')({
   validateSearch: catalogProductSearchSchema,

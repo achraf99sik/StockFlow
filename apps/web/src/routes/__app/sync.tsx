@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { requirePermission } from '@auth/index.js';
-import { SyncManager } from '@sync/index.js';
+import { requirePermission } from '@auth/model/guards.js';
+import { SyncManager } from '@sync/components/SyncManager.js';
 import { PageHeader } from '@shared/ui/PageHeader.js';
 
 export const Route = createFileRoute('/__app/sync')({

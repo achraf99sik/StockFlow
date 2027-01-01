@@ -6,7 +6,7 @@ import {
   useTable,
 } from '@tanstack/react-table';
 import { Download } from 'lucide-react';
-import { useHasPermission } from '@auth/index.js';
+import { useHasPermission } from '@auth/model/usePermission.js';
 import { productUnitLabel } from '@catalog/model/catalog.forms.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { downloadCsv } from '@shared/lib/download.js';

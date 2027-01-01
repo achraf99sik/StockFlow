@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { AccountSessions, requireAuthenticated } from '@auth/index.js';
+import { AccountSessions } from '@auth/components/AccountSessions.js';
+import { requireAuthenticated } from '@auth/model/guards.js';
 import { WorkspaceShell } from '../app/WorkspaceShell.js';
 import { PageHeader } from '@shared/ui/PageHeader.js';
 

@@ -1,5 +1,6 @@
 import { createFileRoute, Link, Outlet } from '@tanstack/react-router';
-import { requirePermission, useHasPermission } from '@auth/index.js';
+import { requirePermission } from '@auth/model/guards.js';
+import { useHasPermission } from '@auth/model/usePermission.js';
 import { PageHeader } from '@shared/ui/PageHeader.js';
 
 export const Route = createFileRoute('/__app/stock')({

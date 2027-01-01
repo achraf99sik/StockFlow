@@ -6,7 +6,7 @@ import {
   tableFeatures,
   useTable,
 } from '@tanstack/react-table';
-import { useHasPermission } from '@auth/index.js';
+import { useHasPermission } from '@auth/model/usePermission.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { Badge } from '@shared/ui/Badge.js';
 import { Button } from '@shared/ui/Button.js';
@@ -365,7 +365,7 @@ export function CatalogProducts({
         {archiveError && <p role="alert">{archiveError}</p>}
       </section>
 
-      {hasWrite && (
+      {hasWrite && !productsQuery.isPending && (
         <>
           <section>
             <header className="space-y-1">

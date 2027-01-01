@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { z } from 'zod';
-import { ResetPasswordForm } from '@auth/index.js';
+import { ResetPasswordForm } from '@auth/components/ResetPasswordForm.js';
 import { AuthLayout } from '@shared/ui/templates/AuthLayout.js';
 
 const resetPasswordSearchSchema = z.object({

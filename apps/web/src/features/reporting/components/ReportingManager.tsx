@@ -1,4 +1,4 @@
-import { useHasPermission } from '@auth/index.js';
+import { useHasPermission } from '@auth/model/usePermission.js';
 import {
   reportFiltersToQuery,
   type ReportingSearch,

@@ -1,13 +1,8 @@
-import { useRef, type ReactNode } from 'react';
-import { Link, useRouterState } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
 import { Building2, Mail, UserRound } from 'lucide-react';
-import { SignOutButton } from '@auth/index.js';
-import { OrganizationSwitcher } from '@organizations/index.js';
-import {
-  gsap,
-  prefersReducedMotion,
-  useGSAP,
-} from '@shared/lib/motion.js';
+import { SignOutButton } from '@auth/components/SignOutButton.js';
+import { OrganizationSwitcher } from '@organizations/components/OrganizationSwitcher.js';
 import { BrandMark } from '@shared/ui/BrandMark.js';
 import { WorkspaceNavigation } from './WorkspaceNavigation.js';
 
@@ -18,44 +13,6 @@ const accountIconClass =
   'grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-white/10 text-white/80 transition group-data-[status=active]:bg-brand-700 group-data-[status=active]:text-white';
 
 export function WorkspaceShell({ children }: { children: ReactNode }) {
-  const pathname = useRouterState({
-    select: (state) => state.location.pathname,
-  });
-  const asideRef = useRef<HTMLElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-
-  useGSAP(
-    () => {
-      if (prefersReducedMotion() || !asideRef.current) return;
-      gsap.from(asideRef.current, {
-        x: -24,
-        autoAlpha: 0,
-        duration: 0.7,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity,visibility',
-      });
-    },
-    { scope: asideRef },
-  );
-
-  useGSAP(
-    () => {
-      if (prefersReducedMotion() || !contentRef.current) return;
-      gsap.fromTo(
-        contentRef.current,
-        { autoAlpha: 0, y: 14 },
-        {
-          autoAlpha: 1,
-          y: 0,
-          duration: 0.55,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity,visibility',
-        },
-      );
-    },
-    { dependencies: [pathname], scope: contentRef },
-  );
-
   return (
     <div className="min-h-screen lg:flex">
       <a
@@ -65,10 +22,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         Skip to main content
       </a>
 
-      <aside
-        ref={asideRef}
-        className="shell-aside relative overflow-hidden border-b border-white/10 text-white lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-[19rem] lg:flex-col lg:border-b-0 lg:border-r lg:border-r-white/10"
-      >
+      <aside className="shell-aside workspace-shell-aside relative overflow-hidden border-b border-white/10 text-white lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-[19rem] lg:flex-col lg:border-b-0 lg:border-r lg:border-r-white/10">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-20 top-20 h-52 w-52 rounded-full bg-brand-500/15 blur-3xl"
@@ -150,7 +104,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="min-w-0 flex-1 lg:pl-[19rem]">
-        <div ref={contentRef} id="main-content" tabIndex={-1}>
+        <div id="main-content" tabIndex={-1}>
           {children}
         </div>
       </div>

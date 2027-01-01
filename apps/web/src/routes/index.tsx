@@ -20,7 +20,7 @@ import {
   useGSAP,
   useScrollReveal,
 } from '@shared/lib/motion.js';
-import type { SessionState } from '@auth/index.js';
+import type { SessionState } from '@auth/model/session.slice.js';
 import { getHomeNavigationMode } from '../app/navigation.js';
 import { BrandMark } from '@shared/ui/BrandMark.js';
 import { Magnetic } from '@shared/ui/Magnetic.js';

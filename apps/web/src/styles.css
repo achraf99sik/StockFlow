@@ -540,6 +540,15 @@
     pointer-events: none;
   }
 
+  .workspace-shell-aside {
+    animation: workspace-shell-enter-left 0.45s cubic-bezier(0.22, 1, 0.36, 1)
+      both;
+  }
+
+  .auth-shell [data-auth-orbit] {
+    animation: auth-orbit 75s linear infinite;
+  }
+
   .hero-surface {
     position: relative;
     isolation: isolate;
@@ -673,6 +682,24 @@
   }
 }
 
+@keyframes workspace-shell-enter-left {
+  from {
+    transform: translate3d(-1rem, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes auth-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @keyframes liquid-float {
   from {
     transform: translate3d(0, 0, 0) scale(1);
@@ -695,7 +722,9 @@
   }
 
   .liquid-backdrop__blob,
-  .hero-surface::after {
+  .hero-surface::after,
+  .workspace-shell-aside,
+  .auth-shell [data-auth-orbit] {
     animation: none !important;
   }
 }

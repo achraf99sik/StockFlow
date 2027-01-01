@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet } from '@tanstack/react-router';
-import { requireActiveOrganization } from '@auth/index.js';
+import { requireActiveOrganization } from '@auth/model/guards.js';
 import { WorkspaceShell } from '../app/WorkspaceShell.js';
 
 export const Route = createFileRoute('/__app')({

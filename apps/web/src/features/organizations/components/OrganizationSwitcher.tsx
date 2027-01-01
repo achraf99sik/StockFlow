@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSelector } from 'react-redux';
 import { Building2 } from 'lucide-react';
-import { selectActiveOrgId, type SessionState } from '@auth/index.js';
+import { selectActiveOrgId, type SessionState } from '@auth/model/session.slice.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { Button } from '@shared/ui/Button.js';
 import { SelectControl } from '@shared/ui/Select.js';

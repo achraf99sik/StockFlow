@@ -1,10 +1,5 @@
-import { useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ShieldCheck, Sparkles, Warehouse } from 'lucide-react';
-import {
-  gsap,
-  prefersReducedMotion,
-  useGSAP,
-} from '@shared/lib/motion.js';
 import { BrandMark } from '../BrandMark.js';
 
 const widthClasses = {
@@ -46,54 +41,9 @@ export function AuthLayout({
   footer,
   width = 'md',
 }: AuthLayoutProps) {
-  const layoutRef = useRef<HTMLElement>(null);
-
-  useGSAP(
-    () => {
-      if (prefersReducedMotion() || !layoutRef.current) return;
-
-      const timeline = gsap.timeline({ defaults: { ease: 'power3.out' } });
-      timeline
-        .from('[data-auth-brand]', {
-          y: 16,
-          autoAlpha: 0,
-          duration: 0.75,
-        })
-        .from(
-          '[data-auth-story] > *',
-          { y: 24, autoAlpha: 0, duration: 0.8, stagger: 0.1 },
-          '-=0.45',
-        )
-        .from(
-          '[data-auth-footer]',
-          { y: 12, autoAlpha: 0, duration: 0.6 },
-          '-=0.5',
-        )
-        .from(
-          '[data-auth-card]',
-          { y: 28, autoAlpha: 0, duration: 0.9 },
-          '-=0.75',
-        )
-        .from(
-          '[data-auth-card] form',
-          { y: 12, autoAlpha: 0, duration: 0.6 },
-          '-=0.55',
-        );
-
-      gsap.to('[data-auth-orbit]', {
-        rotate: 360,
-        duration: 75,
-        repeat: -1,
-        ease: 'none',
-      });
-    },
-    { scope: layoutRef },
-  );
-
   return (
     <main
-      ref={layoutRef}
-      className="grid min-h-screen w-full max-w-none grid-cols-1 content-stretch gap-0 px-0 py-0 sm:px-0 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:px-0 lg:py-0"
+      className="auth-shell grid min-h-screen w-full max-w-none grid-cols-1 content-stretch gap-0 px-0 py-0 sm:px-0 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:px-0 lg:py-0"
     >
       <aside className="hero-surface relative hidden overflow-hidden px-10 py-12 text-white lg:flex lg:flex-col lg:justify-between xl:px-16 xl:py-16">
         <div

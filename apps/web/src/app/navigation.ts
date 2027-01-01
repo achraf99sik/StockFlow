@@ -1,4 +1,4 @@
-import type { SessionState } from '@auth/index.js';
+import type { SessionState } from '@auth/model/session.slice.js';
 
 export type WorkspaceRoute =
   | '/catalog'

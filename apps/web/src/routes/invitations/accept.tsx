@@ -1,9 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { z } from 'zod';
-import {
-  AcceptInvitationForm,
-  requireAuthenticated,
-} from '@auth/index.js';
+import { AcceptInvitationForm } from '@auth/components/AcceptInvitationForm.js';
+import { requireAuthenticated } from '@auth/model/guards.js';
 import { WorkspaceShell } from '../../app/WorkspaceShell.js';
 import { PageHeader } from '@shared/ui/PageHeader.js';
 

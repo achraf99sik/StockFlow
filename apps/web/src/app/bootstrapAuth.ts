@@ -1,7 +1,7 @@
 // apps/web/src/app/bootstrapAuth.ts
 import { configureApiClient } from '@shared/api/index.js';
 import { resolveApiBaseUrl } from '@shared/api/baseUrl.js';
-import { createRefreshCoordinator } from '@auth/index.js';
+import { createRefreshCoordinator } from '@auth/api/refresh-coordinator.js';
 import {
   selectAccessToken,
   selectRefreshToken,

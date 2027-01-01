@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useHasPermission } from '@auth/index.js';
+import { useHasPermission } from '@auth/model/usePermission.js';
 import type {
   CountingAttempt,
   CountingSession,

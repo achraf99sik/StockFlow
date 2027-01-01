@@ -1,10 +1,8 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { z } from 'zod';
-import {
-  LoginForm,
-  redirectIfAuthenticated,
-  type LoginResult,
-} from '@auth/index.js';
+import { type LoginResult } from '@auth/api/auth.queries.js';
+import { LoginForm } from '@auth/components/LoginForm.js';
+import { redirectIfAuthenticated } from '@auth/model/guards.js';
 import { AuthLayout } from '@shared/ui/templates/AuthLayout.js';
 
 const loginSearchSchema = z.object({

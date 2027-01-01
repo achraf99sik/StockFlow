@@ -14,18 +14,14 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
-import {
-  selectActiveMembership,
-  selectActiveOrgId,
-  useHasPermission,
-  type SessionState,
-} from '@auth/index.js';
+import { selectActiveMembership, selectActiveOrgId, type SessionState } from '@auth/model/session.slice.js';
+import { useHasPermission } from '@auth/model/usePermission.js';
 import {
   MOVEMENT_TYPE_OPTIONS,
   movementTypeLabel,
 } from '@inventory/model/inventory.forms.js';
 import { lowStockQueryOptions } from '@inventory/api/inventory.queries.js';
-import { organizationsQueryOptions } from '@organizations/index.js';
+import { organizationsQueryOptions } from '@organizations/api/organizations.queries.js';
 import {
   gsap,
   prefersReducedMotion,

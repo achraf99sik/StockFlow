@@ -9,7 +9,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useDispatch } from 'react-redux';
-import { activeOrgSet, tokensRefreshed } from '@auth/index.js';
+import { activeOrgSet, tokensRefreshed } from '@auth/model/session.slice.js';
 import { api } from '@shared/api/index.js';
 
 const organizationKeys = {

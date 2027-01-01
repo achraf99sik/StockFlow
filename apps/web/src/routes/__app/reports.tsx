@@ -1,10 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { requirePermission } from '@auth/index.js';
-import {
-  ReportingManager,
-  reportingSearchSchema,
-  type ReportingSearch,
-} from '@reporting/index.js';
+import { requirePermission } from '@auth/model/guards.js';
+import { ReportingManager } from '@reporting/components/ReportingManager.js';
+import { reportingSearchSchema, type ReportingSearch } from '@reporting/model/reporting-search.js';
 import { PageHeader } from '@shared/ui/PageHeader.js';
 
 export const Route = createFileRoute('/__app/reports')({

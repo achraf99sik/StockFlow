@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { useQuery } from '@tanstack/react-query';
-import { useHasPermission } from '@auth/index.js';
+import { useHasPermission } from '@auth/model/usePermission.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { formatDateTime } from '@shared/lib/format.js';
 import { Button } from '@shared/ui/Button.js';

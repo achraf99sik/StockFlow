@@ -3,11 +3,8 @@ import { useSelector } from 'react-redux';
 import { useQuery } from '@tanstack/react-query';
 import { useForm } from '@tanstack/react-form';
 import { z } from 'zod';
-import {
-  useHasPermission,
-  selectActiveOrgId,
-  type SessionState,
-} from '@auth/index.js';
+import { selectActiveOrgId, type SessionState } from '@auth/model/session.slice.js';
+import { useHasPermission } from '@auth/model/usePermission.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { Button } from '@shared/ui/Button.js';
 import { FormTextField, SimpleForm } from '@shared/ui/FormLayout.js';

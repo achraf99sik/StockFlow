@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
-import { useHasPermission } from '@auth/index.js';
+import { useHasPermission } from '@auth/model/usePermission.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { Badge } from '@shared/ui/Badge.js';
 import { Button } from '@shared/ui/Button.js';

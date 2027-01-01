@@ -1,5 +1,6 @@
 import { useSelector } from 'react-redux';
-import { selectActiveOrgId, useHasPermission } from '@auth/index.js';
+import { selectActiveOrgId } from '@auth/model/session.slice.js';
+import { useHasPermission } from '@auth/model/usePermission.js';
 import { useOnlineStatus } from '../model/useOnlineStatus.js';
 import { CachedDataPanel } from './CachedDataPanel.js';
 import { ChangeFeedPanel } from './ChangeFeedPanel.js';

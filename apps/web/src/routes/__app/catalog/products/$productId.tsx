@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { CatalogProductDetail } from '@catalog/index.js';
+import { CatalogProductDetail } from '@catalog/components/CatalogProductDetail.js';
 
 export const Route = createFileRoute('/__app/catalog/products/$productId')({
   component: CatalogProductDetailPage,

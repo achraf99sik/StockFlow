@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { requirePermission } from '@auth/index.js';
-import { StockAdjustmentForm } from '@inventory/index.js';
+import { requirePermission } from '@auth/model/guards.js';
+import { StockAdjustmentForm } from '@inventory/components/StockAdjustmentForm.js';
 
 export const Route = createFileRoute('/__app/stock/adjustments')({
   beforeLoad: ({ context }) => {

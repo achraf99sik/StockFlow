@@ -1,16 +1,8 @@
 import { useState } from 'react';
 import { useForm } from '@tanstack/react-form';
 import { z } from 'zod';
-import {
-  useAssignRoleMutation,
-  useHasPermission,
-  useOrganizationMembersQuery,
-  useOrganizationRolesQuery,
-  useSetRolePermissionsMutation,
-  useSuspendMemberMutation,
-  type OrganizationMemberSummary,
-  type OrganizationRoleSummary,
-} from '@auth/index.js';
+import { useAssignRoleMutation, useOrganizationMembersQuery, useOrganizationRolesQuery, useSetRolePermissionsMutation, useSuspendMemberMutation, type OrganizationMemberSummary, type OrganizationRoleSummary } from '@auth/api/auth.queries.js';
+import { useHasPermission } from '@auth/model/usePermission.js';
 import { formatApiError } from '@shared/api/errors.js';
 import { Button } from '@shared/ui/Button.js';
 import { FieldError, SelectField } from '@shared/ui/FormFields.js';

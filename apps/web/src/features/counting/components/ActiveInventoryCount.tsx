@@ -5,7 +5,7 @@ import {
   tableFeatures,
   useTable,
 } from '@tanstack/react-table';
-import { useHasPermission } from '@auth/index.js';
+import { useHasPermission } from '@auth/model/usePermission.js';
 import { productLabel, productUnit } from '@catalog/model/catalog.labels.js';
 import { useStockReferenceData } from '@inventory/model/useStockReferenceData.js';
 import { formatApiError } from '@shared/api/errors.js';

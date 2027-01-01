@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { OrganizationCreation } from '@organizations/index.js';
+import { OrganizationCreation } from '@organizations/components/OrganizationCreation.js';
 import { PageHeader } from '@shared/ui/PageHeader.js';
 
 export const Route = createFileRoute('/__app/organizations/new')({
