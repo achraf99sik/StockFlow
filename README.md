@@ -74,6 +74,7 @@ stockflow/
 | NestJS | Backend framework |
 | TypeScript | Static typing |
 | PostgreSQL | Relational database |
+| Redis | Caching and performance |
 | Prisma | Database access and migrations |
 | Zod | Request and contract validation |
 | OpenAPI | API documentation |
@@ -185,13 +186,16 @@ POSTGRES_PASSWORD=your_local_password
 POSTGRES_DB=stockflow
 
 DATABASE_URL=postgresql://stockflow:your_local_password@localhost:5434/stockflow
+
+REDIS_URL=redis://localhost:6380
 ```
 
 Use the same database credentials in both `POSTGRES_PASSWORD` and `DATABASE_URL`.
+Caching is enabled when `REDIS_URL` is set; set `CACHE_ENABLED=false` to bypass Redis.
 
 Do not commit `.env` files or production secrets.
 
-### 5. Start PostgreSQL
+### 5. Start PostgreSQL and Redis
 
 ```bash
 docker compose up -d

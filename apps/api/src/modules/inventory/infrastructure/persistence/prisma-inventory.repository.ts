@@ -1,6 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/types/client.js';
 import { PrismaService } from '@prisma/prisma.service.js';
+import { CacheService } from '@shared/cache/cache.service.js';
+import {
+  CACHE_NAMESPACES,
+  type CacheNamespace,
+  cacheTtl,
+} from '@shared/cache/cache.config.js';
 import {
   type InventoryRepositoryPort,
   type InventoryMovementRecord,
@@ -35,14 +41,17 @@ interface InventoryEntryPayload {
 
 @Injectable()
 export class PrismaInventoryRepository implements InventoryRepositoryPort {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly cache?: CacheService,
+  ) {}
 
   async postMovement(
     input: PostInventoryMovementInput,
   ): Promise<InventoryMovementRecord> {
     this.validateInput(input);
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      const movement = await this.prisma.$transaction(async (tx) => {
         const existing = await this.findMovementInTransaction(
           tx,
           input.organizationId,
@@ -101,14 +110,16 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
 
         return PrismaInventoryMapper.toMovement(movement);
       });
+      await this.invalidateInventoryCaches(input.organizationId);
+      return movement;
     } catch (error) {
       const e = error as { code?: string; meta?: { target?: unknown } };
       if (e.code === 'P2002') {
         if (
           input.reversalOfId &&
-          JSON.stringify(e.meta?.target ?? '').toLowerCase().includes(
-            'reversalofid',
-          )
+          JSON.stringify(e.meta?.target ?? '')
+            .toLowerCase()
+            .includes('reversalofid')
         ) {
           throw new InventoryReversalNotAllowedError(
             input.reversalOfId,
@@ -165,114 +176,188 @@ export class PrismaInventoryRepository implements InventoryRepositoryPort {
   }
 
   async listStockBalances(filter: ListStockBalancesFilter) {
-    const where: Prisma.StockBalanceWhereInput = {
-      organizationId: filter.organizationId,
-      product: {
-        isActive: true,
-        deletedAt: null,
-      },
-    };
-    if (filter.productId) where.productId = filter.productId;
-    if (filter.warehouseId) where.warehouseId = filter.warehouseId;
-
-    return findStockBalancePage(this.prisma, {
-      where,
-      include: {
-        product: {
-          select: {
-            sku: true,
-            name: true,
-            unit: true,
-            reorderLevel: true,
-          },
-        },
-        warehouse: {
-          select: stockBalanceWarehouseSelect,
-        },
-      },
+    const key = `inventory:${filter.organizationId}:balances:${JSON.stringify({
+      productId: filter.productId ?? null,
+      warehouseId: filter.warehouseId ?? null,
       page: filter.page,
       limit: filter.limit,
-      map: PrismaInventoryMapper.toBalance,
-    });
+    })}`;
+    return this.cachedRead(
+      filter.organizationId,
+      key,
+      CACHE_NAMESPACES.INVENTORY,
+      cacheTtl.inventory(),
+      async () => {
+        const where: Prisma.StockBalanceWhereInput = {
+          organizationId: filter.organizationId,
+          product: {
+            isActive: true,
+            deletedAt: null,
+          },
+        };
+        if (filter.productId) where.productId = filter.productId;
+        if (filter.warehouseId) where.warehouseId = filter.warehouseId;
+
+        return findStockBalancePage(this.prisma, {
+          where,
+          include: {
+            product: {
+              select: {
+                sku: true,
+                name: true,
+                unit: true,
+                reorderLevel: true,
+              },
+            },
+            warehouse: {
+              select: stockBalanceWarehouseSelect,
+            },
+          },
+          page: filter.page,
+          limit: filter.limit,
+          map: PrismaInventoryMapper.toBalance,
+        });
+      },
+    );
   }
 
   async listMovementHistory(filter: ListMovementHistoryFilter) {
-    const where: Prisma.StockMovementWhereInput = {
-      organizationId: filter.organizationId,
-    };
-    if (filter.from || filter.to) {
-      where.occurredAt = {};
-      if (filter.from) where.occurredAt.gte = filter.from;
-      if (filter.to) where.occurredAt.lte = filter.to;
-    }
-    if (filter.type) where.type = filter.type;
-    if (filter.productId || filter.warehouseId) {
-      where.entries = {
-        some: {
-          ...(filter.productId ? { productId: filter.productId } : {}),
-          ...(filter.warehouseId ? { warehouseId: filter.warehouseId } : {}),
-        },
-      };
-    }
-
-    const [rows, total] = await Promise.all([
-      this.prisma.stockMovement.findMany({
-        where,
-        include: {
-          entries: true,
-          reversedBy: { select: { id: true } },
-        },
-        orderBy: { occurredAt: 'desc' },
-        skip: (filter.page - 1) * filter.limit,
-        take: filter.limit,
-      }),
-      this.prisma.stockMovement.count({ where }),
-    ]);
-
-    return {
-      items: rows.map(PrismaInventoryMapper.toMovement),
-      total,
+    const key = `inventory:${filter.organizationId}:movements:${JSON.stringify({
+      from: filter.from?.toISOString() ?? null,
+      to: filter.to?.toISOString() ?? null,
+      type: filter.type ?? null,
+      productId: filter.productId ?? null,
+      warehouseId: filter.warehouseId ?? null,
       page: filter.page,
       limit: filter.limit,
-    };
+    })}`;
+    return this.cachedRead(
+      filter.organizationId,
+      key,
+      CACHE_NAMESPACES.INVENTORY,
+      cacheTtl.inventory(),
+      async () => {
+        const where: Prisma.StockMovementWhereInput = {
+          organizationId: filter.organizationId,
+        };
+        if (filter.from || filter.to) {
+          where.occurredAt = {};
+          if (filter.from) where.occurredAt.gte = filter.from;
+          if (filter.to) where.occurredAt.lte = filter.to;
+        }
+        if (filter.type) where.type = filter.type;
+        if (filter.productId || filter.warehouseId) {
+          where.entries = {
+            some: {
+              ...(filter.productId ? { productId: filter.productId } : {}),
+              ...(filter.warehouseId
+                ? { warehouseId: filter.warehouseId }
+                : {}),
+            },
+          };
+        }
+
+        const [rows, total] = await Promise.all([
+          this.prisma.stockMovement.findMany({
+            where,
+            include: {
+              entries: true,
+              reversedBy: { select: { id: true } },
+            },
+            orderBy: { occurredAt: 'desc' },
+            skip: (filter.page - 1) * filter.limit,
+            take: filter.limit,
+          }),
+          this.prisma.stockMovement.count({ where }),
+        ]);
+
+        return {
+          items: rows.map(PrismaInventoryMapper.toMovement),
+          total,
+          page: filter.page,
+          limit: filter.limit,
+        };
+      },
+    );
   }
 
   async listLowStock(organizationId: string) {
-    const rows = await this.prisma.stockBalance.findMany({
-      where: {
-        organizationId,
-        product: {
-          isActive: true,
-          deletedAt: null,
-          reorderLevel: { not: null },
-        },
-      },
-      include: {
-        product: {
-          select: {
-            sku: true,
-            name: true,
-            unit: true,
-            reorderLevel: true,
+    return this.cachedRead(
+      organizationId,
+      `inventory:${organizationId}:low-stock`,
+      CACHE_NAMESPACES.INVENTORY,
+      cacheTtl.inventory(),
+      async () => {
+        const rows = await this.prisma.stockBalance.findMany({
+          where: {
+            organizationId,
+            product: {
+              isActive: true,
+              deletedAt: null,
+              reorderLevel: { not: null },
+            },
           },
-        },
-        warehouse: {
-          select: {
-            code: true,
-            name: true,
+          include: {
+            product: {
+              select: {
+                sku: true,
+                name: true,
+                unit: true,
+                reorderLevel: true,
+              },
+            },
+            warehouse: {
+              select: {
+                code: true,
+                name: true,
+              },
+            },
           },
-        },
-      },
-      orderBy: [{ warehouse: { name: 'asc' } }, { product: { name: 'asc' } }],
-    });
+          orderBy: [
+            { warehouse: { name: 'asc' } },
+            { product: { name: 'asc' } },
+          ],
+        });
 
-    return rows
-      .filter((row) =>
-        row.product.reorderLevel
-          ? row.quantity.lessThan(row.product.reorderLevel)
-          : false,
-      )
-      .map(PrismaInventoryMapper.toBalance);
+        return rows
+          .filter((row) =>
+            row.product.reorderLevel
+              ? row.quantity.lessThan(row.product.reorderLevel)
+              : false,
+          )
+          .map(PrismaInventoryMapper.toBalance);
+      },
+    );
+  }
+
+  private async cachedRead<T>(
+    organizationId: string,
+    key: string,
+    namespace: CacheNamespace,
+    ttlSeconds: number,
+    loader: () => Promise<T>,
+  ): Promise<T> {
+    if (!this.cache) return loader();
+    return this.cache.getOrSet({
+      key,
+      ttlSeconds,
+      scope: { namespace, organizationId },
+      loader,
+    });
+  }
+
+  private async invalidateInventoryCaches(
+    organizationId: string,
+  ): Promise<void> {
+    if (!this.cache) return;
+    await Promise.all([
+      this.cache.invalidateScope(CACHE_NAMESPACES.INVENTORY, organizationId),
+      this.cache.invalidateScope(
+        CACHE_NAMESPACES.WAREHOUSE_STOCK,
+        organizationId,
+      ),
+      this.cache.invalidateScope(CACHE_NAMESPACES.REPORTING, organizationId),
+    ]);
   }
 
   private async findMovementInTransaction(

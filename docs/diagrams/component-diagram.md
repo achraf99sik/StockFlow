@@ -71,6 +71,7 @@ flowchart TB
 
         subgraph Infrastructure["Infrastructure Layer"]
             Prisma["Prisma Service"]
+            CacheService["Redis Cache Service"]
             EventPublisher["Domain Event Handling"]
             Observability["Logging & Observability"]
         end
@@ -82,6 +83,8 @@ flowchart TB
         Validation --> Application
 
         Application --> Prisma
+        Application --> CacheService
+        CacheService -->|"GET / SET / INCR"| Redis[("Redis")]
         Stock --> EventPublisher
         InventoryCount --> EventPublisher
         Synchronization --> EventPublisher

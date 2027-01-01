@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import {
   type AuthRbacRepositoryPort,
   type AuthUserRecord,
@@ -17,6 +17,8 @@ import {
 } from '@auth-rbac/domain/ports/auth-rbac.repository.port.js';
 import { mapPrismaError } from '@shared/prisma/prisma-error.mapper.js';
 import { PrismaService } from '@prisma/prisma.service.js';
+import { CacheService } from '@shared/cache/cache.service.js';
+import { CACHE_NAMESPACES, cacheTtl } from '@shared/cache/cache.config.js';
 import { EmailAlreadyExistsError } from '@auth-rbac/domain/errors/email-already-exists.error.js';
 import {
   AuthInvitationAlreadyAcceptedError,
@@ -76,7 +78,10 @@ function mapMembership(row: {
 
 @Injectable()
 export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Optional() private readonly cache?: CacheService,
+  ) {}
 
   async existsUserByEmail(email: string): Promise<boolean> {
     const existing = await this.prisma.user.findUnique({
@@ -409,7 +414,7 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
     tokenHash: string,
     userId: string,
   ): Promise<AcceptedInvitationRecord> {
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const invitation = await tx.invitation.findUnique({
         where: { tokenHash },
         select: {
@@ -525,39 +530,51 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
           `${membership.user.firstName} ${membership.user.lastName}`.trim(),
       };
     });
+    await this.invalidateAuthzScope(result.organizationId);
+    return result;
   }
 
   async getMemberAuthorization(
     organizationId: string,
     memberId: string,
   ): Promise<MemberAuthorizationRecord | null> {
-    const row = await this.prisma.organizationMember.findFirst({
-      where: {
-        id: memberId,
-        organizationId,
-        deletedAt: null,
-      },
-      include: {
-        roles: {
-          include: {
-            role: {
-              include: {
-                permissions: {
-                  include: { permission: true },
+    const load = async (): Promise<MemberAuthorizationRecord | null> => {
+      const row = await this.prisma.organizationMember.findFirst({
+        where: {
+          id: memberId,
+          organizationId,
+          deletedAt: null,
+        },
+        include: {
+          roles: {
+            include: {
+              role: {
+                include: {
+                  permissions: {
+                    include: { permission: true },
+                  },
                 },
               },
             },
           },
         },
-      },
-    });
+      });
 
-    if (!row) return null;
-    return {
-      ...mapMembership(row),
-      userId: row.userId,
-      status: row.status,
+      if (!row) return null;
+      return {
+        ...mapMembership(row),
+        userId: row.userId,
+        status: row.status,
+      };
     };
+
+    if (!this.cache) return load();
+    return this.cache.getOrSet({
+      key: `authz:${organizationId}:${memberId}`,
+      ttlSeconds: cacheTtl.authz(),
+      scope: { namespace: CACHE_NAMESPACES.AUTHZ, organizationId },
+      loader: load,
+    });
   }
 
   async listOrganizationMembers(
@@ -634,6 +651,7 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
       data: { organizationId, memberId, roleId },
       skipDuplicates: true,
     });
+    await this.invalidateAuthzScope(organizationId);
   }
 
   async setRolePermissions(
@@ -677,6 +695,7 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
         })),
       });
     });
+    await this.invalidateAuthzScope(organizationId);
   }
 
   async suspendMember(organizationId: string, memberId: string): Promise<void> {
@@ -704,5 +723,10 @@ export class PrismaAuthRbacRepository implements AuthRbacRepositoryPort {
         data: { revokedAt: new Date() },
       });
     });
+    await this.invalidateAuthzScope(organizationId);
+  }
+
+  private async invalidateAuthzScope(organizationId: string): Promise<void> {
+    await this.cache?.invalidateScope(CACHE_NAMESPACES.AUTHZ, organizationId);
   }
 }

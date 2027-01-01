@@ -1,6 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/types/client.js';
 import { PrismaService } from '@prisma/prisma.service.js';
+import { CacheService } from '@shared/cache/cache.service.js';
+import { CACHE_NAMESPACES } from '@shared/cache/cache.config.js';
 import {
   type ApproveCountInput,
   type CancelCountInput,
@@ -55,7 +57,10 @@ async function throwSessionStateConflict(
 
 @Injectable()
 export class PrismaCountingRepository implements CountingRepositoryPort {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly cache?: CacheService,
+  ) {}
 
   async startCount(input: StartCountInput): Promise<CountingSessionRecord> {
     return this.prisma.$transaction(async (tx) => {
@@ -247,7 +252,7 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
   }
 
   async approveCount(input: ApproveCountInput) {
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const session = await tx.inventorySession.findFirst({
         where: {
           id: input.sessionId,
@@ -376,6 +381,8 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
       }
       return PrismaCountingMapper.toSession(fullSession);
     });
+    await this.invalidateStockCaches(input.organizationId);
+    return result;
   }
 
   async cancelCount(input: CancelCountInput) {
@@ -435,6 +442,18 @@ export class PrismaCountingRepository implements CountingRepositoryPort {
       page: filter.page,
       limit: filter.limit,
     };
+  }
+
+  private async invalidateStockCaches(organizationId: string): Promise<void> {
+    if (!this.cache) return;
+    await Promise.all([
+      this.cache.invalidateScope(CACHE_NAMESPACES.INVENTORY, organizationId),
+      this.cache.invalidateScope(
+        CACHE_NAMESPACES.WAREHOUSE_STOCK,
+        organizationId,
+      ),
+      this.cache.invalidateScope(CACHE_NAMESPACES.REPORTING, organizationId),
+    ]);
   }
 
   private async applyCountDelta(
